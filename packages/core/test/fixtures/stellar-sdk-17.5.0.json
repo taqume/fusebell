@@ -1,0 +1,30 @@
+{
+  "name": "@stellar/stellar-sdk",
+  "version": "17.5.0",
+  "dist": {
+    "shasum": "b8a3ba874bd3ef82b7ed22b0bfb74f51bda1382e",
+    "tarball": "https://registry.npmjs.org/@stellar/stellar-sdk/-/stellar-sdk-17.5.0.tgz",
+    "fileCount": 6343,
+    "integrity": "sha512-jjxOLZOC/7EPK2ck8IRA5SpZzE4rqPeB7SwsPmzHwOw8rFDJY8v26ovMJTLcCXsbp9spvqqYkJrkGQSxTyhbWg==",
+    "signatures": [
+      {
+        "sig": "MEYCIQDkegsaQmYegjXvG0V4M3cIVll00XXXTT8bTd9dSgLBbgIhAPuLvxOEAXSF/8Y55DMr0BpDODMKk46b8v5V0dcGmXv+",
+        "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      },
+      {
+        "sig": "MEQCIDf7wL3H1EkDNzIf9FeOmDMRYZBoupKmANgHc0rZkKInAiBJidrVl+WLGAvMWH5U3ba5tmt6o3JaHWqszNqUtouU4Q==",
+        "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      }
+    ],
+    "attestations": {
+      "url": "https://registry.npmjs.org/-/npm/v1/attestations/@stellar%2fstellar-sdk@17.5.0",
+      "provenance": {
+        "predicateType": "https://slsa.dev/provenance/v1"
+      }
+    },
+    "unpackedSize": 52618525
+  },
+  "_npmUser": {
+    "name": "GitHub Actions"
+  }
+}

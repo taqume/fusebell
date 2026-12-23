@@ -1,0 +1,23 @@
+{
+  "name": "@fusebell/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "npm, Sigstore and Stellar helpers shared by the CLI, the watcher and the site",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  }
+}
