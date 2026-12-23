@@ -1,5 +1,9 @@
-//! Ledger entries. Every read and write also extends the entry's life, so an active record is
-//! never archived.
+//! Ledger entries. Reads and writes also extend an entry's life, so an active record is never
+//! archived. Two large items are exceptions, because whoever extends them pays the rent:
+//!
+//! - The contract's code is extended once at deployment, then from outside by `ExtendFootprintTTL`.
+//!   Otherwise a random account's payment would cover months of rent for everyone.
+//! - A baseline is extended by its owner's calls, not by the hunter who reads it.
 
 use soroban_sdk::{contracttype, Address, Bytes, BytesN, Env, IntoVal, TryFromVal, Val, Vec};
 
@@ -46,11 +50,10 @@ fn write<T: IntoVal<Env, Val>>(e: &Env, key: &Key, value: &T) {
 
 pub fn set_config(e: &Env, config: &Config) {
     e.storage().instance().set(&Key::Config, config);
+    e.storage().instance().extend_ttl(LIFETIME, LIFETIME);
 }
 
 pub fn config(e: &Env) -> Config {
-    // Covers the contract's code as well.
-    e.storage().instance().extend_ttl(RENEW_BELOW, LIFETIME);
     e.storage().instance().get(&Key::Config).unwrap()
 }
 
@@ -70,7 +73,15 @@ pub fn create(e: &Env, id: &Id, rule: &Rule, baseline: &Bytes) -> Result<(), Err
 }
 
 pub fn baseline(e: &Env, id: &Id) -> Bytes {
-    read(e, &Key::Baseline(id.clone())).unwrap_or(Bytes::new(e))
+    let key = Key::Baseline(id.clone());
+    e.storage().persistent().get(&key).unwrap_or(Bytes::new(e))
+}
+
+pub fn extend_baseline(e: &Env, id: &Id) {
+    let key = Key::Baseline(id.clone());
+    e.storage()
+        .persistent()
+        .extend_ttl(&key, RENEW_BELOW, LIFETIME);
 }
 
 pub fn status(e: &Env, id: &Id) -> Result<Status, Error> {

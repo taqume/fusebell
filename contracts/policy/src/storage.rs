@@ -66,6 +66,12 @@ fn write<T: IntoVal<Env, Val>>(e: &Env, key: &Key, value: &T) {
         .extend_ttl(key, RENEW_BELOW, LIFETIME);
 }
 
+/// Extends the contract's own code once, at the deployer's cost. Later extensions come from
+/// outside, so no account pays everyone's rent with a payment.
+pub fn extend_code(e: &Env) {
+    e.storage().instance().extend_ttl(LIFETIME, LIFETIME);
+}
+
 pub fn is_installed(e: &Env, rule: &Rule) -> bool {
     e.storage()
         .persistent()
@@ -73,7 +79,6 @@ pub fn is_installed(e: &Env, rule: &Rule) -> bool {
 }
 
 pub fn settings(e: &Env, rule: &Rule) -> Settings {
-    e.storage().instance().extend_ttl(RENEW_BELOW, LIFETIME);
     read(e, &Key::Settings(rule.0.clone(), rule.1))
         .unwrap_or_else(|| panic_with_error!(e, Error::NotInstalled))
 }

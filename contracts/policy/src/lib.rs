@@ -161,6 +161,10 @@ impl Policy for FusebellPolicy {
 /// `enforce` lets one device reach `queue` only.
 #[contractimpl]
 impl FusebellPolicy {
+    pub fn __constructor(e: Env) {
+        storage::extend_code(&e);
+    }
+
     /// Announces a payment above the daily limit. It may go out after `queue_delay` seconds
     /// unless an incident happens first.
     pub fn queue(e: Env, account: Address, rule_id: u32, to: MuxedAddress, amount: i128) {

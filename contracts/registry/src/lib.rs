@@ -492,6 +492,7 @@ fn owned_record(e: &Env, name: &Bytes, owner: &Address) -> Result<(Id, Rule), Er
     owner.require_auth();
     let id = evidence::record_id(e, name, owner);
     let rule = storage::rule(e, &id)?;
+    storage::extend_baseline(e, &id);
     Ok((id, rule))
 }
 
