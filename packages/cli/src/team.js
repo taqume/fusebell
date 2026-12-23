@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
-import { getPackage, registry, submit, toHex, utf8, versionDigest } from "@fusebell/core";
+import { getPackage, registry, submit, toHex, utf8, versionDigest } from "#core";
 import {
   Address,
   Keypair,

@@ -1,17 +1,41 @@
 {
   "name": "fusebell",
-  "version": "0.1.0",
-  "private": true,
-  "description": "Check who can publish an npm package, whether npm signed a release, and how many releases have a publish record.",
-  "type": "module",
-  "license": "MIT",
-  "bin": { "fusebell": "bin/fusebell.js" },
-  "files": ["bin", "src"],
-  "engines": { "node": ">=22.12.0" },
-  "dependencies": {
-    "@fusebell/core": "0.1.0",
-    "@fusebell/watcher": "0.1.0",
-    "@stellar/stellar-sdk": "17.5.0"
+  "version": "1.0.0",
+  "description": "Prove unauthorised npm releases on Stellar testnet: release approvals, a bounty, a watcher and a release gate",
+  "keywords": [
+    "npm",
+    "supply-chain",
+    "security",
+    "stellar",
+    "soroban"
+  ],
+  "homepage": "https://github.com/taqume/fusebell#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/taqume/fusebell.git",
+    "directory": "packages/cli"
   },
-  "repository": { "type": "git", "url": "git+https://github.com/taqume/fusebell.git", "directory": "packages/cli" }
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "fusebell": "bin/fusebell.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "lib"
+  ],
+  "imports": {
+    "#core": "./lib/core.js",
+    "#watcher": "./lib/watcher.js"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "prepack": "npm run build --prefix ../.."
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  }
 }

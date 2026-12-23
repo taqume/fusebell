@@ -9,9 +9,9 @@ import {
   readRecord,
   utf8,
   waitForRelease,
-} from "@fusebell/core";
+} from "#core";
 import { StrKey } from "@stellar/stellar-sdk/base";
-import { PROJECT_FILE, loadKey, readProject, server, writeProject } from "./project.js";
+import { DEFAULT_REGISTRY, PROJECT_FILE, loadKey, readProject, server, writeProject } from "./project.js";
 import { createTeam, packageArguments, propose } from "./team.js";
 import { formatAmount, parseAmount, print } from "./text.js";
 
@@ -87,7 +87,6 @@ async function ask(options) {
     own: "Packages your team publishes (empty for none): ",
     dependency: "Dependencies to watch (empty for none): ",
     members: "Stellar addresses of the two other members: ",
-    registry: "Registry contract: ",
   };
   const answers = {};
   let terminal;
@@ -101,12 +100,12 @@ async function ask(options) {
   } finally {
     terminal?.close();
   }
-  const { own, dependency, members, registry } = answers;
+  const { own, dependency, members } = answers;
   return {
     own: list(own),
     dependency: list(dependency),
     members: list(members),
-    registry: registry.trim(),
+    registry: options.registry ?? DEFAULT_REGISTRY,
   };
 }
 

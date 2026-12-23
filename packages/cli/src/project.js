@@ -1,10 +1,15 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { TESTNET } from "@fusebell/core";
+import { TESTNET } from "#core";
 import { Keypair, StrKey } from "@stellar/stellar-sdk/base";
 import { Server } from "@stellar/stellar-sdk/rpc";
 
 export const PROJECT_FILE = "fusebell.json";
+
+/** The project's own registry on testnet. */
+export const { registry: DEFAULT_REGISTRY } = JSON.parse(
+  readFileSync(new URL("../lib/deployment.json", import.meta.url), "utf8"),
+);
 
 /**
  * Reads `fusebell.json`:

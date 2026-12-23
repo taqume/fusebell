@@ -8,7 +8,7 @@ import {
   readReleases,
   toBase64,
   utf8,
-} from "@fusebell/core";
+} from "#core";
 import { Keypair } from "@stellar/stellar-sdk/base";
 import { loadKey, readProject, server, writeProject } from "./project.js";
 import { integrityOf, readTarball } from "./tarball.js";

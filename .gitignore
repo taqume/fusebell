@@ -2,6 +2,7 @@ node_modules/
 target/
 dist/
 build/
+packages/cli/lib/
 .env
 .env.*
 !.env.example
@@ -9,6 +10,7 @@ build/
 .DS_Store
 .vercel/
 test-results/
+.fusebell/evidence/
 playwright-report/
 test_snapshots/
 *.tsbuildinfo

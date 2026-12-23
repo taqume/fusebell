@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
-import { NpmError, encodeName, requestNpm, utf8 } from "@fusebell/core";
+import { NpmError, encodeName, requestNpm, utf8 } from "#core";
 import { choosePackage, readProject } from "./project.js";
 import { integrityOf, readTarball } from "./tarball.js";
 import { packageArguments, propose } from "./team.js";

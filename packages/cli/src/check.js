@@ -1,4 +1,4 @@
-import { check as checkPackage } from "@fusebell/core";
+import { check as checkPackage } from "#core";
 import { clean, toJson } from "./text.js";
 
 /** Its output and exit codes are public. */

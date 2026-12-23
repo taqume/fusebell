@@ -1,5 +1,5 @@
-import { CALL_OPTIONS, readHeartbeat, readRecord, registry, sendCall } from "@fusebell/core";
-import { connect, folderStore, tick } from "@fusebell/watcher";
+import { CALL_OPTIONS, readHeartbeat, readRecord, registry, sendCall } from "#core";
+import { connect, folderStore, tick } from "#watcher";
 import { choosePackage, loadKey, network, readProject, server } from "./project.js";
 import { explain, packageArguments, propose } from "./team.js";
 import { clean, formatAmount, parseAmount, print, toJson, transactionLink } from "./text.js";

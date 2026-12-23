@@ -1,0 +1,15 @@
+# fusebell
+
+Put a bounty on your own compromise. When an npm package is hijacked, npm's own signature on the bad release proves it on Stellar, whoever brings it first is paid, and subscribed accounts ask for a second device.
+
+```sh
+npx fusebell check axios     # who can publish it, and how often releases have a publish record
+npx fusebell init            # team account, rules and bounties for your packages
+npx fusebell gate            # stop on dependencies that are too young or reported
+npx fusebell watch           # find and prove unauthorised releases
+npx fusebell --help
+```
+
+`check` and `--help` need no key. Everything else reads yours from `FUSEBELL_IDENTITY`, a Stellar CLI identity, or from `FUSEBELL_SECRET`, never from the command line.
+
+Runs on Stellar testnet and has not been audited. [Source, design and threat model](https://github.com/taqume/fusebell)
