@@ -5,7 +5,7 @@ import deployment from "../../../deployment.json";
 /** Sites that may ask for an approval. */
 export const ALLOWED_ORIGINS: readonly string[] = import.meta.env.DEV
   ? ["http://localhost:5173"]
-  : ["https://fusebell.vercel.app"];
+  : [`https://${deployment.siteHost}`];
 
 /** The only contract a vault may be told to give orders to. */
 export const POLICY = deployment.policy;

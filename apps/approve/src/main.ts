@@ -80,7 +80,7 @@ function askToCreate(origin: string, reply: Reply): void {
   busy = true;
   show(
     heading("Create the second device"),
-    element("p", "Your passkey will approve payments to new recipients. It works only on this page."),
+    element("p", "Your passkey approves what one device may not do alone in your vault. It works only on this site."),
     facts([["Asked by", origin]]),
     actions("Create passkey", reply, async () => {
       const credential = (await navigator.credentials.create({
@@ -97,10 +97,11 @@ function askToCreate(origin: string, reply: Reply): void {
         },
       })) as PublicKeyCredential;
       const response = credential.response as AuthenticatorAttestationResponse;
-      const publicKey = new Uint8Array(response.getPublicKey()!);
+      const publicKey = response.getPublicKey();
+      if (!publicKey) throw new Error("this device uses a key type Stellar cannot check");
       return {
         type: "created",
-        publicKey,
+        publicKey: new Uint8Array(publicKey),
         credentialId: new Uint8Array(credential.rawId),
       };
     }),
@@ -165,9 +166,13 @@ function describe({ order }: Approval): HTMLElement[] {
       ];
     case "queue":
       return [
-        heading(`Announce a payment of ${order.amount} test XLM`),
+        heading(`Announce a payment of ${order.amount}`),
         facts([["To", order.to, "address"]]),
-        element("p", "It can go out after the waiting time, with one device."),
+        // The request names no token. The vault's own settings do.
+        element(
+          "p",
+          "The amount is in your vault's token, read with seven decimals. After the waiting time, one device can send it.",
+        ),
       ];
     case "save":
       return [

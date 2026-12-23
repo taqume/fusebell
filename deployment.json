@@ -1,6 +1,7 @@
 {
   "network": "testnet",
   "deployedAt": "2026-12-23T22:51:35.079Z",
+  "siteHost": "fusebell.vercel.app",
   "approvalHost": "fusebell-approve.vercel.app",
   "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "registry": "CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5",

@@ -149,7 +149,7 @@ test("shows an announcement as what it is", async ({ context }) => {
     preimage: preimageOf(queuePayment(VAULT, policy, order)),
     credentialId: [1],
   });
-  await expect(page.getByRole("heading")).toHaveText("Announce a payment of 2.5 test XLM");
+  await expect(page.getByRole("heading")).toHaveText("Announce a payment of 2.5");
 });
 
 test("ignores requests from any other site", async ({ context, problems }) => {

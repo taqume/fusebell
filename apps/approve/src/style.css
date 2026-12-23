@@ -117,7 +117,7 @@ button:disabled {
 }
 
 button:focus-visible {
-  outline: 3px solid #f4b223;
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
 

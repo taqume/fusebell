@@ -66,7 +66,7 @@ export { expect } from "@playwright/test";
 export async function addPasskeyDevice(page) {
   const session = await page.context().newCDPSession(page);
   await session.send("WebAuthn.enable");
-  await session.send("WebAuthn.addVirtualAuthenticator", {
+  const { authenticatorId } = await session.send("WebAuthn.addVirtualAuthenticator", {
     options: {
       protocol: "ctap2",
       transport: "internal",
@@ -76,4 +76,5 @@ export async function addPasskeyDevice(page) {
       automaticPresenceSimulation: true,
     },
   });
+  return { session, authenticatorId };
 }

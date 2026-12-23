@@ -10,6 +10,8 @@ import { XLM, create, createAccounts, explorer, upload } from "./lib/testnet.mjs
 
 /** Host of the approval page. Passkeys made on any other site are refused. */
 const APPROVAL_HOST = process.env.APPROVAL_HOST ?? "fusebell-approve.vercel.app";
+/** Host of the site. The approval page answers no other. */
+const SITE_HOST = process.env.SITE_HOST ?? "fusebell.vercel.app";
 
 /** Seconds. The site's live replay cannot wait half an hour, so it has a registry of its own. */
 const PERIODS = {
@@ -47,6 +49,7 @@ const [main, replay, policyContract, [deviceVerifier, passkeyVerifier]] = create
 const deployment = {
   network: "testnet",
   deployedAt: new Date().toISOString(),
+  siteHost: SITE_HOST,
   approvalHost: APPROVAL_HOST,
   token: XLM,
   registry: main.address,
