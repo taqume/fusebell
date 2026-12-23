@@ -1,6 +1,7 @@
 import {
   TESTNET,
   assessDependencyRule,
+  createServer,
   fromHex,
   getNpmKeys,
   getPackage,
@@ -12,7 +13,6 @@ import {
   utf8,
   type Heartbeat,
 } from "@fusebell/core";
-import { Server } from "@stellar/stellar-sdk/rpc";
 import axios from "../data/axios-1.14.1.json";
 import npmKeys from "../data/npm-keys.json";
 import deployment from "../../../deployment.json";
@@ -24,7 +24,7 @@ import { runAttack, type AttackEvent } from "./attack.js";
 const REPLAY_WINDOW = 20;
 const NPM_TIMEOUT_MS = 30_000;
 
-export const server = new Server(TESTNET.rpcUrl);
+export const server = createServer(TESTNET);
 
 export const runLiveAttack = (onEvent: (event: AttackEvent) => void) =>
   runAttack({

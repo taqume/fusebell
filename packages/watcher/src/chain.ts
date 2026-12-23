@@ -2,6 +2,7 @@ import {
   CALL_OPTIONS,
   CallRefused,
   concat,
+  createServer,
   heartbeatOperation,
   invoke,
   nextLedger,
@@ -26,7 +27,6 @@ import {
 } from "@fusebell/core";
 import { hash, type Keypair } from "@stellar/stellar-sdk/base";
 import type { AssembledTransaction } from "@stellar/stellar-sdk/contract";
-import { Server } from "@stellar/stellar-sdk/rpc";
 
 export interface Proof extends PackageRef {
   version: string;
@@ -55,11 +55,12 @@ export interface Chain {
 export function connect(options: { network: Network; registry: string; hunter: Keypair }): Chain {
   const { network, registry, hunter } = options;
   const { networkPassphrase } = network;
-  const server = new Server(network.rpcUrl);
+  const server = createServer(network);
   const address = hunter.publicKey();
   const client = new registryClient.Client({
     contractId: registry,
     ...network,
+    server,
     publicKey: address,
   });
 

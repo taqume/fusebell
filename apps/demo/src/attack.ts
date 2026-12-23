@@ -2,6 +2,7 @@ import {
   CALL_OPTIONS,
   CallRefused,
   buildBaseline,
+  createServer,
   invoke,
   nextLedger,
   policy as policyContract,
@@ -20,7 +21,6 @@ import {
 } from "@fusebell/core";
 import { Address, Keypair, Operation, type Transaction, type xdr } from "@stellar/stellar-sdk/base";
 import type { AssembledTransaction } from "@stellar/stellar-sdk/contract";
-import { Server } from "@stellar/stellar-sdk/rpc";
 
 /**
  * One theft on two accounts of the same user. The site runs it with fresh accounts, and
@@ -92,7 +92,7 @@ export async function runAttack(options: AttackOptions): Promise<AttackResult> {
   const { network, deployment, registry, release, before, window, onEvent } = options;
   const { networkPassphrase } = network;
   const { token, policy, deviceVerifier } = deployment;
-  const server = new Server(network.rpcUrl);
+  const server = createServer(network);
   const events: AttackEvent[] = [];
   const report = (step: Step, { hash, closedAt }: Receipt) => {
     const event = { step, hash, at: closedAt.toISOString() };
@@ -109,6 +109,7 @@ export async function runAttack(options: AttackOptions): Promise<AttackResult> {
     new registryContract.Client({
       contractId: registry,
       ...network,
+      server,
       publicKey: source.publicKey(),
     });
   const call = async <T>(source: Keypair, prepared: Promise<AssembledTransaction<T>>) =>

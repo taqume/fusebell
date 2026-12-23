@@ -1,8 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { TESTNET } from "#core";
+import { TESTNET, createServer } from "#core";
 import { Keypair, StrKey } from "@stellar/stellar-sdk/base";
-import { Server } from "@stellar/stellar-sdk/rpc";
 
 export const PROJECT_FILE = "fusebell.json";
 
@@ -46,7 +45,7 @@ export function choosePackage(project, name) {
 
 /** Only for tests and private RPC servers. The network itself is always testnet. */
 export const network = { ...TESTNET, rpcUrl: process.env.FUSEBELL_RPC ?? TESTNET.rpcUrl };
-export const server = new Server(network.rpcUrl);
+export const server = createServer(network);
 
 /**
  * Loads the caller's key. A secret on the command line would end up in the shell's history, so

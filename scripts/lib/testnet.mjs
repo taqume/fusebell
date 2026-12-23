@@ -1,11 +1,10 @@
 // Accounts and contracts on Stellar testnet, shared by judge.mjs and deploy.mjs.
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { TESTNET, invoke, requestTestMoney, toHex } from "@fusebell/core";
+import { TESTNET, createServer, invoke, requestTestMoney, toHex } from "@fusebell/core";
 import { Address, Asset, Keypair, Operation, hash } from "@stellar/stellar-sdk/base";
-import { Server } from "@stellar/stellar-sdk/rpc";
 
-export const server = new Server(TESTNET.rpcUrl);
+export const server = createServer(TESTNET);
 export const XLM = Asset.native().contractId(TESTNET.networkPassphrase);
 export const xlm = (amount) => BigInt(amount) * 10_000_000n;
 

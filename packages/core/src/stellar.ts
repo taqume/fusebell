@@ -7,7 +7,7 @@ import {
   type xdr,
 } from "@stellar/stellar-sdk/base";
 import type { AssembledTransaction } from "@stellar/stellar-sdk/contract";
-import { Api, assembleTransaction, type Server } from "@stellar/stellar-sdk/rpc";
+import { Api, Server, assembleTransaction } from "@stellar/stellar-sdk/rpc";
 import { buildVaultAuth, type VaultSigner } from "./vault.js";
 
 /** Sends transactions and explains refusals. Works in Node and in browsers. */
@@ -32,6 +32,9 @@ const SIGNATURE_LEDGERS = 60;
 const POLL_MS = 1_000;
 /** Ledgers close every five seconds. */
 const LEDGER_PATIENCE_MS = 60_000;
+/** A machine that stays behind for longer is broken, and its answer is taken as it is. */
+const STALE_PATIENCE_MS = 30_000;
+const STALE_RETRY_MS = 500;
 
 export interface Receipt {
   hash: string;
@@ -89,6 +92,36 @@ function assertSimulated(
   }
 }
 
+/** The ledger of our latest transaction on each server, and until when to insist on it. */
+const floors = new WeakMap<Server, { ledger: number; until: number }>();
+
+/** Makes `server` ask again when an answer is older than `ledger`. */
+export function neverOlderThan(server: Server, ledger: number): void {
+  if (ledger < (floors.get(server)?.ledger ?? 0)) return;
+  floors.set(server, { ledger, until: Date.now() + STALE_PATIENCE_MS });
+}
+
+/**
+ * Connects to the RPC. Several machines share its address and one may be a ledger behind. Right
+ * after a transaction, such an answer would show an old balance or sequence number. Every answer
+ * names its ledger, so an old one is recognised and the question asked again.
+ *
+ * Contract clients need this server as their `server` option.
+ */
+export function createServer({ rpcUrl }: { rpcUrl: string }, options?: Server.Options): Server {
+  const server = new Server(rpcUrl, options);
+  const { httpClient } = server;
+  httpClient.interceptors.response.use(async (response) => {
+    const { latestLedger, sequence } = response.data?.result ?? {};
+    const ledger = Number(latestLedger ?? sequence ?? Infinity);
+    const floor = floors.get(server);
+    if (!floor || ledger >= floor.ledger || Date.now() > floor.until) return response;
+    await sleep(STALE_RETRY_MS);
+    return httpClient.post(rpcUrl, response.config.data);
+  });
+  return server;
+}
+
 /** Sends a signed transaction and waits until a ledger includes it, successful or not. */
 export async function submit(server: Server, transaction: Transaction): Promise<Receipt> {
   let sent = await server.sendTransaction(transaction);
@@ -103,6 +136,7 @@ export async function submit(server: Server, transaction: Transaction): Promise<
     // A failed poll says nothing about the transaction, so only the deadline ends the wait.
     const found = await server.getTransaction(sent.hash).catch(() => null);
     if (!found || found.status === Api.GetTransactionStatus.NOT_FOUND) continue;
+    neverOlderThan(server, found.ledger);
     const succeeded = found.status === Api.GetTransactionStatus.SUCCESS;
     return {
       hash: sent.hash,

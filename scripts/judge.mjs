@@ -138,6 +138,7 @@ async function replay() {
     new registryContract.Client({
       contractId: registry.address,
       ...TESTNET,
+      server,
       publicKey: source.publicKey(),
     });
   const call = async (source, method, args) => {
