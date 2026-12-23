@@ -160,6 +160,23 @@ fn releases_before_registration_are_not_reportable() {
 }
 
 #[test]
+fn approving_an_old_release_does_not_make_it_reportable() {
+    let (s, npm, owner) = setup();
+    let old = fake_release(&npm, PKG, "1.0.0", 'x');
+    let approval = s.client().try_approve(
+        &s.b(PKG),
+        &owner,
+        &s.b(old.version),
+        &s.b(&format!("sha512-{}==", "y".repeat(86))),
+    );
+    assert_eq!(flatten(approval), fails(Error::AlreadyClosed));
+    assert_eq!(
+        s.seal_and_report(&old, &owner, 1),
+        fails(Error::NotReportable)
+    );
+}
+
+#[test]
 fn one_incident_pays_once_across_a_large_history() {
     let npm = FakeNpm::new(7);
     let s = Setup::with_key(npm.public_key());

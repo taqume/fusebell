@@ -22,6 +22,8 @@ use storage::Id;
 
 /// Notice an owner gives before taking the bounty back.
 const WITHDRAWAL_NOTICE: u64 = 7 * 86_400;
+/// Longest challenge window. A claim holds the hunter's deposit until it ends.
+const MAX_WINDOW: u64 = 7 * 86_400;
 const MAX_GUARDS: u32 = 5;
 const MAX_EXTRA_KEYS: u32 = 5;
 const GUARD_PREFIX: &[u8] = b"0.0.0-guard.";
@@ -107,7 +109,7 @@ impl Registry {
         evidence::check_name(&name)?;
         evidence::check_baseline(&baseline)?;
         check_amount(fee)?;
-        if window < storage::config(&e).min_window {
+        if window < storage::config(&e).min_window || window > MAX_WINDOW {
             return Err(Error::InvalidPeriod);
         }
 
@@ -149,6 +151,8 @@ impl Registry {
             Some(Release::Closed) => return Err(Error::AlreadyClosed),
             // Approving the same file twice must not restart its clock.
             Some(Release::Approved(_, approved)) if approved == integrity => return Ok(()),
+            // An approval of an old release would only make it reportable.
+            None if evidence::in_baseline(&e, &id, &version) => return Err(Error::AlreadyClosed),
             _ => {}
         }
 

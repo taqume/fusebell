@@ -1,7 +1,7 @@
 //! Input limits, authority and ledger lifetime.
 use super::fixtures::*;
 use super::std::panic::{catch_unwind, AssertUnwindSafe};
-use crate::{evidence, Error};
+use crate::{evidence, Error, MAX_WINDOW};
 use soroban_sdk::{
     testutils::{Address as _, Ledger},
     vec, Address, Bytes, BytesN, Vec,
@@ -48,6 +48,10 @@ fn rules_need_sensible_amounts_and_periods() {
     assert_eq!(watch(0, WINDOW), fails(Error::InvalidAmount));
     assert_eq!(watch(-1, WINDOW), fails(Error::InvalidAmount));
     assert_eq!(watch(FEE, WINDOW - 1), fails(Error::InvalidPeriod));
+    // An endless window would keep a hunter's deposit forever.
+    for endless in [MAX_WINDOW + 1, u64::MAX] {
+        assert_eq!(watch(FEE, endless), fails(Error::InvalidPeriod));
+    }
     assert_eq!(watch(FEE, WINDOW), Ok(()));
     assert_eq!(watch(FEE, WINDOW), fails(Error::AlreadyRegistered));
     let fund = s.client().try_fund(&s.b("axios"), &owner, &-5);

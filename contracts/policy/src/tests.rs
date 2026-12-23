@@ -280,6 +280,8 @@ fn many_transfers_in_one_transaction_share_the_limit() {
 #[test]
 fn negative_and_huge_amounts_do_not_bend_the_limit() {
     let s = Setup::new();
+    let queued = s.client().try_queue(&s.account, &RULE, &s.stranger, &-1);
+    assert!(queued.is_err());
     assert!(!s.pay_alone(&s.stranger, -1));
     assert!(!s.pay_alone(&s.stranger, i128::MAX));
     assert!(s.pay_alone(&s.stranger, LIMIT));
@@ -297,6 +299,20 @@ fn incident_stops_a_waiting_theft() {
     assert!(!s.pay_alone(&s.stranger, 1), "the daily limit closes too");
     assert!(s.pay_alone(&s.saved, 800), "saved rent still goes out");
     assert!(s.pay_together(&s.stranger, 4000));
+}
+
+#[test]
+fn an_account_created_during_an_incident_starts_locked() {
+    let mut s = Setup::new();
+    s.set_state("wallet-sdk", (1, true, false));
+    let signers = vec![&s.e, s.signer(&s.phone), s.signer(&s.laptop)];
+    s.account = s.deploy(signers, s.default_settings());
+    assert!(!s.pay_alone(&s.stranger, 1));
+    assert!(s.pay_alone(&s.saved, 1));
+    assert!(s.pay_together(&s.stranger, 1));
+    // The owner knew about this incident, so its end is enough.
+    s.set_state("wallet-sdk", (1, false, false));
+    assert!(s.pay_alone(&s.stranger, 1));
 }
 
 #[test]
@@ -496,6 +512,7 @@ fn unsafe_installations_are_refused() {
         change(&|c| c.packages = Vec::from_iter(&s.e, (0..9).map(|_| package.clone()))),
         change(&|c| c.daily_limit = -1),
         change(&|c| c.queue_delay = 0),
+        change(&|c| c.queue_delay = MAX_QUEUE_DELAY + 1),
         // A mistyped owner would leave the account silently unprotected.
         change(&|c| {
             c.packages.push_back(WatchedPackage {

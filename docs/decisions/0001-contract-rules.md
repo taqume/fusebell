@@ -12,6 +12,10 @@ Date: 2026-12-24
 | `claim` takes no key index | Extra npm keys belong to a record, and none exists yet when it is claimed |
 | Accounts do not extend the contract code's lifetime | The first payment paid 8.7 XLM of rent on testnet. The deployer now pays it once, and the watcher should extend it with `ExtendFootprintTTL` |
 | A baseline is extended by its owner only | It can reach 25 KB. Registering 1,557 versions cost 2.1 XLM, which a hunter should not pay again |
+| `approve` is refused for a version in the baseline | An approval of another file would make an old release reportable |
+| A challenge window lasts 7 days at most, a payment queue 30 | An endless window would keep a hunter's deposit forever |
+| An account created during an incident starts locked | The count alone would treat the open incident as already seen |
+| Approving another file and then the first one again restarts the clock | The first approval was withdrawn in between, so its age means nothing |
 
 ## Known limits
 

@@ -21,6 +21,8 @@ mod storage;
 
 pub use storage::{Settings, WatchedPackage};
 
+/// A longer wait would be a loss of the money, not a protection.
+const MAX_QUEUE_DELAY: u64 = 30 * DAY;
 const DAY: u64 = 86_400;
 const MAX_PACKAGES: u32 = 8;
 const MAX_RECIPIENTS: u32 = 50;
@@ -139,7 +141,7 @@ impl Policy for FusebellPolicy {
             || settings.packages.len() > MAX_PACKAGES
             || settings.recipients.len() > MAX_RECIPIENTS
             || settings.daily_limit < 0
-            || settings.queue_delay == 0
+            || !(1..=MAX_QUEUE_DELAY).contains(&settings.queue_delay)
         {
             panic_with_error!(e, Error::InvalidSettings);
         }
@@ -169,6 +171,9 @@ impl FusebellPolicy {
     /// unless an incident happens first.
     pub fn queue(e: Env, account: Address, rule_id: u32, to: MuxedAddress, amount: i128) {
         account.require_auth();
+        if amount <= 0 {
+            panic_with_error!(&e, Error::InvalidSettings);
+        }
         let rule = (account.clone(), rule_id);
         let settings = storage::settings(&e, &rule);
         let now = e.ledger().timestamp();
@@ -301,8 +306,9 @@ fn allow_new_recipient(
 ) {
     let watched = watched_state(e, settings);
     let seen = storage::seen(e, rule);
-    // The lock outlives the incident. A stolen key stays stolen until its owner renews.
-    if watched.incidents > seen.incidents {
+    // The lock outlives the incident. A stolen key stays stolen until its owner renews. An account
+    // created during an incident has seen it already, but has to wait for its end.
+    if watched.open || watched.incidents > seen.incidents {
         panic_with_error!(e, Error::Incident);
     }
     if watched.claim_pending {
