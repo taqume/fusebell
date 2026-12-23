@@ -25,8 +25,11 @@ export interface ExternalSigner {
   kind: "external";
   verifier: string;
   key: Uint8Array;
-  /** Signs the 32-byte digest and returns the bytes the verifier expects. */
-  sign: (digest: Uint8Array) => Promise<Uint8Array> | Uint8Array;
+  /**
+   * Signs the 32-byte digest and returns the bytes the verifier expects. `request` is the XDR the
+   * digest was made from, for a device that wants to see what it signs.
+   */
+  sign: (digest: Uint8Array, request: Uint8Array) => Promise<Uint8Array> | Uint8Array;
 }
 
 export type VaultSigner = DelegatedSigner | ExternalSigner;
@@ -104,12 +107,15 @@ export async function buildVaultAuth(
 
   const signed = await authorizeEntry(
     entry,
-    async (_preimage, signaturePayload) => {
+    async (preimage, signaturePayload) => {
       payload = Uint8Array.from(signaturePayload);
       const digest = authDigest(vault, payload);
       const signatures = await Promise.all(
         [...signers].sort(compareSigners).map(async (signer) => {
-          const proof = signer.kind === "external" ? await signer.sign(digest) : new Uint8Array();
+          const proof =
+            signer.kind === "external"
+              ? await signer.sign(digest, preimage.toXdr())
+              : new Uint8Array();
           return new xdr.ScMapEntry({ key: signerScVal(signer), val: bytes(proof) });
         }),
       );

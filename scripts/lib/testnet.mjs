@@ -1,7 +1,7 @@
 // Accounts and contracts on Stellar testnet, shared by judge.mjs and deploy.mjs.
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { TESTNET, invoke, toHex } from "@fusebell/core";
+import { TESTNET, invoke, requestTestMoney, toHex } from "@fusebell/core";
 import { Address, Asset, Keypair, Operation, hash } from "@stellar/stellar-sdk/base";
 import { Server } from "@stellar/stellar-sdk/rpc";
 
@@ -14,38 +14,15 @@ export const explorer = {
   contract: (id) => `https://stellar.expert/explorer/testnet/contract/${id}`,
 };
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/** Creates accounts with free test money. Friendbot is shared, so a refusal is tried again. */
+/** Creates accounts with free test money. */
 export function createAccounts(count) {
   return Promise.all(
     Array.from({ length: count }, async () => {
       const account = Keypair.random();
-      await fund(account.publicKey());
+      await requestTestMoney(server, account.publicKey());
       return account;
     }),
   );
-}
-
-export async function fund(address) {
-  let reason;
-  for (let attempt = 1; attempt <= 5; attempt++) {
-    try {
-      const response = await fetch(`https://friendbot.stellar.org/?addr=${address}`);
-      if (response.ok) {
-        // The RPC may see the account a ledger later than friendbot.
-        for (let i = 0; i < 20; i++) {
-          if (await server.getAccount(address).catch(() => null)) return;
-          await sleep(1_000);
-        }
-      }
-      reason = `status ${response.status}`;
-    } catch (error) {
-      reason = error.message;
-    }
-    await sleep(attempt * 2_000);
-  }
-  throw new Error(`Friendbot gave no test money (${reason}). Please try again in a minute`);
 }
 
 export async function send(source, operation) {

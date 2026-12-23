@@ -201,6 +201,28 @@ export async function prepareVaultCall(
   return assembleTransaction(signed, checked).build();
 }
 
+/** Asks friendbot for free test money. It is shared, so a refusal is tried again. */
+export async function requestTestMoney(server: Server, address: string): Promise<void> {
+  let reason = "";
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    try {
+      const response = await fetch(`https://friendbot.stellar.org/?addr=${address}`);
+      if (response.ok) {
+        // The RPC may see the account a ledger later than friendbot.
+        for (let i = 0; i < 20; i++) {
+          if (await server.getAccount(address).catch(() => null)) return;
+          await sleep(POLL_MS);
+        }
+      }
+      reason = `status ${response.status}`;
+    } catch (error) {
+      reason = (error as Error).message;
+    }
+    await sleep(attempt * 2_000);
+  }
+  throw new Error(`Friendbot gave no test money (${reason}). Please try again in a minute`);
+}
+
 /** Waits for a ledger after `ledger`. */
 export async function nextLedger(server: Server, ledger: number): Promise<void> {
   for (const start = Date.now(); Date.now() - start < LEDGER_PATIENCE_MS; await sleep(POLL_MS)) {
