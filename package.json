@@ -10,7 +10,7 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "tsc --build packages/core",
+    "build": "tsc --build packages/watcher",
     "generate": "node scripts/generate-clients.mjs",
     "lint": "npm run build && cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings",
     "test": "npm run test:ts && npm run test:contracts",

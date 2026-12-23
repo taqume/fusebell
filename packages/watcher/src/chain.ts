@@ -1,0 +1,120 @@
+import {
+  CallRefused,
+  concat,
+  heartbeatOperation,
+  invoke,
+  nextLedger,
+  readHeartbeat,
+  readRecord,
+  readRegistryConfig,
+  readReleases,
+  registry as registryClient,
+  sealHash,
+  sendCall,
+  timeProofArgument,
+  utf8,
+  type Heartbeat,
+  type Network,
+  type PackageRef,
+  type Receipt,
+  type RecordState,
+  type RegistryConfig,
+  type ReleaseState,
+  type TimeProof,
+} from "@fusebell/core";
+import { hash, type Keypair } from "@stellar/stellar-sdk/base";
+import type { AssembledTransaction } from "@stellar/stellar-sdk/contract";
+import { Server } from "@stellar/stellar-sdk/rpc";
+
+export interface Proof extends PackageRef {
+  version: string;
+  integrity: string;
+  signature: Uint8Array;
+  keyIndex: number;
+}
+
+/** What a round needs from Stellar. Tests replace it. */
+export interface Chain {
+  config(): Promise<RegistryConfig>;
+  record(ref: PackageRef): Promise<RecordState | null>;
+  releases(ref: PackageRef, versions: string[]): Promise<Map<string, ReleaseState>>;
+  /** Seals the evidence and, one ledger later, opens it as a report. */
+  report(proof: Proof, timeProof: TimeProof | null): Promise<Receipt>;
+  /** Seals the evidence and, one ledger later, opens it as a claim. */
+  accuse(proof: Proof): Promise<Receipt>;
+  refute(ref: PackageRef, version: string, timeProof: TimeProof): Promise<Receipt>;
+  settle(ref: PackageRef, version: string): Promise<Receipt>;
+  heartbeat(): Promise<Heartbeat | null>;
+  beat(status: string, at: Date): Promise<void>;
+}
+
+export function connect(options: { network: Network; registry: string; hunter: Keypair }): Chain {
+  const { network, registry, hunter } = options;
+  const { networkPassphrase } = network;
+  const server = new Server(network.rpcUrl);
+  const address = hunter.publicKey();
+  const client = new registryClient.Client({
+    contractId: registry,
+    ...network,
+    publicKey: address,
+  });
+
+  const send = async <T>(call: Promise<AssembledTransaction<T>>): Promise<Receipt> => {
+    const receipt = await sendCall(server, await call, hunter);
+    if (!receipt.succeeded) throw new CallRefused(receipt.errors, `Failed: ${receipt.hash}`);
+    return receipt;
+  };
+
+  /**
+   * The salt follows from the hunter's key. A round that dies between seal and report can thus be
+   * finished by the next one, although no secret was stored.
+   */
+  const seal = async ({ name, version, signature }: Proof) => {
+    const salt = hash(hunter.sign(hash(concat(utf8(`fusebell ${name}@${version}`), signature))));
+    const sealed = sealHash({ name, version, signature, hunter: address, salt });
+    const { ledger } = await send(client.seal({ hash: sealed }));
+    await nextLedger(server, ledger);
+    return salt;
+  };
+
+  const evidenceArguments = async (proof: Proof) => ({
+    name: utf8(proof.name),
+    owner: proof.owner,
+    version: utf8(proof.version),
+    integrity: utf8(proof.integrity),
+    signature: proof.signature,
+    hunter: address,
+    salt: await seal(proof),
+    key_index: proof.keyIndex,
+  });
+
+  return {
+    config: () => readRegistryConfig(server, registry),
+    record: (ref) => readRecord(server, registry, ref),
+    releases: (ref, versions) => readReleases(server, registry, ref, versions),
+    report: async (proof, timeProof) =>
+      send(
+        client.report({
+          ...(await evidenceArguments(proof)),
+          time_proof: timeProof ? timeProofArgument(timeProof) : undefined,
+        }),
+      ),
+    accuse: async (proof) => send(client.accuse(await evidenceArguments(proof))),
+    refute: ({ name, owner }, version, timeProof) =>
+      send(
+        client.refute({
+          name: utf8(name),
+          owner,
+          version: utf8(version),
+          time_proof: timeProofArgument(timeProof),
+          to: address,
+        }),
+      ),
+    settle: ({ name, owner }, version) =>
+      send(client.settle({ name: utf8(name), owner, version: utf8(version) })),
+    heartbeat: () => readHeartbeat(server, address),
+    beat: async (status, at) => {
+      await invoke(server, networkPassphrase, hunter, heartbeatOperation(status, at));
+    },
+  };
+}

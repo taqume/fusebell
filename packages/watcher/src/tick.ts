@@ -1,0 +1,321 @@
+import {
+  CallRefused,
+  UnsupportedRecordError,
+  fromHex,
+  getNpmKeys,
+  getPackage,
+  getTags,
+  getTimeProof,
+  toHex,
+  verifyNpmSignature,
+  verifyTimeProof,
+  type NpmOptions,
+  type Package,
+  type PackageRef,
+  type Receipt,
+  type RecordState,
+  type RegistryConfig,
+  type Release,
+  type ReleaseState,
+} from "@fusebell/core";
+import type { Chain, Proof } from "./chain.js";
+import type { Evidence, EvidenceStore } from "./evidence.js";
+
+/** npm may list a release moments before its publish record. */
+const RECHECK_SECONDS = 60;
+const HEARTBEAT_SECONDS = 60;
+/** Tags can be moved back between two looks, so the full document is read regularly too. */
+const FULL_READ_SECONDS = 300;
+
+/** Refusals that mean someone else was faster, or that the ledger's clock is slightly behind. */
+const LOST_RACE = new Set([
+  13, // NotReportable
+  18, // ClaimNotFound
+  19, // ClaimPending
+  20, // ChallengeOpen
+]);
+
+export type State =
+  /** Nothing left to do for this release. */
+  | "closed"
+  /** Rule A: the team approved this file in time. */
+  | "approved"
+  /** Rule B: npm's publish record exists. */
+  | "recorded"
+  /** Rule B: too fresh to say that the record is missing. */
+  | "waiting"
+  /** A claim is open and nobody can decide it yet. */
+  | "claimed"
+  /** npm removed the release before this watcher saw its signature. */
+  | "lost"
+  /** Another hunter was faster. The next round shows the outcome. */
+  | "contested"
+  /** This round sent a transaction. */
+  | "reported"
+  | "accused"
+  | "refuted"
+  | "settled";
+
+export interface Finding {
+  name: string;
+  version: string;
+  state: State;
+  /** Transaction this round sent. */
+  hash?: string;
+  /** Time from npm's publication to the ledger that holds the transaction. */
+  secondsAfterPublication?: number;
+}
+
+export interface TickResult {
+  at: string;
+  status: "ok" | "degraded";
+  /** Why the watcher cannot promise to see everything. */
+  problems: string[];
+  /** Every release published since the records were made. */
+  findings: Finding[];
+}
+
+/** Saves downloads between the rounds of one process. A round also works without it. */
+export type Memory = Map<string, { document: Package; readAt: number }>;
+
+export interface WatcherConfig {
+  chain: Chain;
+  packages: PackageRef[];
+  evidence: EvidenceStore;
+  memory?: Memory;
+  npm?: NpmOptions;
+  /** Current time in milliseconds. */
+  now?: () => number;
+}
+
+/** Looks at every watched package once and does whatever is due. Two watchers never collide. */
+export async function tick(config: WatcherConfig): Promise<TickResult> {
+  const { chain, now = Date.now } = config;
+  const problems: string[] = [];
+  const findings: Finding[] = [];
+  const note = (subject: string, error: unknown) =>
+    problems.push(`${subject}: ${error instanceof Error ? error.message : String(error)}`);
+
+  try {
+    const settings = await chain.config();
+    const npmKeys = await getNpmKeys(config.npm).catch((error: unknown) => {
+      note("npm keys", error);
+      return [];
+    });
+    const stored = await config.evidence.load();
+    for (const ref of config.packages) {
+      try {
+        const record = await chain.record(ref);
+        if (!record) throw new Error("no record for this owner");
+        const known = [settings.npmKey, ...record.extraKeys].map(toHex);
+        if (npmKeys.some((key) => !key.expires && !known.includes(toHex(key.point)))) {
+          problems.push(`${ref.name}: npm has a signing key the record does not know`);
+        }
+        const round = new PackageRound(config, settings, ref, record, stored, note);
+        findings.push(...(await round.run()));
+      } catch (error) {
+        note(ref.name, error);
+      }
+    }
+  } catch (error) {
+    note("Stellar", error);
+  }
+
+  try {
+    const last = await chain.heartbeat();
+    const due = !last || now() - last.at.getTime() >= HEARTBEAT_SECONDS * 1_000;
+    const changed = last?.status.startsWith("ok") !== (problems.length === 0);
+    const text = problems.length ? `degraded: ${problems[0]}` : "ok";
+    if (due || changed) await chain.beat(text, new Date(now()));
+  } catch (error) {
+    note("heartbeat", error);
+  }
+  return {
+    at: new Date(now()).toISOString(),
+    status: problems.length ? "degraded" : "ok",
+    problems,
+    findings,
+  };
+}
+
+class PackageRound {
+  private readonly now: () => number;
+
+  constructor(
+    private readonly config: WatcherConfig,
+    private readonly settings: RegistryConfig,
+    private readonly ref: PackageRef,
+    private readonly record: RecordState,
+    private readonly stored: Evidence[],
+    private readonly note: (subject: string, error: unknown) => void,
+  ) {
+    this.now = config.now ?? Date.now;
+  }
+
+  async run(): Promise<Finding[]> {
+    const { ref, record } = this;
+    // Saved evidence still counts when npm does not answer.
+    const document = await this.readDocument().catch((error: unknown) => {
+      this.note(`${ref.name} on npm`, error);
+      return null;
+    });
+    const stored = this.stored.filter(({ name }) => name === ref.name);
+    const versions = new Set([
+      ...(document?.allVersions ?? []),
+      ...stored.map(({ version }) => version),
+    ]);
+    const fresh = [...versions].filter((version) => !record.inBaseline(version));
+    if (fresh.length === 0) return [];
+
+    const states = await this.config.chain.releases(ref, fresh);
+    const findings: Finding[] = [];
+    for (const version of fresh) {
+      const state = states.get(version)!;
+      const base = { name: ref.name, version };
+      if (state.closed) {
+        findings.push({ ...base, state: "closed" });
+        continue;
+      }
+      try {
+        const release = document?.releases.find((candidate) => candidate.version === version);
+        const evidence =
+          stored.find((candidate) => candidate.version === version) ??
+          (release && (await this.collect(release)));
+        const outcome = await this.handle(version, state, evidence);
+        findings.push({ ...base, ...outcome });
+      } catch (error) {
+        if (error instanceof CallRefused && error.errors.some((code) => LOST_RACE.has(code))) {
+          findings.push({ ...base, state: "contested" });
+        } else {
+          this.note(`${ref.name}@${version}`, error);
+        }
+      }
+    }
+    return findings;
+  }
+
+  private async readDocument(): Promise<Package> {
+    const { memory, npm } = this.config;
+    const { name } = this.ref;
+    const known = memory?.get(name);
+    if (known && this.now() - known.readAt < FULL_READ_SECONDS * 1_000) {
+      const tags = await getTags(name, npm);
+      if (sameTags(tags, known.document.tags)) return known.document;
+    }
+    const document = (await getPackage(name, { ...npm, fresh: true }))!;
+    memory?.set(name, { document, readAt: this.now() });
+    return document;
+  }
+
+  /** Checks npm's signature here and saves it at once, before npm can remove the release. */
+  private async collect(release: Release): Promise<Evidence> {
+    const { name, version, integrity } = release;
+    const keys = [this.settings.npmKey, ...this.record.extraKeys];
+    for (const { raw } of integrity ? release.signatures : []) {
+      for (const [keyIndex, key] of keys.entries()) {
+        const message = { name, version, integrity: integrity! };
+        if (!(await verifyNpmSignature(Uint8Array.from(key), message, raw))) continue;
+        const evidence: Evidence = {
+          ...message,
+          signature: toHex(raw),
+          keyIndex,
+          publishedAt: release.publishedAt?.toISOString() ?? null,
+          seenAt: new Date(this.now()).toISOString(),
+        };
+        await this.config.evidence.add(evidence);
+        this.stored.push(evidence);
+        return evidence;
+      }
+    }
+    throw new Error("no signature from a key the record knows");
+  }
+
+  private async handle(
+    version: string,
+    state: ReleaseState,
+    evidence: Evidence | undefined,
+  ): Promise<Omit<Finding, "name" | "version">> {
+    if (state.claim) return this.decideClaim(version, state.claim);
+    if (!evidence) return { state: "lost" };
+    return this.record.window === null
+      ? this.checkApproval(evidence, state.approval)
+      : this.checkPublishRecord(evidence);
+  }
+
+  /** Rule A. */
+  private async checkApproval(evidence: Evidence, approval: ReleaseState["approval"]) {
+    let timeProof = null;
+    if (approval && approval.integrity === evidence.integrity) {
+      const countsFrom = approval.at + this.settings.approvalLag;
+      if (countsFrom <= this.now() / 1_000) {
+        if (publishedSeconds(evidence) >= countsFrom) return { state: "approved" as const };
+        // Approved after publication. Only npm's own dated record can still show that.
+        timeProof = await this.findRecord(evidence.version, evidence.integrity);
+        if (!timeProof || timeProof.integratedTime >= countsFrom) {
+          return { state: "approved" as const };
+        }
+      }
+    }
+    const receipt = await this.config.chain.report(this.proof(evidence), timeProof);
+    return this.sent("reported", receipt, evidence);
+  }
+
+  /** Rule B. */
+  private async checkPublishRecord(evidence: Evidence) {
+    if (this.now() / 1_000 - publishedSeconds(evidence) < RECHECK_SECONDS) {
+      return { state: "waiting" as const };
+    }
+    if (await this.findRecord(evidence.version, evidence.integrity)) {
+      return { state: "recorded" as const };
+    }
+    return this.sent("accused", await this.config.chain.accuse(this.proof(evidence)), evidence);
+  }
+
+  private async decideClaim(version: string, claim: NonNullable<ReleaseState["claim"]>) {
+    const { chain } = this.config;
+    const timeProof = await this.findRecord(version, claim.integrity);
+    if (timeProof) {
+      return this.sent("refuted", await chain.refute(this.ref, version, timeProof));
+    }
+    if (this.now() / 1_000 < claim.at + this.record.window!) return { state: "claimed" as const };
+    return this.sent("settled", await chain.settle(this.ref, version));
+  }
+
+  /**
+   * Returns null only if npm has no record. A record nobody can check raises an error instead:
+   * it must never lead to a claim or a settlement.
+   */
+  private async findRecord(version: string, integrity: string) {
+    const { name } = this.ref;
+    const proof = await getTimeProof(name, version, this.config.npm);
+    const release = { name, version, integrity };
+    if (proof && !(await verifyTimeProof(release, proof, this.settings.rekorKey))) {
+      throw new UnsupportedRecordError("its signature does not match");
+    }
+    return proof;
+  }
+
+  private proof({ version, integrity, signature, keyIndex }: Evidence): Proof {
+    return { ...this.ref, version, integrity, signature: fromHex(signature), keyIndex };
+  }
+
+  private sent(state: State, receipt: Receipt, evidence?: Evidence) {
+    const published = evidence?.publishedAt && Date.parse(evidence.publishedAt);
+    return {
+      state,
+      hash: receipt.hash,
+      ...(published && {
+        secondsAfterPublication: Math.round((receipt.closedAt.getTime() - published) / 1_000),
+      }),
+    };
+  }
+}
+
+function publishedSeconds({ publishedAt }: Evidence): number {
+  return publishedAt ? Date.parse(publishedAt) / 1_000 : 0;
+}
+
+function sameTags(a: Record<string, string>, b: Record<string, string>): boolean {
+  const names = Object.keys(a);
+  return names.length === Object.keys(b).length && names.every((name) => a[name] === b[name]);
+}
