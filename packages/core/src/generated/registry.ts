@@ -285,6 +285,13 @@ export interface Client {
   settle: ({name, owner, version}: {name: Uint8Array, owner: string, version: Uint8Array}, options?: MethodOptions) => Promise<AssembledTransaction<Result<i128>>>
 
   /**
+   * Construct and simulate a verify transaction. Returns an `AssembledTransaction` object which will have a `result` field containing the result of the simulation. If this transaction changes contract state, you will need to call `signAndSend()` on the returned object.
+   * Fails unless npm signed exactly this file for this name and version. Needs no record, so
+   * anyone can test a signature without sending a transaction.
+   */
+  verify: ({name, version, integrity, signature}: {name: Uint8Array, version: Uint8Array, integrity: Uint8Array, signature: Uint8Array}, options?: MethodOptions) => Promise<AssembledTransaction<Result<void>>>
+
+  /**
    * Construct and simulate a add_key transaction. Returns an `AssembledTransaction` object which will have a `result` field containing the result of the simulation. If this transaction changes contract state, you will need to call `signAndSend()` on the returned object.
    * Accepts a new npm signing key for this record only. Returns its key index. The key counts
    * after the withdrawal notice: with a key of their own, an owner could otherwise report to
@@ -349,6 +356,7 @@ export class Client extends ContractClient {
         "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",
+        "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",
@@ -399,6 +407,7 @@ export class Client extends ContractClient {
         refute: this.txFromJSON<Result<i128>>,
         report: this.txFromJSON<Result<i128>>,
         settle: this.txFromJSON<Result<i128>>,
+        verify: this.txFromJSON<Result<void>>,
         add_key: this.txFromJSON<Result<u32>>,
         approve: this.txFromJSON<Result<void>>,
         claim_of: this.txFromJSON<Option<Claim>>,

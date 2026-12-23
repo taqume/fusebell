@@ -64,8 +64,9 @@ pub fn verify_npm_signature(
 }
 
 /// Finds the seal a hunter left before revealing the evidence. The hunter's address is part of
-/// the hash, so a copied report opens nothing. So is the record's owner: whoever hijacked the package
-/// could register it too, and would otherwise use up every hunter's seal there. Returns the hash and the time it was sealed.
+/// the hash, so a copied report opens nothing. So is the record's owner: whoever hijacked the
+/// package could register it too, and would otherwise use up every hunter's seal there. Returns
+/// the hash and the time it was sealed.
 pub fn open_seal(
     e: &Env,
     name: &Bytes,

@@ -42,6 +42,25 @@ fn one_changed_byte_pays_nothing() {
     }
 }
 
+#[test]
+fn anyone_can_test_a_signature_without_a_record() {
+    let s = Setup::real();
+    let verify = |r: &Signed| {
+        let signature = BytesN::from_array(&s.e, &r.signature);
+        flatten(
+            s.client()
+                .try_verify(&s.b(r.name), &s.b(r.version), &s.b(r.integrity), &signature),
+        )
+    };
+    let mut release = axios();
+    assert_eq!(verify(&release), Ok(()));
+    release.signature[63] ^= 1;
+    assert_eq!(verify(&release), Err(Failure::Trap));
+    let mut other_file = axios();
+    other_file.version = "1.14.0";
+    assert_eq!(verify(&other_file), Err(Failure::Trap));
+}
+
 /// npm served two valid signatures for this release.
 fn twice_signed() -> [Signed; 2] {
     let first = healthy().remove(0).0;

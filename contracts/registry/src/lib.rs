@@ -464,6 +464,23 @@ impl Registry {
 
     // ---- Reads ----
 
+    /// Fails unless npm signed exactly this file for this name and version. Needs no record, so
+    /// anyone can test a signature without sending a transaction.
+    pub fn verify(
+        e: Env,
+        name: Bytes,
+        version: Bytes,
+        integrity: Bytes,
+        signature: BytesN<64>,
+    ) -> Result<(), Error> {
+        evidence::check_name(&name)?;
+        evidence::check_version(&version)?;
+        evidence::check_integrity(&integrity)?;
+        let npm_key = storage::config(&e).npm_key;
+        evidence::verify_npm_signature(&e, &npm_key, &name, &version, &integrity, &signature);
+        Ok(())
+    }
+
     /// `(incident count, incident open, claim pending)`: all an account has to know. Fails for an
     /// unknown record, so a mistyped owner is noticed at installation and not after a theft.
     pub fn state(e: Env, name: Bytes, owner: Address) -> Result<(u32, bool, bool), Error> {
