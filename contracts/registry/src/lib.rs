@@ -16,7 +16,7 @@ mod storage;
 mod time_proof;
 mod types;
 
-pub use types::{Claim, Config, Error, Mode, Record, Release, Rule, Status, TimeProof};
+pub use types::{Claim, Config, Error, ExtraKey, Mode, Record, Release, Rule, Status, TimeProof};
 
 use storage::Id;
 
@@ -257,15 +257,19 @@ impl Registry {
         Ok(())
     }
 
-    /// Accepts a new npm signing key for this record only. Returns its key index. An extra key
-    /// can only cost its own team a bounty; it cannot hide an incident.
+    /// Accepts a new npm signing key for this record only. Returns its key index. The key counts
+    /// after the withdrawal notice: with a key of their own, an owner could otherwise report to
+    /// themselves and take an advertised bounty back at once.
     pub fn add_key(e: Env, name: Bytes, owner: Address, key: BytesN<65>) -> Result<u32, Error> {
         let (id, _) = owned_record(&e, &name, &owner)?;
         let mut keys = storage::extra_keys(&e, &id);
         if keys.len() >= MAX_EXTRA_KEYS {
             return Err(Error::TooManyEntries);
         }
-        keys.push_back(key.clone());
+        keys.push_back(ExtraKey {
+            key: key.clone(),
+            since: e.ledger().timestamp() + WITHDRAWAL_NOTICE,
+        });
         storage::set_extra_keys(&e, &id, &keys);
         events::KeyAdded { id, key }.publish(&e);
         Ok(keys.len())
@@ -274,7 +278,7 @@ impl Registry {
     // ---- Hunters ----
 
     /// Commits to a report before revealing it. Use `sha256(name || version || signature ||
-    /// XDR(hunter) || salt)`. It can be opened from the next ledger on.
+    /// XDR(owner) || XDR(hunter) || salt)`. It can be opened from the next ledger on.
     pub fn seal(e: Env, hash: BytesN<32>) {
         if storage::add_seal(&e, &hash) {
             events::Sealed { hash }.publish(&e);
@@ -304,7 +308,7 @@ impl Registry {
         evidence::check_version(&version)?;
         evidence::check_integrity(&integrity)?;
         let (seal, sealed_at) =
-            evidence::open_seal(&e, &name, &version, &signature, &hunter, &salt)?;
+            evidence::open_seal(&e, &name, &version, &signature, &owner, &hunter, &salt)?;
         let config = storage::config(&e);
         let npm_key = npm_key(&e, &id, &config, key_index)?;
         evidence::verify_npm_signature(&e, &npm_key, &name, &version, &integrity, &signature);
@@ -362,7 +366,8 @@ impl Registry {
         }
         evidence::check_version(&version)?;
         evidence::check_integrity(&integrity)?;
-        let (seal, _) = evidence::open_seal(&e, &name, &version, &signature, &hunter, &salt)?;
+        let (seal, _) =
+            evidence::open_seal(&e, &name, &version, &signature, &owner, &hunter, &salt)?;
         let npm_key = npm_key(&e, &id, &storage::config(&e), key_index)?;
         evidence::verify_npm_signature(&e, &npm_key, &name, &version, &integrity, &signature);
         if storage::claim(&e, &id, &version).is_some() {
@@ -518,6 +523,8 @@ fn npm_key(e: &Env, id: &Id, config: &Config, index: u32) -> Result<BytesN<65>, 
         None => Ok(config.npm_key.clone()),
         Some(extra) => storage::extra_keys(e, id)
             .get(extra)
+            .filter(|entry| entry.since <= e.ledger().timestamp())
+            .map(|entry| entry.key)
             .ok_or(Error::UnknownKey),
     }
 }

@@ -397,15 +397,20 @@ fn one_stolen_key_changes_no_setting() {
 fn one_device_reaches_only_queue_through_execute() {
     let s = Setup::new();
     let e = &s.e;
-    let execute = |keys: &[&SigningKey], target: &Address, function: &str| {
+    let execute_for = |rule: u32, keys: &[&SigningKey], target: &Address, function: &str| {
+        let order: Vec<Val> = vec![e, s.account.into_val(e), rule.into_val(e)];
         let args = vec![
             e,
             target.into_val(e),
             Symbol::new(e, function).into_val(e),
-            Vec::<Val>::new(e).into_val(e),
+            order.into_val(e),
         ];
         s.try_call(keys, &s.account, "execute", args)
     };
+    let execute = |keys: &[&SigningKey], target: &Address, function: &str| {
+        execute_for(RULE, keys, target, function)
+    };
+    assert!(!execute_for(RULE + 1, &[&s.phone], &s.policy, "queue"));
     assert!(execute(&[&s.phone], &s.policy, "queue"));
     assert!(!execute(&[], &s.policy, "queue"));
     for (target, function) in [
@@ -468,6 +473,19 @@ fn settings_can_be_changed_and_undone() {
     assert!(client
         .try_cancel(&s.account, &RULE, &s.stranger, &5000)
         .is_err());
+}
+
+#[test]
+fn a_removed_recipient_is_gone_even_if_listed_twice() {
+    let mut s = Setup::new();
+    let mut settings = s.default_settings();
+    let saved = settings.recipients.get(0).unwrap();
+    settings.recipients.push_back(saved);
+    let signers = vec![&s.e, s.signer(&s.phone), s.signer(&s.laptop)];
+    s.account = s.deploy(signers, settings);
+    assert!(s.pay_alone(&s.saved, 5000));
+    s.client().remove_recipient(&s.account, &RULE, &s.saved);
+    assert!(!s.pay_alone(&s.saved, 5000));
 }
 
 #[test]

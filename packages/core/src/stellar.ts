@@ -25,9 +25,13 @@ export const TESTNET: Network = {
 /** Highest inclusion fee offered, in stroops. The network charges the going rate. */
 const MAX_FEE = "1000000";
 const VALID_SECONDS = 120;
+/** Options for calls made with a generated contract client. */
+export const CALL_OPTIONS = { fee: MAX_FEE, timeoutInSeconds: VALID_SECONDS };
 /** Ledgers a vault signature stays valid: about five minutes. */
 const SIGNATURE_LEDGERS = 60;
 const POLL_MS = 1_000;
+/** Ledgers close every five seconds. */
+const LEDGER_PATIENCE_MS = 60_000;
 
 export interface Receipt {
   hash: string;
@@ -199,5 +203,8 @@ export async function prepareVaultCall(
 
 /** Waits for a ledger after `ledger`. */
 export async function nextLedger(server: Server, ledger: number): Promise<void> {
-  while ((await server.getLatestLedger()).sequence <= ledger) await sleep(POLL_MS);
+  for (const start = Date.now(); Date.now() - start < LEDGER_PATIENCE_MS; await sleep(POLL_MS)) {
+    if ((await server.getLatestLedger()).sequence > ledger) return;
+  }
+  throw new Error(`No ledger followed ${ledger} in time`);
 }

@@ -1,4 +1,5 @@
 import {
+  CALL_OPTIONS,
   CallRefused,
   concat,
   heartbeatOperation,
@@ -72,13 +73,13 @@ export function connect(options: { network: Network; registry: string; hunter: K
    * The salt follows from the hunter's key. A round that dies between seal and report can thus be
    * finished by the next one, although no secret was stored.
    */
-  const sealOf = ({ name, version, signature }: Proof) => {
+  const sealOf = ({ name, owner, version, signature }: Proof) => {
     const salt = hash(hunter.sign(hash(concat(utf8(`fusebell ${name}@${version}`), signature))));
-    return { salt, sealed: sealHash({ name, version, signature, hunter: address, salt }) };
+    return { salt, sealed: sealHash({ name, version, signature, owner, hunter: address, salt }) };
   };
   const seal = async (proof: Proof) => {
     const { salt, sealed } = sealOf(proof);
-    const { ledger } = await send(client.seal({ hash: sealed }));
+    const { ledger } = await send(client.seal({ hash: sealed }, CALL_OPTIONS));
     await nextLedger(server, ledger);
     return salt;
   };
@@ -101,24 +102,30 @@ export function connect(options: { network: Network; registry: string; hunter: K
     sealedAt: (proof) => readSealTime(server, registry, sealOf(proof).sealed),
     report: async (proof, timeProof) =>
       send(
-        client.report({
-          ...(await evidenceArguments(proof)),
-          time_proof: timeProof ? timeProofArgument(timeProof) : undefined,
-        }),
+        client.report(
+          {
+            ...(await evidenceArguments(proof)),
+            time_proof: timeProof ? timeProofArgument(timeProof) : undefined,
+          },
+          CALL_OPTIONS,
+        ),
       ),
-    accuse: async (proof) => send(client.accuse(await evidenceArguments(proof))),
+    accuse: async (proof) => send(client.accuse(await evidenceArguments(proof), CALL_OPTIONS)),
     refute: ({ name, owner }, version, timeProof) =>
       send(
-        client.refute({
-          name: utf8(name),
-          owner,
-          version: utf8(version),
-          time_proof: timeProofArgument(timeProof),
-          to: address,
-        }),
+        client.refute(
+          {
+            name: utf8(name),
+            owner,
+            version: utf8(version),
+            time_proof: timeProofArgument(timeProof),
+            to: address,
+          },
+          CALL_OPTIONS,
+        ),
       ),
     settle: ({ name, owner }, version) =>
-      send(client.settle({ name: utf8(name), owner, version: utf8(version) })),
+      send(client.settle({ name: utf8(name), owner, version: utf8(version) }, CALL_OPTIONS)),
     heartbeat: () => readHeartbeat(server, address),
     beat: async (status, at) => {
       await invoke(server, networkPassphrase, hunter, heartbeatOperation(status, at));

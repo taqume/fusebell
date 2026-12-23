@@ -9,6 +9,7 @@ import {
   toHex,
   verifyNpmSignature,
   verifyTimeProof,
+  type NpmKey,
   type NpmOptions,
   type Package,
   type PackageRef,
@@ -25,7 +26,7 @@ import type { Evidence, EvidenceStore } from "./evidence.js";
 const RECHECK_SECONDS = 60;
 const HEARTBEAT_SECONDS = 60;
 /** Tags can be moved back between two looks, so the full document is read regularly too. */
-const FULL_READ_SECONDS = 300;
+const FULL_READ_SECONDS = 60;
 
 /** Refusals that mean someone else was faster, or that the ledger's clock is slightly behind. */
 const LOST_RACE = new Set([
@@ -107,9 +108,11 @@ export async function tick(config: WatcherConfig): Promise<TickResult> {
       try {
         const record = await chain.record(ref);
         if (!record) throw new Error("no record for this owner");
-        const known = [settings.npmKey, ...record.extraKeys].map(toHex);
-        if (npmKeys.some((key) => !key.expires && !known.includes(toHex(key.point)))) {
-          problems.push(`${ref.name}: npm has a signing key the record does not know`);
+        const active = knownKeys(settings, record).filter(({ since }) => since <= now() / 1_000);
+        const counts = ({ point }: NpmKey) =>
+          point !== null && active.some(({ key }) => toHex(key) === toHex(point));
+        if (npmKeys.some((key) => !key.expires && !counts(key))) {
+          problems.push(`${ref.name}: npm has a signing key that does not count for the record`);
         }
         const round = new PackageRound(config, settings, ref, record, stored, note);
         findings.push(...(await round.run()));
@@ -215,15 +218,16 @@ class PackageRound {
   /** Checks npm's signature here and saves it at once, before npm can remove the release. */
   private async collect(release: Release): Promise<Evidence> {
     const { name, version, integrity } = release;
-    const keys = [this.settings.npmKey, ...this.record.extraKeys];
+    // A key that does not count yet is good enough to save the evidence.
+    const keys = knownKeys(this.settings, this.record);
     for (const { raw } of integrity ? release.signatures : []) {
-      for (const [keyIndex, key] of keys.entries()) {
+      for (const { key } of keys) {
         const message = { name, version, integrity: integrity! };
         if (!(await verifyNpmSignature(Uint8Array.from(key), message, raw))) continue;
         const evidence: Evidence = {
           ...message,
           signature: toHex(raw),
-          keyIndex,
+          key: toHex(key),
           publishedAt: release.publishedAt?.toISOString() ?? null,
           hasPublishRecord: release.hasPublishRecord,
           seenAt: new Date(this.now()).toISOString(),
@@ -273,7 +277,8 @@ class PackageRound {
 
   /** Rule B. */
   private async checkPublishRecord(evidence: Evidence) {
-    if (this.now() / 1_000 - publishedSeconds(evidence) < RECHECK_SECONDS) {
+    const listedAt = Date.parse(evidence.publishedAt ?? evidence.seenAt);
+    if (this.now() - listedAt < RECHECK_SECONDS * 1_000) {
       return { state: "waiting" as const };
     }
     if (await this.findRecord(evidence.version, evidence.integrity)) {
@@ -309,7 +314,13 @@ class PackageRound {
     return proof;
   }
 
-  private proof({ version, integrity, signature, keyIndex }: Evidence): Proof {
+  private proof({ version, integrity, signature, key }: Evidence): Proof {
+    const keys = knownKeys(this.settings, this.record);
+    const keyIndex = keys.findIndex((known) => toHex(known.key) === key);
+    if (keyIndex === -1) throw new Error("signed by a key the record does not know");
+    if (keys[keyIndex]!.since > this.now() / 1_000) {
+      throw new Error("signed by a key that does not count for the record yet");
+    }
     return { ...this.ref, version, integrity, signature: fromHex(signature), keyIndex };
   }
 
@@ -323,6 +334,11 @@ class PackageRound {
       }),
     };
   }
+}
+
+/** npm's keys as the registry numbers them: the built-in one is first and always counts. */
+function knownKeys({ npmKey }: RegistryConfig, { extraKeys }: RecordState) {
+  return [{ key: npmKey, since: 0 }, ...extraKeys];
 }
 
 function publishedSeconds({ publishedAt }: Evidence): number {

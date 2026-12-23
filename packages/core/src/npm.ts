@@ -7,7 +7,8 @@ export const NPM_REGISTRY = "https://registry.npmjs.org";
 
 export interface NpmKey {
   id: string;
-  point: Uint8Array<ArrayBuffer>;
+  /** Null if this version of Fusebell does not know the key's type. */
+  point: Uint8Array<ArrayBuffer> | null;
   /** Set once npm has retired the key. */
   expires: Date | null;
 }
@@ -107,8 +108,8 @@ export async function getNpmKeys(options?: NpmOptions): Promise<NpmKey[]> {
   };
   return keys.map(({ keyid, key, expires }) => ({
     id: keyid,
-    point: publicKeyPoint(key),
-    expires: expires ? new Date(expires) : null,
+    point: parseKey(key),
+    expires: toDate(expires),
   }));
 }
 
@@ -208,6 +209,20 @@ export async function waitForRelease(
   }
 }
 
+/** A key of a new type must not stop work with the others. */
+function parseKey(key: string): NpmKey["point"] {
+  try {
+    return publicKeyPoint(key);
+  } catch {
+    return null;
+  }
+}
+
+function toDate(text: string | null | undefined): Date | null {
+  const date = new Date(text ?? NaN);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 /** One unreadable signature must not hide a package's other releases. */
 function parseSignature(signature: { keyid: string; sig: string }): NpmSignature[] {
   try {
@@ -225,7 +240,7 @@ function toRelease(document: VersionDocument, publishedAt?: string): Release {
     version: document.version,
     integrity: dist.integrity ?? null,
     signatures: Array.isArray(dist.signatures) ? dist.signatures.flatMap(parseSignature) : [],
-    publishedAt: publishedAt ? new Date(publishedAt) : null,
+    publishedAt: toDate(publishedAt),
     publisher: document._npmUser?.name ?? null,
     hasPublishRecord: dist.attestations !== undefined,
   };

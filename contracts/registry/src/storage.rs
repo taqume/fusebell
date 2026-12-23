@@ -7,7 +7,7 @@
 
 use soroban_sdk::{contracttype, Address, Bytes, BytesN, Env, IntoVal, TryFromVal, Val, Vec};
 
-use crate::types::{Claim, Config, Error, Release, Rule, Status};
+use crate::types::{Claim, Config, Error, ExtraKey, Release, Rule, Status};
 
 const DAY_IN_LEDGERS: u32 = 17_280;
 const LIFETIME: u32 = 60 * DAY_IN_LEDGERS;
@@ -120,11 +120,11 @@ pub fn set_guards(e: &Env, id: &Id, guards: &Vec<Address>) {
     write(e, &Key::Guards(id.clone()), guards);
 }
 
-pub fn extra_keys(e: &Env, id: &Id) -> Vec<BytesN<65>> {
+pub fn extra_keys(e: &Env, id: &Id) -> Vec<ExtraKey> {
     read(e, &Key::ExtraKeys(id.clone())).unwrap_or(Vec::new(e))
 }
 
-pub fn set_extra_keys(e: &Env, id: &Id, keys: &Vec<BytesN<65>>) {
+pub fn set_extra_keys(e: &Env, id: &Id, keys: &Vec<ExtraKey>) {
     write(e, &Key::ExtraKeys(id.clone()), keys);
 }
 

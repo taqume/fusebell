@@ -114,6 +114,15 @@ pub struct TimeProof {
     pub signed_entry_timestamp: BytesN<64>,
 }
 
+/// A later npm signing key, accepted for one record.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExtraKey {
+    pub key: BytesN<65>,
+    /// When it starts to count.
+    pub since: u64,
+}
+
 /// Full view of one record, for the site and the CLI.
 #[contracttype]
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -124,5 +133,5 @@ pub struct Record {
     /// When the owner announced the withdrawal, if they did.
     pub leaving: Option<u64>,
     pub guards: Vec<Address>,
-    pub extra_keys: Vec<BytesN<65>>,
+    pub extra_keys: Vec<ExtraKey>,
 }

@@ -32,11 +32,11 @@ fn copied_or_repeated_reports_earn_nothing() {
     let (s, npm, owner) = setup();
     let bad = fake_release(&npm, PKG, "1.0.1", 'x');
     let copycat = Address::generate(&s.e);
-    s.seal(&bad, &s.hunter, 1);
+    s.seal(&bad, &owner, &s.hunter, 1);
     s.advance(5);
     let steal = |salt| s.report(&bad, &owner, &copycat, salt, 0, None);
     assert_eq!(steal(1), fails(Error::SealNotFound));
-    s.seal(&bad, &copycat, 2);
+    s.seal(&bad, &owner, &copycat, 2);
     assert_eq!(steal(2), fails(Error::SealTooFresh));
     assert_eq!(s.report(&bad, &owner, &s.hunter, 1, 0, None), Ok(FEE));
     s.advance(5);
@@ -62,7 +62,7 @@ fn mature_approval_blocks_a_report() {
 fn approval_after_the_seal_changes_nothing() {
     let (s, npm, owner) = setup();
     let bad = fake_release(&npm, PKG, "1.0.1", 'x');
-    s.seal(&bad, &s.hunter, 1);
+    s.seal(&bad, &owner, &s.hunter, 1);
     s.advance(5);
     approve(&s, &owner, bad.version, bad.integrity);
     s.advance(LAG * 2);
@@ -75,7 +75,7 @@ fn hurried_approval_does_not_hide_a_release() {
     let bad = fake_release(&npm, PKG, "1.0.1", 'x');
     approve(&s, &owner, bad.version, bad.integrity);
     s.advance(300);
-    s.seal(&bad, &s.hunter, 1);
+    s.seal(&bad, &owner, &s.hunter, 1);
     s.advance(3600);
     assert_eq!(s.report(&bad, &owner, &s.hunter, 1, 0, None), Ok(FEE));
 }
@@ -119,7 +119,7 @@ fn seal_guessed_before_publication_does_not_match() {
     let good = fake_release(&npm, PKG, "1.0.1", 'x');
     let mut guess = good;
     guess.signature = [0; 64];
-    s.seal(&guess, &s.hunter, 1);
+    s.seal(&guess, &owner, &s.hunter, 1);
     s.advance(86_400);
     approve(&s, &owner, good.version, good.integrity);
     s.advance(LAG);
@@ -135,10 +135,10 @@ fn sealing_again_keeps_the_first_time() {
     let bad = fake_release(&npm, PKG, "1.0.1", 'x');
     approve(&s, &owner, bad.version, bad.integrity);
     s.advance(5);
-    s.seal(&bad, &s.hunter, 1);
+    s.seal(&bad, &owner, &s.hunter, 1);
     s.advance(LAG);
     // A third party repeats the seal, hoping the later time makes the approval count.
-    s.seal(&bad, &s.hunter, 1);
+    s.seal(&bad, &owner, &s.hunter, 1);
     s.advance(5);
     assert_eq!(s.report(&bad, &owner, &s.hunter, 1, 0, None), Ok(FEE));
 }
@@ -234,6 +234,19 @@ fn records_of_other_owners_are_separate() {
 }
 
 #[test]
+fn a_seal_cannot_be_used_up_in_another_record() {
+    let (s, npm, owner) = setup();
+    // The hijacker can publish, so they can also register the package for themselves.
+    let hijacker = s.claim(&npm, PKG, OTHER_OWNER, &["1.0.0"]);
+    let bad = fake_release(&npm, PKG, "1.0.1", 'x');
+    s.seal(&bad, &owner, &s.hunter, 1);
+    s.advance(5);
+    let diverted = s.report(&bad, &hijacker, &s.hunter, 1, 0, None);
+    assert_eq!(diverted, fails(Error::SealNotFound));
+    assert_eq!(s.report(&bad, &owner, &s.hunter, 1, 0, None), Ok(FEE));
+}
+
+#[test]
 fn a_new_npm_key_counts_only_for_the_team_that_added_it() {
     let (s, npm, owner) = setup();
     let other = s.claim(&npm, PKG, OTHER_OWNER, &["1.0.0"]);
@@ -241,7 +254,7 @@ fn a_new_npm_key_counts_only_for_the_team_that_added_it() {
     let key = BytesN::from_array(&s.e, &rotated.public_key());
     let bad = fake_release(&rotated, PKG, "1.0.1", 'x');
     let report = |salt| {
-        s.seal(&bad, &s.hunter, salt);
+        s.seal(&bad, &owner, &s.hunter, salt);
         s.advance(5);
         s.report(&bad, &owner, &s.hunter, salt, 1, None)
     };
@@ -249,7 +262,10 @@ fn a_new_npm_key_counts_only_for_the_team_that_added_it() {
     s.client().add_key(&s.b(PKG), &other, &key);
     assert_eq!(report(2), fails(Error::UnknownKey));
     assert_eq!(s.client().add_key(&s.b(PKG), &owner, &key), 1);
-    assert_eq!(report(3), Ok(FEE));
+    // An owner could add a key of their own to take the bounty back, so it counts after a notice.
+    assert_eq!(report(3), fails(Error::UnknownKey));
+    s.advance(7 * 86_400);
+    assert_eq!(report(4), Ok(FEE));
 }
 
 #[test]

@@ -231,10 +231,11 @@ impl Setup {
         owner
     }
 
-    pub fn seal(&self, s: &Signed, hunter: &Address, salt: u8) {
+    pub fn seal(&self, s: &Signed, owner: &Address, hunter: &Address, salt: u8) {
         let mut data = self.b(s.name);
         data.append(&self.b(s.version));
         data.extend_from_array(&s.signature);
+        data.append(&owner.to_xdr(&self.e));
         data.append(&hunter.to_xdr(&self.e));
         data.extend_from_array(&[salt; 32]);
         self.client()
@@ -265,13 +266,13 @@ impl Setup {
     }
 
     pub fn seal_and_report(&self, s: &Signed, owner: &Address, salt: u8) -> Result<i128, Failure> {
-        self.seal(s, &self.hunter, salt);
+        self.seal(s, owner, &self.hunter, salt);
         self.advance(5);
         self.report(s, owner, &self.hunter, salt, 0, None)
     }
 
     pub fn accuse(&self, s: &Signed, owner: &Address, salt: u8) -> Result<(), Failure> {
-        self.seal(s, &self.hunter, salt);
+        self.seal(s, owner, &self.hunter, salt);
         self.advance(5);
         let result = self.client().try_accuse(
             &self.b(s.name),

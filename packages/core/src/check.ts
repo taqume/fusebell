@@ -33,13 +33,17 @@ export async function isSignedByNpm(release: Release, keys: NpmKey[]): Promise<b
   if (!integrity) return false;
   for (const { keyId, raw } of release.signatures) {
     const key = keys.find((candidate) => candidate.id === keyId);
-    if (!key || (key.expires && !(publishedAt && publishedAt < key.expires))) continue;
+    if (!key?.point || (key.expires && !(publishedAt && publishedAt < key.expires))) continue;
     if (await verifyNpmSignature(key.point, { name, version, integrity }, raw)) return true;
   }
   return false;
 }
 
-export async function check(spec: string, options: NpmOptions = {}): Promise<CheckResult> {
+/** `keys` replaces npm's key list, which npm does not let browsers read. */
+export async function check(
+  spec: string,
+  { keys: knownKeys, ...options }: NpmOptions & { keys?: NpmKey[] } = {},
+): Promise<CheckResult> {
   const { name, wanted } = parseSpec(spec);
   const request = { signal: AbortSignal.timeout(TIMEOUT_MS), ...options };
   const [pkg, keys] = await Promise.all([
@@ -47,7 +51,7 @@ export async function check(spec: string, options: NpmOptions = {}): Promise<Che
       if (error instanceof NpmError && error.status === 404) return null;
       throw error;
     }),
-    getNpmKeys(request),
+    knownKeys ?? getNpmKeys(request),
   ]);
   if (!pkg || pkg.releases.length === 0) throw new Error(`${name} is not on npm`);
 

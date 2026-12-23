@@ -143,7 +143,7 @@ fn records_and_seals_outlive_the_network_defaults() {
     });
     let registry = Setup::real_in(&s.e);
     let owner = registry.watch("axios", &["1.14.0"]);
-    registry.seal(&axios(), &registry.hunter, 1);
+    registry.seal(&axios(), &owner, &registry.hunter, 1);
     s.e.ledger().with_mut(|l| l.sequence_number += DAY);
     let result = registry.client().try_accuse(
         &registry.b("axios"),

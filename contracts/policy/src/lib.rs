@@ -111,7 +111,7 @@ impl Policy for FusebellPolicy {
         };
         // Everything not listed here needs two devices: allowances, signer or policy changes,
         // saving recipients, swaps and every other call.
-        if is_queue_call(e, &call, &rule.0) {
+        if is_queue_call(e, &call, &rule) {
             return;
         }
         let Some((to, amount)) = transfer_details(e, &call, &settings.token) else {
@@ -241,10 +241,14 @@ impl FusebellPolicy {
         account.require_auth();
         let rule = (account, rule_id);
         let mut settings = storage::settings(&e, &rule);
-        let Some(index) = settings.recipients.first_index_of(recipient_id(&e, &to)) else {
+        let recipient = recipient_id(&e, &to);
+        if !settings.recipients.contains(&recipient) {
             panic_with_error!(&e, Error::NotFound);
-        };
-        settings.recipients.remove(index);
+        }
+        // An installation may have listed the same recipient twice.
+        while let Some(index) = settings.recipients.first_index_of(&recipient) {
+            settings.recipients.remove(index);
+        }
         storage::set_settings(&e, &rule, &settings);
     }
 
@@ -270,9 +274,16 @@ fn recipient_id(e: &Env, to: &MuxedAddress) -> BytesN<32> {
     e.crypto().sha256(&to.to_xdr(e)).to_bytes()
 }
 
-/// Whether the call is `account.execute(policy, "queue", ...)`.
-fn is_queue_call(e: &Env, call: &ContractContext, account: &Address) -> bool {
-    call.contract == *account
+/// Whether the call is `account.execute(policy, "queue", [account, rule, ...])`. A device of one
+/// rule must not touch the queue of another.
+fn is_queue_call(e: &Env, call: &ContractContext, rule: &storage::Rule) -> bool {
+    let (account, rule_id) = rule;
+    let order: Vec<Val> = argument(e, call, 2).unwrap_or(Vec::new(e));
+    let names_own_rule = order
+        .get(1)
+        .is_some_and(|id| u32::try_from_val(e, &id) == Ok(*rule_id));
+    names_own_rule
+        && call.contract == *account
         && call.fn_name == symbol_short!("execute")
         && argument(e, call, 0) == Some(e.current_contract_address())
         && argument(e, call, 1) == Some(symbol_short!("queue"))

@@ -64,18 +64,21 @@ pub fn verify_npm_signature(
 }
 
 /// Finds the seal a hunter left before revealing the evidence. The hunter's address is part of
-/// the hash, so a copied report opens nothing. Returns the hash and the time it was sealed.
+/// the hash, so a copied report opens nothing. So is the record's owner: whoever hijacked the package
+/// could register it too, and would otherwise use up every hunter's seal there. Returns the hash and the time it was sealed.
 pub fn open_seal(
     e: &Env,
     name: &Bytes,
     version: &Bytes,
     signature: &BytesN<64>,
+    owner: &Address,
     hunter: &Address,
     salt: &BytesN<32>,
 ) -> Result<(BytesN<32>, u64), Error> {
     let mut data = name.clone();
     data.append(version);
     data.append(signature.as_ref());
+    data.append(&owner.to_xdr(e));
     data.append(&hunter.to_xdr(e));
     data.append(salt.as_ref());
     let hash = e.crypto().sha256(&data).to_bytes();

@@ -46,7 +46,8 @@ export interface RecordState {
   paid: boolean;
   /** Claims still inside their window. */
   pending: number;
-  extraKeys: Uint8Array[];
+  /** npm keys the owner added. Each counts from `since`, in Unix seconds. */
+  extraKeys: { key: Uint8Array; since: number }[];
   /** Tells whether a version existed before the record. */
   inBaseline: (version: string) => boolean;
 }
@@ -134,7 +135,7 @@ export async function readRecord(
     { count: number; open: boolean; paid: boolean; pending: number } | undefined,
     bigint | undefined,
     Uint8Array | undefined,
-    Uint8Array[] | undefined,
+    { key: Uint8Array; since: bigint }[] | undefined,
   ];
   if (!rule) return null;
   if (!status || !baseline) throw new Error(`The record of ${name} is incomplete or archived`);
@@ -152,7 +153,7 @@ export async function readRecord(
     open: status.open,
     paid: status.paid,
     pending: status.pending,
-    extraKeys: extraKeys ?? [],
+    extraKeys: (extraKeys ?? []).map(({ key, since }) => ({ key, since: Number(since) })),
     inBaseline: (version) => digests.has(toHex(versionDigest(version))),
   };
 }

@@ -29,17 +29,19 @@ export function buildBaseline(versions: Iterable<string>): Uint8Array {
   return concat(...digests.sort(compareBytes));
 }
 
-/** Commits to a report. The hunter's address is inside, so a copy is worthless. */
+/** Commits to a report in one owner's record. The hunter is inside, so a copy is worthless. */
 export function sealHash(evidence: {
   name: string;
   version: string;
   signature: Uint8Array;
+  owner: string;
   hunter: string;
   salt: Uint8Array;
 }): Uint8Array {
-  const { name, version, signature, hunter, salt } = evidence;
+  const { name, version, signature, owner, hunter, salt } = evidence;
   if (signature.length !== 64 || salt.length !== 32) {
     throw new Error("A seal needs a 64-byte signature and a 32-byte salt");
   }
-  return hash(concat(utf8(name), utf8(version), signature, addressXdr(hunter), salt));
+  const addresses = [addressXdr(owner), addressXdr(hunter)];
+  return hash(concat(utf8(name), utf8(version), signature, ...addresses, salt));
 }

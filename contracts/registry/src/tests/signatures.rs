@@ -59,8 +59,8 @@ fn two_npm_signatures_are_one_incident() {
     let [first, second] = twice_signed();
     let s = Setup::real();
     let owner = own_record(&s, first.name);
-    s.seal(&first, &s.hunter, 1);
-    s.seal(&second, &s.hunter, 2);
+    s.seal(&first, &owner, &s.hunter, 1);
+    s.seal(&second, &owner, &s.hunter, 2);
     s.advance(5);
     let report = |r, salt| s.report(r, &owner, &s.hunter, salt, 0, None);
     assert_eq!(report(&first, 1), Ok(FEE));
@@ -103,7 +103,7 @@ fn report_with_approval(
     s.client()
         .approve(&name, &owner, &version, &s.b(release.integrity));
     s.advance(2 * 86_400);
-    s.seal(&release, &s.hunter, 1);
+    s.seal(&release, &owner, &s.hunter, 1);
     s.advance(5);
     let proof = proof.map(|fields| time_proof(&s.e, fields));
     s.report(&release, &owner, &s.hunter, 1, 0, proof)

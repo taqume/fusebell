@@ -9,8 +9,8 @@ export interface Evidence {
   integrity: string;
   /** `r || s`, hex. */
   signature: string;
-  /** Position of npm's key in the registry: 0 for the built-in one. */
-  keyIndex: number;
+  /** npm's key that signed it, hex. */
+  key: string;
   publishedAt: string | null;
   /** Whether npm listed a publish record, even if it cannot be read later. */
   hasPublishRecord: boolean;

@@ -4,7 +4,8 @@ import { encodeName, requestNpm, type NpmOptions } from "./npm.js";
 import { toRawSignature, verifyP256 } from "./signature.js";
 import { hash } from "@stellar/stellar-sdk/base";
 
-const PUBLISH_PREDICATE = "https://github.com/npm/attestation/tree/main/specs/publish/v0.1";
+const NPM_PREDICATES = "https://github.com/npm/attestation/";
+const PUBLISH_PREDICATE = `${NPM_PREDICATES}tree/main/specs/publish/v0.1`;
 /** Rekor v1's log ID. */
 const LOG_ID = "c0d23d6ad406973f9559f3ba2d1ca01f84147d8ffc5b8445c224f98b9591801d";
 /** Rekor v1's public key, https://rekor.sigstore.dev/api/v1/log/publicKey */
@@ -70,7 +71,11 @@ export async function getTimeProof(
 
 export function parseTimeProof(document: AttestationsDocument): TimeProof | null {
   const record = document.attestations.find((a) => a.predicateType === PUBLISH_PREDICATE);
-  if (!record) return null;
+  if (!record) {
+    const newer = document.attestations.find((a) => a.predicateType.startsWith(NPM_PREDICATES));
+    if (newer) throw new UnsupportedRecordError(newer.predicateType);
+    return null;
+  }
 
   const entry = record.bundle.verificationMaterial?.tlogEntries?.[0];
   const timestamp = entry?.inclusionPromise?.signedEntryTimestamp;

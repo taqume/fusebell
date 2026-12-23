@@ -16,9 +16,14 @@ Date: 2026-12-24
 | A challenge window lasts 7 days at most, a payment queue 30 | An endless window would keep a hunter's deposit forever |
 | An account created during an incident starts locked | The count alone would treat the open incident as already seen |
 | Approving another file and then the first one again restarts the clock | The first approval was withdrawn in between, so its age means nothing |
+| A seal contains the record's owner | A hijacker could register the same package for an account of their own, open a hunter's seal there and leave the real report without one |
+| An npm key added by a team counts after seven days | An owner could otherwise add a key of their own, report to themselves and take an advertised bounty back without the notice |
+| One device may call `queue` only for its own rule | The policy would otherwise let a device of one rule touch the queue of another |
 
 ## Known limits
 
 - npm's attestation key is fixed in the registry. If npm replaces it, nobody can refute a claim about a release logged with the new key. The watcher has to report `degraded` and new dependency rules have to stop.
 - The daily limit is a fixed 24-hour window that starts with the first payment. Two limits can be spent around its end.
 - A hunter can refute their own false claim and get the deposit back. That buys a short caution for a network fee, once per release. Saved recipients are unaffected.
+- After npm changes its signing key, a record cannot take reports signed with the new one for seven days. The watcher says so and keeps the evidence.
+- Anyone who sees a refutation on its way can copy it and name themselves as the receiver of the deposit. A false claimant could do so to save their own deposit. The claim is cancelled either way.

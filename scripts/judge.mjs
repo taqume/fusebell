@@ -156,7 +156,8 @@ async function replay() {
   /** Seals the evidence and returns the arguments that open it. */
   const seal = async (release, owner, source, salt = Uint8Array.from(randomBytes(32))) => {
     const { name, version, integrity, signature } = release;
-    const hash = sealHash({ name, version, signature, hunter: source.publicKey(), salt });
+    const parties = { owner: owner.publicKey(), hunter: source.publicKey() };
+    const hash = sealHash({ name, version, signature, ...parties, salt });
     const { ledger } = await call(source, "seal", { hash });
     await nextLedger(server, ledger);
     return {
@@ -346,8 +347,8 @@ async function replay() {
    */
   async function alteredClaim(evidence, alteredEvidence) {
     const { built } = await client(liar).accuse(evidence);
-    const sealOf = ({ signature, salt }) =>
-      toHex(sealHash({ ...healthy, signature, salt, hunter: liar.publicKey() }));
+    const sealOf = ({ signature, owner, salt }) =>
+      toHex(sealHash({ ...healthy, signature, owner, salt, hunter: liar.publicKey() }));
     const envelope = toHex(fromBase64(built.toXDR()))
       .replaceAll(toHex(evidence.signature), toHex(alteredEvidence.signature))
       .replaceAll(sealOf(evidence), sealOf(alteredEvidence));

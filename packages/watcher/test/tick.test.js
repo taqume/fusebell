@@ -54,7 +54,7 @@ function fakeNpm(name) {
 }
 
 /** A registry with one record. Refuses second reports like the real one. */
-function fakeChain({ window = null, baseline = [] } = {}) {
+function fakeChain({ window = null, baseline = [], builtInKey = spki, extraKeys = [] } = {}) {
   const releases = new Map();
   const chain = { sent: [], beats: [], pending: 0, clock: () => START, down: false };
   const entry = (version) =>
@@ -81,7 +81,7 @@ function fakeChain({ window = null, baseline = [] } = {}) {
     config: async () => {
       if (chain.down) throw new Error("RPC unreachable");
       return {
-        npmKey: publicKeyPoint(spki),
+        npmKey: publicKeyPoint(builtInKey),
         rekorKey: publicKeyPoint(REKOR_KEY),
         token: "",
         approvalLag: LAG,
@@ -95,7 +95,7 @@ function fakeChain({ window = null, baseline = [] } = {}) {
       open: false,
       paid: false,
       pending: 0,
-      extraKeys: [],
+      extraKeys,
       inBaseline: (version) => baseline.includes(version),
     }),
     releases: async (_, versions) => new Map(versions.map((v) => [v, structuredClone(entry(v))])),
@@ -322,7 +322,38 @@ test("a signature or signing key the record does not know degrades the watcher",
   assert.ok((await world.tick()).problems.some((text) => /signing key/.test(text)));
 });
 
-test("one process reads the full document only when a tag moved or five minutes passed", async () => {
+test("a key the team added counts after its notice, and its evidence is kept until then", async () => {
+  const since = START / 1000 + 100;
+  const extraKeys = [{ key: publicKeyPoint(spki), since }];
+  const world = setup({ builtInKey: REKOR_KEY, extraKeys });
+  world.npm.publish("1.0.1", START - 4000);
+  const early = await world.tick();
+  assert.ok(early.problems.some((text) => /does not count for the record yet/.test(text)));
+  delete world.npm.versions["1.0.1"];
+  world.time += 100_000;
+  assert.deepEqual(states(await world.tick()), [["1.0.1", "reported"]]);
+  assert.equal(world.chain.lastReport.proof.keyIndex, 1);
+});
+
+test("a key of an unknown type degrades the watcher but does not stop it", async () => {
+  const world = setup();
+  world.npm.publish("1.0.1", START - 4000);
+  world.npm.keys.push("bm90IGEga2V5");
+  const result = await world.tick();
+  assert.equal(result.status, "degraded");
+  assert.deepEqual(states(result), [["1.0.1", "reported"]]);
+});
+
+test("a dependency without a publication time still gets its minute", async () => {
+  const world = setup({ window: WINDOW });
+  world.npm.publish("2.0.0", START);
+  world.npm.time["2.0.0"] = "soon";
+  assert.deepEqual(states(await world.tick()), [["2.0.0", "waiting"]]);
+  world.time += 60_000;
+  assert.deepEqual(states(await world.tick()), [["2.0.0", "accused"]]);
+});
+
+test("one process reads the full document only when a tag moved or a minute passed", async () => {
   const world = setup();
   const memory = new Map();
   const reads = () => world.npm.requests.filter((path) => path.startsWith("wallet")).length;
@@ -333,7 +364,7 @@ test("one process reads the full document only when a tag moved or five minutes 
   world.npm.publish("1.0.1", START);
   await world.tick({ memory });
   assert.equal(reads(), 2);
-  world.time += 300_000;
+  world.time += 60_000;
   await world.tick({ memory });
   assert.equal(reads(), 3);
   assert.ok(world.npm.requests.includes("wallet?write=true"));

@@ -187,12 +187,16 @@ test("seals and record IDs depend on every part", () => {
     name: "axios",
     version: "1.14.1",
     signature: new Uint8Array(64),
+    owner: OWNER,
     hunter: OWNER,
     salt: new Uint8Array(32),
   };
   const other = Keypair.random().publicKey();
   const base = toHex(sealHash(evidence));
-  assert.notEqual(toHex(sealHash({ ...evidence, hunter: other })), base);
+  const seals = [{ hunter: other }, { owner: other }].map((part) =>
+    toHex(sealHash({ ...evidence, ...part })),
+  );
+  assert.equal(new Set([base, ...seals]).size, 3);
   assert.notEqual(toHex(sealHash({ ...evidence, salt: new Uint8Array(32).fill(1) })), base);
   assert.throws(() => sealHash({ ...evidence, signature: new Uint8Array(63) }));
   assert.notEqual(toHex(recordId("axios", OWNER)), toHex(recordId("axios", other)));
