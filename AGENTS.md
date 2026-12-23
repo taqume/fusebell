@@ -8,7 +8,11 @@ Proves unauthorised npm releases on Stellar testnet and makes subscribed smart a
 - `contracts/policy`, `vault`, `verifier-*`: OpenZeppelin account parts. They stay on soroban-sdk 28 because `stellar-accounts` 0.8.0 needs it.
 - `contracts/wasm`: committed builds with `SHA256SUMS`. Scripts deploy these files.
 - `packages/core`: npm, Sigstore and vault signing helpers (TypeScript, also runs in browsers)
-- `packages/cli`: the `fusebell` command
+- `packages/cli`: the `fusebell` command. `npm run build` copies core and watcher into its `lib/`, so that it can be published alone.
+- `packages/watcher`: finds and proves unauthorised releases, used by the CLI and the hosted watchers
+- `apps/demo`, `apps/approve`: the site and the page that holds the passkey. They must stay on different domains.
+- `apps/cron`: Cloudflare Worker that wakes the first watcher
+- `deployment.json`, `docs/evidence.json`: addresses and transactions of the main deployment. Scripts write them, the sites read them.
 
 ## Commands
 
@@ -17,6 +21,8 @@ Proves unauthorised npm releases on Stellar testnet and makes subscribed smart a
 | Install | `npm ci` |
 | TypeScript tests | `npm run test:ts` |
 | Contract tests | `npm run test:contracts` |
+| Browser tests | `npm run test:e2e`. Set `BROWSER_PATH` to use an installed Chromium browser. |
+| All claims on testnet | `npm run judge` |
 | Format and lint | `npm run lint` |
 | Rebuild wasm | `stellar contract build --out-dir contracts/wasm`, then `shasum -a 256 *.wasm > SHA256SUMS` in that folder. Needs Stellar CLI 30.1.0 or later. |
 
@@ -29,4 +35,5 @@ Proves unauthorised npm releases on Stellar testnet and makes subscribed smart a
 - `fusebell check` output and exit codes are public. Keep them compatible with 0.0.1.
 - Scripts in this repository run the CLI with `node packages/cli/bin/fusebell.js`, not `npx`.
 - Version 0.0.1 of `fusebell` is taken and 1.0.0 is reserved. Never publish from an agent.
+- Create RPC servers with `createServer` from core and pass them to contract clients. It rejects answers from an older ledger.
 - Measure reaction time from the `time` field of npm's package document.
