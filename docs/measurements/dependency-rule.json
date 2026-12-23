@@ -1,0 +1,558 @@
+{
+  "measuredAt": "2026-12-23T22:31:59.706Z",
+  "method": "Up to 50 latest stable releases per package, from its first publish record on. A release without a record counts as a false alarm. The rule is offered from 90% coverage and 10 releases. Known hijacked releases are removed from npm and therefore not counted.",
+  "packages": 71,
+  "releases": 1066,
+  "offeredPackages": 27,
+  "offeredReleases": 827,
+  "falseAlarms": 4,
+  "falseAlarmRate": 0.0048,
+  "rows": [
+    {
+      "name": "@albedo-link/intent",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "@coinbase/cdp-sdk",
+      "releases": 50,
+      "falseAlarms": [
+        "1.36.0",
+        "1.36.1",
+        "1.37.0",
+        "1.38.0",
+        "1.38.1",
+        "1.38.2",
+        "1.38.3",
+        "1.38.4",
+        "1.38.5",
+        "1.38.6",
+        "1.39.0",
+        "1.40.0",
+        "1.40.1",
+        "1.40.2",
+        "1.41.0",
+        "1.42.0",
+        "1.43.0",
+        "1.43.1",
+        "1.44.0"
+      ],
+      "rate": 0.62,
+      "offered": false
+    },
+    {
+      "name": "@coinbase/wallet-sdk",
+      "releases": 1,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": false
+    },
+    {
+      "name": "@creit.tech/stellar-wallets-kit",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "@ethersphere/bee-js",
+      "releases": 19,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "@injectivelabs/sdk-ts",
+      "releases": 50,
+      "falseAlarms": [
+        "1.20.67"
+      ],
+      "rate": 0.98,
+      "offered": true
+    },
+    {
+      "name": "@ledgerhq/connect-kit",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "@lobstrco/signer-extension-api",
+      "releases": 1,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": false
+    },
+    {
+      "name": "@metamask/sdk",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "@metamask/utils",
+      "releases": 6,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": false
+    },
+    {
+      "name": "@noble/curves",
+      "releases": 29,
+      "falseAlarms": [
+        "1.8.0"
+      ],
+      "rate": 0.9655,
+      "offered": true
+    },
+    {
+      "name": "@noble/hashes",
+      "releases": 20,
+      "falseAlarms": [
+        "1.7.0",
+        "1.8.1"
+      ],
+      "rate": 0.9,
+      "offered": true
+    },
+    {
+      "name": "@openzeppelin/contracts",
+      "releases": 5,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": false
+    },
+    {
+      "name": "@openzeppelin/relayer-sdk",
+      "releases": 14,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "@privy-io/react-auth",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "@reown/appkit",
+      "releases": 20,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "@safe-global/protocol-kit",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "@scure/base",
+      "releases": 21,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "@simplewebauthn/browser",
+      "releases": 4,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": false
+    },
+    {
+      "name": "@solana/web3.js",
+      "releases": 8,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": false
+    },
+    {
+      "name": "@stellar/freighter-api",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "@stellar/stellar-base",
+      "releases": 2,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": false
+    },
+    {
+      "name": "@stellar/stellar-sdk",
+      "releases": 22,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "@subql/common",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "@tanstack/react-query",
+      "releases": 50,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "@wagmi/core",
+      "releases": 50,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "@walletconnect/core",
+      "releases": 23,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "abitype",
+      "releases": 23,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "axios",
+      "releases": 50,
+      "falseAlarms": [
+        "0.29.0",
+        "0.30.0",
+        "0.30.1",
+        "0.30.2",
+        "1.13.3",
+        "0.30.3"
+      ],
+      "rate": 0.88,
+      "offered": false
+    },
+    {
+      "name": "base32.js",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "bignumber.js",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "buffer",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "cacheable",
+      "releases": 2,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": false
+    },
+    {
+      "name": "chalk",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "debug",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "esbuild",
+      "releases": 11,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "ethers",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "eventsource",
+      "releases": 20,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "feaxios",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "follow-redirects",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "form-data",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "hardhat",
+      "releases": 50,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "keyv",
+      "releases": 2,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": false
+    },
+    {
+      "name": "lodash",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "next",
+      "releases": 50,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "node-fetch",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "ox",
+      "releases": 50,
+      "falseAlarms": [
+        "1.8.7",
+        "1.8.8",
+        "1.8.9",
+        "1.8.10",
+        "1.8.12",
+        "1.8.13",
+        "1.8.14"
+      ],
+      "rate": 0.86,
+      "offered": false
+    },
+    {
+      "name": "passkey-kit",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "permissionless",
+      "releases": 10,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "proxy-from-env",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "randombytes",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "react",
+      "releases": 11,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "react-dom",
+      "releases": 11,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "rollup",
+      "releases": 50,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "sha.js",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "smart-account-kit",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "socket.io-client",
+      "releases": 5,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": false
+    },
+    {
+      "name": "tensorlake",
+      "releases": 50,
+      "falseAlarms": [
+        "0.5.164",
+        "0.5.165",
+        "0.6.1",
+        "0.6.2",
+        "0.6.3",
+        "0.6.4"
+      ],
+      "rate": 0.88,
+      "offered": false
+    },
+    {
+      "name": "thirdweb",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "toml",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "typescript",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "undici",
+      "releases": 50,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "urijs",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "valtio",
+      "releases": 3,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": false
+    },
+    {
+      "name": "viem",
+      "releases": 50,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "vite",
+      "releases": 50,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "wagmi",
+      "releases": 50,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "ws",
+      "releases": 0,
+      "falseAlarms": [],
+      "rate": 0,
+      "offered": false
+    },
+    {
+      "name": "xrpl",
+      "releases": 13,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "zod",
+      "releases": 50,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    },
+    {
+      "name": "zustand",
+      "releases": 10,
+      "falseAlarms": [],
+      "rate": 1,
+      "offered": true
+    }
+  ]
+}
