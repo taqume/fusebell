@@ -1,4 +1,5 @@
 export * from "./bytes.js";
+export * from "./check.js";
 export * from "./coverage.js";
 export * from "./evidence.js";
 export * from "./npm.js";

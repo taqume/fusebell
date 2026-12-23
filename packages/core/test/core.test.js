@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Address, Keypair, Networks, hash, xdr } from "@stellar/stellar-sdk/base";
 import {
+  NPM_ATTESTATION_KEY,
   REKOR_KEY,
   UnsupportedRecordError,
   authDigest,
@@ -14,7 +15,10 @@ import {
   getRelease,
   getTimeProof,
   guardVersion,
+  assessDependencyRule,
+  isSignedByNpm,
   measureCoverage,
+  parseSpec,
   parseTimeProof,
   publicKeyPoint,
   recordId,
@@ -24,6 +28,7 @@ import {
   toRawSignature,
   verifyNpmSignature,
   verifyTimeProof,
+  waitForRelease,
 } from "../dist/index.js";
 
 const testdata = new URL("../../../contracts/registry/testdata/", import.meta.url);
@@ -195,20 +200,104 @@ test("seals and record IDs depend on every part", () => {
   assert.equal(encodeName("@stellar/stellar-sdk"), "@stellar%2fstellar-sdk");
 });
 
+const releases = (count, isMissing) =>
+  Array.from({ length: count }, (_, i) => ({
+    version: `1.0.${i}`,
+    hasPublishRecord: !isMissing(i),
+  }));
+
 test("the dependency rule needs 90% coverage over enough stable releases", () => {
-  const releases = (count, missing) =>
-    Array.from({ length: count }, (_, i) => ({
-      version: `1.0.${i}`,
-      hasPublishRecord: i >= missing,
-    }));
-  const measure = (list) => measureCoverage({ releases: list });
-  assert.equal(measure(releases(20, 2)).dependencyRuleOffered, true);
-  assert.equal(measure(releases(20, 3)).dependencyRuleOffered, false);
-  assert.equal(measure(releases(5, 0)).dependencyRuleOffered, false);
-  assert.equal(measure([]).rate, 0);
-  assert.deepEqual(measure(releases(10, 1)).falseAlarms, ["1.0.0"]);
-  const beta = { version: "2.0.0-beta.1", hasPublishRecord: false };
-  assert.equal(measure([...releases(10, 0), beta]).releases, 10);
+  const assess = (list) => assessDependencyRule({ releases: list });
+  assert.equal(assess(releases(20, (i) => i > 17)).offered, true);
+  assert.equal(assess(releases(20, (i) => i > 16)).offered, false);
+  assert.equal(assess(releases(9, () => false)).offered, false);
+  assert.equal(assess([]).rate, 0);
+  // Releases from before the package had records do not count against it.
+  assert.equal(assess(releases(100, (i) => i < 80)).offered, true);
+  // A package that recently stopped is refused, however long its good history.
+  assert.equal(assess(releases(500, (i) => i >= 490)).offered, false);
+});
+
+test("coverage ignores prereleases and reports gaps after the first record", () => {
+  const release = (version, hasPublishRecord) => ({ version, hasPublishRecord });
+  const list = [
+    release("1.0.0", false),
+    release("1.1.0", true),
+    release("1.2.0-beta.1", false),
+    release("1.2.0", false),
+    release("1.3.0", true),
+  ];
+  assert.deepEqual(measureCoverage({ releases: list }), {
+    stable: 4,
+    recorded: 2,
+    firstRecorded: "1.1.0",
+    gaps: ["1.2.0"],
+  });
+});
+
+test("package specs are parsed", () => {
+  assert.deepEqual(parseSpec("axios"), { name: "axios", wanted: "latest" });
+  assert.deepEqual(parseSpec("@stellar/stellar-sdk@17.5.0"), {
+    name: "@stellar/stellar-sdk",
+    wanted: "17.5.0",
+  });
+  for (const bad of ["", "@", "../x", "a/b", "axios@", "a?b"]) assert.throws(() => parseSpec(bad));
+});
+
+test("only a key npm used at the time counts", async () => {
+  const fetch = fakeNpm({ "x/1": fixture("stellar-sdk-17.5.0.json") });
+  const release = { ...(await getRelease("x", "1", { fetch })), publishedAt: new Date("2026-12-02") };
+  const point = publicKeyPoint(NPM_ATTESTATION_KEY);
+  const key = { id: release.signatures[0].keyId, point, expires: null };
+  assert.equal(await isSignedByNpm(release, [key]), true);
+  assert.equal(await isSignedByNpm(release, []), false);
+  assert.equal(await isSignedByNpm(release, [{ ...key, expires: new Date("2025-01-29") }]), false);
+  assert.equal(await isSignedByNpm(release, [{ ...key, expires: new Date("2027-01-01") }]), true);
+  assert.equal(await isSignedByNpm({ ...release, integrity: null }, [key]), false);
+  assert.equal(await isSignedByNpm({ ...release, name: "y" }, [key]), false);
+});
+
+/** What npm showed for our own package: it created 0.0.0-stage, 0.0.1 followed 76 s later. */
+const stage = { name: "fusebell", version: "0.0.0-stage", dist: {} };
+const first = { name: "fusebell", version: "0.0.1", dist: {} };
+const newPackage = (...versions) => ({
+  name: "fusebell",
+  time: {
+    created: "2026-12-23T21:54:53.942Z",
+    modified: "2026-12-23T21:56:09.923Z",
+    "0.0.0-stage": "2026-12-23T21:54:53.942Z",
+    ...(versions.includes(first) && { "0.0.1": "2026-12-23T21:56:09.769Z" }),
+  },
+  versions: Object.fromEntries(versions.map((v) => [v.version, v])),
+});
+
+test("a baseline covers npm's own 0.0.0-stage release", async () => {
+  const fetch = fakeNpm({ fusebell: newPackage(stage, first) });
+  const pkg = await getPackage("fusebell", { fetch });
+  assert.deepEqual(pkg.allVersions, ["0.0.0-stage", "0.0.1"]);
+  const baseline = toHex(buildBaseline(pkg.allVersions));
+  assert.equal(baseline.length, 2 * 32);
+  assert.ok(baseline.includes(toHex(hash("0.0.0-stage")).slice(0, 32)));
+});
+
+test("a fresh publication is awaited, not reported as missing", async () => {
+  const answers = [
+    new Response("{}", { status: 404 }),
+    Response.json(newPackage(stage)),
+    Response.json(newPackage(stage, first)),
+  ];
+  let slept = 0;
+  const sleep = async (ms) => (slept += ms);
+  const fetch = async () => answers.shift();
+  const release = await waitForRelease("fusebell", "0.0.1", { fetch, sleep, intervalMs: 5000 });
+  assert.equal(release.publishedAt.toISOString(), "2026-12-23T21:56:09.769Z");
+  assert.equal(slept, 10_000);
+
+  const never = fakeNpm({ fusebell: newPackage(stage) });
+  const options = { fetch: never, sleep, timeoutMs: 20_000 };
+  await assert.rejects(waitForRelease("fusebell", "0.0.1", options), /not visible on npm after 20 s/);
+  const broken = async () => new Response("", { status: 500 });
+  await assert.rejects(waitForRelease("fusebell", "0.0.1", { fetch: broken, sleep }), /500/);
 });
 
 test("vault authorization signs one digest and adds the delegated entry", async () => {

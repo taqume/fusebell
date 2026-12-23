@@ -1,0 +1,13 @@
+{
+  "name": "fusebell",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Check who can publish an npm package, whether npm signed a release, and how many releases have a publish record.",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "fusebell": "bin/fusebell.js" },
+  "files": ["bin"],
+  "engines": { "node": ">=22.12.0" },
+  "dependencies": { "@fusebell/core": "0.1.0" },
+  "repository": { "type": "git", "url": "git+https://github.com/taqume/fusebell.git", "directory": "packages/cli" }
+}

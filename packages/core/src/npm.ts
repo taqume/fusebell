@@ -36,17 +36,21 @@ export interface Package {
   maintainers: string[];
   /** Releases npm still lists, oldest first. */
   releases: Release[];
-  /** Every version number ever used, including removed releases. */
+  /** Tags such as `latest`. */
+  tags: Record<string, string>;
+  /**
+   * Every version number npm shows, for a baseline. Includes removed releases and the
+   * `0.0.0-stage` release npm itself creates for a new package.
+   */
   allVersions: string[];
+  /** Publication time of every version, including removed ones. */
+  publishedAt: Map<string, string>;
   etag: string | null;
 }
 
 export class NpmError extends Error {
-  constructor(
-    readonly status: number,
-    path: string,
-  ) {
-    super(`npm answered ${status} for ${path}`);
+  constructor(readonly status: number) {
+    super(`npm registry answered ${status}`);
     this.name = "NpmError";
   }
 }
@@ -71,6 +75,7 @@ interface VersionDocument {
 interface PackageDocument {
   name: string;
   maintainers?: { name: string }[];
+  "dist-tags"?: Record<string, string>;
   time?: Record<string, string>;
   versions?: Record<string, VersionDocument>;
 }
@@ -91,7 +96,7 @@ export async function requestNpm(
     ...(signal && { signal }),
   });
   if (emptyOn?.includes(response.status)) return null;
-  if (!response.ok) throw new NpmError(response.status, path);
+  if (!response.ok) throw new NpmError(response.status);
   return response;
 }
 
@@ -129,17 +134,22 @@ export async function getPackage(
   releases.sort((a, b) => (a.publishedAt?.getTime() ?? 0) - (b.publishedAt?.getTime() ?? 0));
   const notVersions = new Set(["created", "modified", "unpublished"]);
   const listed = releases.map((release) => release.version);
-  const seen = Object.keys(time).filter((key) => !notVersions.has(key));
+  const publishedAt = new Map(Object.entries(time).filter(([key]) => !notVersions.has(key)));
   return {
     name: document.name,
     maintainers: (document.maintainers ?? []).map((maintainer) => maintainer.name),
     releases,
-    allVersions: [...new Set([...listed, ...seen])],
+    tags: document["dist-tags"] ?? {},
+    allVersions: [...new Set([...listed, ...publishedAt.keys()])],
+    publishedAt,
     etag: response.headers.get("etag"),
   };
 }
 
-/** Reads one release. npm gives no publication time here; `getPackage` does. */
+/**
+ * Reads one release. npm gives no publication time here. Use `getPackage` to measure how long
+ * after publication something happened.
+ */
 export async function getRelease(
   name: string,
   version: string,
@@ -150,16 +160,55 @@ export async function getRelease(
   return toRelease((await response!.json()) as VersionDocument);
 }
 
+/**
+ * Waits until npm serves a release. A new package takes a while: the first version of `fusebell`
+ * became visible about 75 seconds after `npm publish`.
+ */
+export async function waitForRelease(
+  name: string,
+  version: string,
+  options: NpmOptions & {
+    timeoutMs?: number;
+    intervalMs?: number;
+    sleep?: (ms: number) => Promise<unknown>;
+  } = {},
+): Promise<Release> {
+  const {
+    timeoutMs = 300_000,
+    intervalMs = 5_000,
+    sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    ...request
+  } = options;
+  for (let waited = 0; ; waited += intervalMs) {
+    const pkg = await getPackage(name, request).catch((error: unknown) => {
+      if (error instanceof NpmError && error.status === 404) return null;
+      throw error;
+    });
+    const release = pkg?.releases.find((candidate) => candidate.version === version);
+    if (release) return release;
+    if (waited >= timeoutMs) {
+      throw new Error(`${name}@${version} is still not visible on npm after ${timeoutMs / 1000} s`);
+    }
+    await sleep(intervalMs);
+  }
+}
+
+/** One unreadable signature must not hide a package's other releases. */
+function parseSignature({ keyid, sig }: { keyid: string; sig: string }): NpmSignature[] {
+  try {
+    return [{ keyId: keyid, raw: toRawSignature(fromBase64(sig)) }];
+  } catch {
+    return [];
+  }
+}
+
 function toRelease(document: VersionDocument, publishedAt?: string): Release {
   const { dist } = document;
   return {
     name: document.name,
     version: document.version,
     integrity: dist.integrity ?? null,
-    signatures: (dist.signatures ?? []).map(({ keyid, sig }) => ({
-      keyId: keyid,
-      raw: toRawSignature(fromBase64(sig)),
-    })),
+    signatures: (dist.signatures ?? []).flatMap(parseSignature),
     publishedAt: publishedAt ? new Date(publishedAt) : null,
     publisher: document._npmUser?.name ?? null,
     hasPublishRecord: dist.attestations !== undefined,
