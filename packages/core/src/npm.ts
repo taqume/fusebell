@@ -64,7 +64,7 @@ export interface NpmOptions {
 interface VersionDocument {
   name: string;
   version: string;
-  dist: {
+  dist?: {
     integrity?: string;
     signatures?: { keyid: string; sig: string }[];
     attestations?: object;
@@ -209,8 +209,9 @@ export async function waitForRelease(
 }
 
 /** One unreadable signature must not hide a package's other releases. */
-function parseSignature({ keyid, sig }: { keyid: string; sig: string }): NpmSignature[] {
+function parseSignature(signature: { keyid: string; sig: string }): NpmSignature[] {
   try {
+    const { keyid, sig } = signature;
     return [{ keyId: keyid, raw: toRawSignature(fromBase64(sig)) }];
   } catch {
     return [];
@@ -218,12 +219,12 @@ function parseSignature({ keyid, sig }: { keyid: string; sig: string }): NpmSign
 }
 
 function toRelease(document: VersionDocument, publishedAt?: string): Release {
-  const { dist } = document;
+  const dist = document.dist ?? {};
   return {
     name: document.name,
     version: document.version,
     integrity: dist.integrity ?? null,
-    signatures: (dist.signatures ?? []).flatMap(parseSignature),
+    signatures: Array.isArray(dist.signatures) ? dist.signatures.flatMap(parseSignature) : [],
     publishedAt: publishedAt ? new Date(publishedAt) : null,
     publisher: document._npmUser?.name ?? null,
     hasPublishRecord: dist.attestations !== undefined,

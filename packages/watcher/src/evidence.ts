@@ -1,5 +1,6 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 
 /** npm's signature on one release. It is all a report needs, and npm deletes it with the release. */
 export interface Evidence {
@@ -11,6 +12,8 @@ export interface Evidence {
   /** Position of npm's key in the registry: 0 for the built-in one. */
   keyIndex: number;
   publishedAt: string | null;
+  /** Whether npm listed a publish record, even if it cannot be read later. */
+  hasPublishRecord: boolean;
   seenAt: string;
 }
 
@@ -30,24 +33,30 @@ export function memoryStore(): EvidenceStore {
   };
 }
 
-/** Keeps evidence in a JSON file, so it survives a restart. */
-export function fileStore(path: string): EvidenceStore {
-  const load = async (): Promise<Evidence[]> => {
-    try {
-      return JSON.parse(await readFile(path, "utf8")) as Evidence[];
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-      throw error;
-    }
-  };
+/**
+ * Keeps every piece of evidence in a file of its own, so it survives a restart and two watchers
+ * may share the folder.
+ */
+export function folderStore(folder: string): EvidenceStore {
   return {
-    load,
+    load: async () => {
+      const names = await readdir(folder).catch((error: NodeJS.ErrnoException) => {
+        if (error.code === "ENOENT") return [];
+        throw error;
+      });
+      const files = names.filter((name) => name.endsWith(".json"));
+      return Promise.all(
+        files.map(async (name) => JSON.parse(await readFile(join(folder, name), "utf8")) as Evidence),
+      );
+    },
     add: async (evidence) => {
-      const all = [...(await load()), evidence];
-      await mkdir(dirname(path), { recursive: true });
-      // A crash while writing must not destroy earlier evidence.
-      await writeFile(`${path}.new`, `${JSON.stringify(all, null, 2)}\n`);
-      await rename(`${path}.new`, path);
+      await mkdir(folder, { recursive: true });
+      const id = createHash("sha256").update(`${evidence.name}@${evidence.version}`).digest("hex");
+      const path = join(folder, `${id}.json`);
+      // Renaming is atomic: nobody ever reads half a file.
+      const draft = `${path}.${randomUUID()}`;
+      await writeFile(draft, `${JSON.stringify(evidence, null, 2)}\n`);
+      await rename(draft, path);
     },
   };
 }

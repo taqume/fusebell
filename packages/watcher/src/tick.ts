@@ -140,6 +140,8 @@ export async function tick(config: WatcherConfig): Promise<TickResult> {
 
 class PackageRound {
   private readonly now: () => number;
+  /** Versions whose publish record npm has mentioned, now or in an earlier round. */
+  private readonly advertised = new Set<string>();
 
   constructor(
     private readonly config: WatcherConfig,
@@ -164,6 +166,9 @@ class PackageRound {
       ...(document?.allVersions ?? []),
       ...stored.map(({ version }) => version),
     ]);
+    for (const { version, hasPublishRecord } of [...stored, ...(document?.releases ?? [])]) {
+      if (hasPublishRecord) this.advertised.add(version);
+    }
     const fresh = [...versions].filter((version) => !record.inBaseline(version));
     if (fresh.length === 0) return [];
 
@@ -220,6 +225,7 @@ class PackageRound {
           signature: toHex(raw),
           keyIndex,
           publishedAt: release.publishedAt?.toISOString() ?? null,
+          hasPublishRecord: release.hasPublishRecord,
           seenAt: new Date(this.now()).toISOString(),
         };
         await this.config.evidence.add(evidence);
@@ -227,6 +233,8 @@ class PackageRound {
         return evidence;
       }
     }
+    // The signature may only be late, so the next round must not reuse this document.
+    this.config.memory?.delete(name);
     throw new Error("no signature from a key the record knows");
   }
 
@@ -249,10 +257,13 @@ class PackageRound {
       const countsFrom = approval.at + this.settings.approvalLag;
       if (countsFrom <= this.now() / 1_000) {
         if (publishedSeconds(evidence) >= countsFrom) return { state: "approved" as const };
-        // Approved after publication. Only npm's own dated record can still show that.
-        timeProof = await this.findRecord(evidence.version, evidence.integrity);
-        if (!timeProof || timeProof.integratedTime >= countsFrom) {
-          return { state: "approved" as const };
+        // Approved after publication. An earlier seal of ours or npm's dated record can show that.
+        const sealedAt = await this.config.chain.sealedAt(this.proof(evidence));
+        if (sealedAt === null || sealedAt >= countsFrom) {
+          timeProof = await this.findRecord(evidence.version, evidence.integrity);
+          if (!timeProof || timeProof.integratedTime >= countsFrom) {
+            return { state: "approved" as const };
+          }
         }
       }
     }
@@ -282,8 +293,8 @@ class PackageRound {
   }
 
   /**
-   * Returns null only if npm has no record. A record nobody can check raises an error instead:
-   * it must never lead to a claim or a settlement.
+   * Returns null only if npm has no record. A record nobody can check, or one npm advertises but
+   * does not deliver right now, raises an error: it must never lead to a claim or a settlement.
    */
   private async findRecord(version: string, integrity: string) {
     const { name } = this.ref;
@@ -291,6 +302,9 @@ class PackageRound {
     const release = { name, version, integrity };
     if (proof && !(await verifyTimeProof(release, proof, this.settings.rekorKey))) {
       throw new UnsupportedRecordError("its signature does not match");
+    }
+    if (!proof && this.advertised.has(version)) {
+      throw new Error("npm lists a publish record but does not deliver it");
     }
     return proof;
   }

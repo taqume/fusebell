@@ -1,10 +1,10 @@
 import { readHeartbeat, readRecord, registry, sendCall } from "@fusebell/core";
-import { connect, fileStore, tick } from "@fusebell/watcher";
+import { connect, folderStore, tick } from "@fusebell/watcher";
 import { choosePackage, loadKey, network, readProject, server } from "./project.js";
 import { explain, packageArguments, propose } from "./team.js";
 import { clean, formatAmount, parseAmount, print, transactionLink } from "./text.js";
 
-const EVIDENCE_FILE = ".fusebell/evidence.json";
+const EVIDENCE_FOLDER = ".fusebell/evidence";
 const ROUND_SECONDS = 10;
 
 export async function status() {
@@ -38,7 +38,7 @@ export async function watch({ once, json }) {
   const config = {
     chain: connect({ network, registry: project.registry, hunter }),
     packages: project.packages.map(({ name }) => ({ name, owner: project.team })),
-    evidence: fileStore(EVIDENCE_FILE),
+    evidence: folderStore(EVIDENCE_FOLDER),
     memory: new Map(),
   };
   if (!json) {

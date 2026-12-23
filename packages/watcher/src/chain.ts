@@ -8,6 +8,7 @@ import {
   readRecord,
   readRegistryConfig,
   readReleases,
+  readSealTime,
   registry as registryClient,
   sealHash,
   sendCall,
@@ -38,6 +39,8 @@ export interface Chain {
   config(): Promise<RegistryConfig>;
   record(ref: PackageRef): Promise<RecordState | null>;
   releases(ref: PackageRef, versions: string[]): Promise<Map<string, ReleaseState>>;
+  /** Unix seconds of this hunter's own unopened seal, or null. */
+  sealedAt(proof: Proof): Promise<number | null>;
   /** Seals the evidence and, one ledger later, opens it as a report. */
   report(proof: Proof, timeProof: TimeProof | null): Promise<Receipt>;
   /** Seals the evidence and, one ledger later, opens it as a claim. */
@@ -69,9 +72,12 @@ export function connect(options: { network: Network; registry: string; hunter: K
    * The salt follows from the hunter's key. A round that dies between seal and report can thus be
    * finished by the next one, although no secret was stored.
    */
-  const seal = async ({ name, version, signature }: Proof) => {
+  const sealOf = ({ name, version, signature }: Proof) => {
     const salt = hash(hunter.sign(hash(concat(utf8(`fusebell ${name}@${version}`), signature))));
-    const sealed = sealHash({ name, version, signature, hunter: address, salt });
+    return { salt, sealed: sealHash({ name, version, signature, hunter: address, salt }) };
+  };
+  const seal = async (proof: Proof) => {
+    const { salt, sealed } = sealOf(proof);
     const { ledger } = await send(client.seal({ hash: sealed }));
     await nextLedger(server, ledger);
     return salt;
@@ -92,6 +98,7 @@ export function connect(options: { network: Network; registry: string; hunter: K
     config: () => readRegistryConfig(server, registry),
     record: (ref) => readRecord(server, registry, ref),
     releases: (ref, versions) => readReleases(server, registry, ref, versions),
+    sealedAt: (proof) => readSealTime(server, registry, sealOf(proof).sealed),
     report: async (proof, timeProof) =>
       send(
         client.report({

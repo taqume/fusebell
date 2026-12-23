@@ -63,12 +63,16 @@ const variant = (name: string, ...values: xdr.ScVal[]) =>
   xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(name), ...values]);
 const bytes = (data: Uint8Array) => nativeToScVal(data, { type: "bytes" });
 
-function contractDataKey(contract: string, key: xdr.ScVal): xdr.LedgerKey {
+function contractDataKey(
+  contract: string,
+  key: xdr.ScVal,
+  durability = xdr.ContractDataDurability.persistent,
+): xdr.LedgerKey {
   return xdr.LedgerKey.contractData(
     new xdr.LedgerKeyContractData({
       contract: Address.fromString(contract).toScAddress(),
       key,
-      durability: xdr.ContractDataDurability.persistent,
+      durability,
     }),
   );
 }
@@ -186,6 +190,20 @@ export async function readReleases(
       ];
     }),
   );
+}
+
+/** When the registry first saw this seal, in Unix seconds, or null if it is unknown or opened. */
+export async function readSealTime(
+  server: Server,
+  registry: string,
+  seal: Uint8Array,
+): Promise<number | null> {
+  const key = variant("Seal", bytes(seal));
+  const { temporary } = xdr.ContractDataDurability;
+  const { entries } = await server.getLedgerEntries(contractDataKey(registry, key, temporary));
+  const entry = entries[0]?.val;
+  if (entry?.type !== "contractData") return null;
+  return Number((scValToNative(entry.contractData.val) as [bigint, number])[0]);
 }
 
 /** A watcher's last sign of life. It lives in the watcher's own account, so it needs no server. */

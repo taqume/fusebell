@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { CallRefused, REKOR_KEY, publicKeyPoint } from "@fusebell/core";
-import { fileStore, memoryStore, tick } from "../dist/index.js";
+import { folderStore, memoryStore, tick } from "../dist/index.js";
 
 const OWNER = "GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSGZ";
 const START = Date.parse("2026-12-24T12:00:00Z");
@@ -99,6 +99,7 @@ function fakeChain({ window = null, baseline = [] } = {}) {
       inBaseline: (version) => baseline.includes(version),
     }),
     releases: async (_, versions) => new Map(versions.map((v) => [v, structuredClone(entry(v))])),
+    sealedAt: async () => chain.sealedAt ?? null,
     report: (proof, timeProof) =>
       act("report", proof.version, (state) => {
         if (state.closed) refuse(13);
@@ -183,6 +184,49 @@ test("own package: npm's dated record exposes a late approval", async () => {
   assert.ok(world.chain.lastReport.timeProof);
 });
 
+test("own package: a seal from an interrupted round exposes a late approval", async () => {
+  const world = setup();
+  world.npm.publish("1.0.1", START - 5e6);
+  const approvedAt = START / 1000 - LAG - 1;
+  world.chain.set("1.0.1", { approval: { at: approvedAt, integrity: INTEGRITY } });
+  world.chain.sealedAt = approvedAt + LAG;
+  assert.deepEqual(states(await world.tick()), [["1.0.1", "approved"]]);
+  world.chain.sealedAt = approvedAt + LAG - 1;
+  assert.deepEqual(states(await world.tick()), [["1.0.1", "reported"]]);
+});
+
+test("dependency: a record npm lists but does not deliver never leads to a claim", async () => {
+  const world = setup({ window: WINDOW });
+  world.npm.publish("2.0.0", START - 1e6);
+  world.npm.versions["2.0.0"].dist.attestations = {};
+  const evidence = memoryStore();
+  assert.match((await world.tick({ evidence })).problems[0], /does not deliver/);
+  // Still true once npm has removed the release.
+  delete world.npm.versions["2.0.0"];
+  assert.match((await world.tick({ evidence })).problems[0], /does not deliver/);
+  assert.deepEqual(world.chain.sent, []);
+});
+
+test("a late signature is found in the next round", async () => {
+  const world = setup();
+  const memory = new Map();
+  world.npm.publish("1.0.1", START - 4000);
+  const { dist } = world.npm.versions["1.0.1"];
+  const { signatures } = dist;
+  dist.signatures = [null];
+  assert.equal((await world.tick({ memory })).status, "degraded");
+  dist.signatures = signatures;
+  assert.deepEqual(states(await world.tick({ memory })), [["1.0.1", "reported"]]);
+});
+
+test("two watchers can share an evidence folder", async () => {
+  const path = join(mkdtempSync(join(tmpdir(), "fusebell-")), "evidence");
+  const evidence = (version) => ({ name: "wallet", version });
+  const versions = Array.from({ length: 40 }, (_, i) => `1.0.${i % 30}`);
+  await Promise.all(versions.map((version) => folderStore(path).add(evidence(version))));
+  assert.equal((await folderStore(path).load()).length, 30);
+});
+
 test("dependency: a missing record is claimed after a minute and settled after the window", async () => {
   const world = setup({ window: WINDOW });
   world.npm.publish("2.0.0", START - 5_000);
@@ -231,15 +275,14 @@ test("dependency: an unreadable record never leads to a claim or a settlement", 
 });
 
 test("evidence outlives the release on npm", async () => {
-  const path = join(mkdtempSync(join(tmpdir(), "fusebell-")), "a", "evidence.json");
+  const path = join(mkdtempSync(join(tmpdir(), "fusebell-")), "a", "evidence");
   const world = setup({ window: WINDOW });
   world.npm.publish("2.0.0", START - 1_000);
-  await world.tick({ evidence: fileStore(path) });
+  await world.tick({ evidence: folderStore(path) });
   delete world.npm.versions["2.0.0"];
   world.time += 60_000;
   assert.deepEqual(states(await world.tick({ evidence: memoryStore() })), [["2.0.0", "lost"]]);
-  assert.deepEqual(states(await world.tick({ evidence: fileStore(path) })), [["2.0.0", "accused"]]);
-  assert.equal(JSON.parse(readFileSync(path, "utf8")).length, 1);
+  assert.deepEqual(states(await world.tick({ evidence: folderStore(path) })), [["2.0.0", "accused"]]);
 });
 
 test("a network failure degrades the watcher, and the next round recovers", async () => {
