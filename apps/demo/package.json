@@ -1,0 +1,23 @@
+{
+  "name": "@fusebell/demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The live site: replay an attack, break a proof, check a package",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite --port 5173 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 5173 --strictPort"
+  },
+  "dependencies": {
+    "@fusebell/core": "0.1.0",
+    "@stellar/freighter-api": "6.0.2",
+    "@stellar/stellar-sdk": "17.5.0"
+  },
+  "devDependencies": {
+    "@fontsource/barlow": "5.3.1",
+    "@fontsource/barlow-semi-condensed": "5.3.1",
+    "vite": "8.4.4"
+  }
+}

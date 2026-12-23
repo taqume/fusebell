@@ -1,0 +1,823 @@
+@import "@fontsource/barlow/latin-400.css";
+@import "@fontsource/barlow/latin-600.css";
+@import "@fontsource/barlow-semi-condensed/latin-600.css";
+
+:root {
+  --porcelain: #eef2f1;
+  --plate: #ffffff;
+  --ink: #10261f;
+  --quiet: #4a5f58;
+  --line: #c5d1cd;
+  --glaze: #0e5a46;
+  --deep: #0a4435;
+  --brass: #c9a24a;
+  --amber: #f4b223;
+  --alarm: #b3261e;
+  --focus: var(--ink);
+  --condensed: "Barlow Semi Condensed", system-ui, sans-serif;
+  color-scheme: light;
+  font: 400 1.125rem/1.5 Barlow, system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--porcelain);
+  scroll-padding-top: 1rem;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+a {
+  color: var(--glaze);
+  text-underline-offset: 0.18em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 0.25rem;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--condensed);
+  font-weight: 600;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.75rem, 6vw, 4.5rem);
+  letter-spacing: -0.015em;
+}
+
+h2 {
+  font-size: clamp(1.875rem, 4vw, 2.75rem);
+}
+
+.fine {
+  font-size: 1rem;
+  color: var(--quiet);
+  overflow-wrap: anywhere;
+}
+
+.skip {
+  position: absolute;
+  left: -100vw;
+}
+
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  z-index: 1;
+  padding: 0.5rem 1rem;
+  background: var(--plate);
+}
+
+.top,
+main,
+footer {
+  width: min(100% - 2.5rem, 72rem);
+  margin-inline: auto;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  padding-block: 1.25rem;
+}
+
+.logo img {
+  display: block;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+
+nav a {
+  padding-block: 0.375rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+nav a:hover {
+  text-decoration: underline;
+}
+
+main > section {
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+main > .intro {
+  padding-block: clamp(1.5rem, 3vw, 2.25rem) clamp(1.75rem, 4vw, 3rem);
+}
+
+main > #replay {
+  padding-top: 0;
+}
+
+.intro {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  align-items: center;
+  gap: 1.5rem 3rem;
+}
+
+.intro p {
+  font-size: 1.25rem;
+  max-width: 34rem;
+}
+
+/* The board: an enamel panel with two circuits. */
+
+.board {
+  --focus: var(--amber);
+  --node: 12rem;
+  padding: clamp(1rem, 3vw, 2.25rem);
+  color: var(--porcelain);
+  background: var(--glaze);
+  border: 0.375rem solid var(--deep);
+  border-radius: 0.75rem;
+}
+
+.board-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+  margin-bottom: 1.75rem;
+}
+
+.board-head h2 {
+  font-size: clamp(1.625rem, 3vw, 2.125rem);
+}
+
+.circuit {
+  display: grid;
+  grid-template-columns: var(--node) minmax(0, 1fr) var(--node);
+  align-items: center;
+  row-gap: 1rem;
+}
+
+.circuit + .circuit {
+  margin-top: 2.25rem;
+  padding-top: 2.25rem;
+  border-top: 2px solid var(--deep);
+}
+
+.circuit h3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  grid-column: 1 / -1;
+  font-size: 1.375rem;
+}
+
+.outcome {
+  color: var(--amber);
+}
+
+.node {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 0.125rem;
+  min-height: 5rem;
+  padding: 0.625rem 0.75rem;
+  color: var(--ink);
+  background: var(--porcelain);
+  border-radius: 0.5rem;
+  line-height: 1.2;
+}
+
+.node span {
+  font-size: 1rem;
+  color: var(--quiet);
+}
+
+.node [data-balance] {
+  font: 600 clamp(1.375rem, 3.4vw, 2rem) / 1 var(--condensed);
+  font-variant-numeric: tabular-nums;
+}
+
+.node.tall {
+  grid-row: span 2;
+  height: 100%;
+}
+
+.wire {
+  position: relative;
+  height: 0.375rem;
+  background: var(--brass);
+}
+
+.spark {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: -0.5625rem;
+  border-radius: 50%;
+  background: var(--amber);
+  opacity: 0;
+}
+
+.fuse {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: min(7.5rem, 78%);
+  translate: -50% -50%;
+}
+
+.fuse .cap {
+  fill: var(--brass);
+}
+
+.fuse .glass {
+  fill: #dfeae6;
+}
+
+.filament {
+  fill: none;
+  stroke: var(--deep);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.fuse .burn {
+  fill: #33261a;
+  opacity: 0;
+}
+
+.npm b {
+  font-weight: 600;
+}
+
+.bell-line {
+  position: relative;
+  align-self: stretch;
+  display: grid;
+  justify-items: center;
+}
+
+/* The lead from npm's signature to the bell. */
+.bell-line::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 50%;
+  top: 50%;
+  height: 0.375rem;
+  background: var(--deep);
+}
+
+/* The lead from the bell to the fuse. */
+.bell-line::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 0.1875rem);
+  bottom: calc(100% - 0.25rem);
+  width: 0.375rem;
+  height: 2.375rem;
+  background: var(--deep);
+}
+
+.bell {
+  position: relative;
+  z-index: 1;
+  width: 5rem;
+  overflow: visible;
+}
+
+.bell .dome {
+  fill: var(--brass);
+}
+
+.bell .clapper {
+  fill: #8f6f28;
+}
+
+.bell .mount {
+  stroke: var(--deep);
+  stroke-width: 6;
+}
+
+.swing {
+  transform-origin: 40px 10px;
+}
+
+.contract {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + 3.25rem);
+  width: 7.5rem;
+  translate: 0 -50%;
+  line-height: 1.25;
+}
+
+/* The steps the ledger has confirmed so far. */
+
+.board[data-steps~="claimed"] {
+  .bell-line::before,
+  .bell-line::after {
+    background: var(--amber);
+  }
+
+  .bell .dome {
+    fill: var(--amber);
+  }
+
+  .filament.bridge {
+    opacity: 0;
+  }
+
+  .fuse .burn {
+    opacity: 0.55;
+  }
+
+  .fused {
+    background: linear-gradient(90deg, var(--brass) 50%, var(--deep) 50%);
+  }
+}
+
+.board[data-steps~="stolen"] #plain .source [data-balance] {
+  color: var(--alarm);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    scroll-behavior: smooth;
+  }
+
+  .wire,
+  .bell-line::before,
+  .bell-line::after,
+  .fuse .burn,
+  .bell .dome {
+    transition:
+      background-color 0.3s,
+      opacity 0.3s,
+      fill 0.3s;
+  }
+
+  .board[data-steps~="claimed"] .swing,
+  .answer[data-state="valid"] .swing {
+    animation: ring 1.4s ease-out;
+  }
+
+  .board[data-steps~="stolen"] #plain .spark,
+  .board[data-steps~="rent"] .rent .spark {
+    animation: travel 0.9s ease-in-out;
+  }
+
+  .board[data-steps~="refused"] .fused .spark {
+    animation: blocked 0.9s ease-out;
+  }
+
+  .push:active .cap {
+    translate: 0 2px;
+  }
+}
+
+@keyframes ring {
+  0% {
+    rotate: 0deg;
+  }
+  12% {
+    rotate: 22deg;
+  }
+  28% {
+    rotate: -18deg;
+  }
+  45% {
+    rotate: 13deg;
+  }
+  62% {
+    rotate: -8deg;
+  }
+  80% {
+    rotate: 4deg;
+  }
+}
+
+@keyframes travel {
+  0% {
+    left: 0;
+    opacity: 1;
+  }
+  95% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes blocked {
+  0% {
+    left: 0;
+    opacity: 1;
+  }
+  45% {
+    left: 38%;
+    opacity: 1;
+    scale: 1;
+  }
+  60% {
+    left: 38%;
+    opacity: 1;
+    scale: 2;
+  }
+  100% {
+    left: 38%;
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+/* Buttons */
+
+button {
+  min-height: 3rem;
+  padding: 0 1.25rem;
+  border: 2px solid var(--glaze);
+  border-radius: 0.375rem;
+  font: 600 1.125rem/1.2 Barlow, system-ui, sans-serif;
+  color: #fff;
+  background: var(--glaze);
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--deep);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.plain-button {
+  color: var(--glaze);
+  background: transparent;
+}
+
+.plain-button:hover {
+  color: #fff;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block: 0.875rem;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 2.25rem;
+  padding-top: 1.5rem;
+  border-top: 2px solid var(--deep);
+}
+
+.controls p {
+  flex: 1 1 18rem;
+}
+
+.board .plain-button {
+  color: var(--porcelain);
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* A door-bell push: a brass ring around a porcelain cap. */
+.push {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0 1.5rem 0 0.5rem;
+  color: var(--ink);
+  background: var(--porcelain);
+  border: 0;
+  border-radius: 2rem;
+}
+
+.push:hover {
+  background: #fff;
+}
+
+.push .cap {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0.5rem solid var(--brass);
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+.push:disabled .cap {
+  background: var(--alarm);
+}
+
+/* The run in words, with its transactions */
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1.25rem 2.5rem;
+  margin-top: 1.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  padding-top: 0.75rem;
+  border-top: 0.25rem solid var(--line);
+}
+
+.steps li.bad {
+  border-color: var(--alarm);
+}
+
+.steps li.good {
+  border-color: var(--glaze);
+}
+
+.steps li[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+.steps b {
+  display: block;
+}
+
+/* Sections in two halves */
+
+.split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem 3.5rem;
+  border-top: 2px solid var(--line);
+}
+
+.split h2,
+#vault h2,
+#status h2 {
+  margin-bottom: 0.75rem;
+}
+
+#vault,
+#status {
+  border-top: 2px solid var(--line);
+}
+
+label {
+  display: block;
+  margin-top: 1.25rem;
+  font-weight: 600;
+}
+
+textarea,
+input {
+  width: 100%;
+  padding: 0.75rem;
+  color: inherit;
+  background: var(--plate);
+  border: 2px solid var(--quiet);
+  border-radius: 0.375rem;
+  font: 400 1.125rem/1.5 Barlow, system-ui, sans-serif;
+}
+
+/* Hexadecimal text is compared letter by letter, so its letters keep one width. */
+textarea,
+.address {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+textarea {
+  display: block;
+  min-height: 9rem;
+  resize: vertical;
+}
+
+.field {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.answer {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+  min-height: 18rem;
+  padding: 2rem 1.5rem;
+  text-align: center;
+  background: var(--plate);
+  border: 2px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+.answer .bell {
+  width: 7rem;
+}
+
+.answer .bell .mount {
+  stroke: var(--line);
+}
+
+.answer:not([data-state="valid"]) .bell :is(.dome, .clapper) {
+  fill: var(--line);
+}
+
+.answer[data-state="valid"] .bell .dome {
+  fill: var(--amber);
+}
+
+.answer[data-state="refused"] {
+  border-color: var(--alarm);
+}
+
+.answer[data-state="valid"] {
+  border-color: var(--glaze);
+}
+
+.verdict {
+  font: 600 1.625rem/1.15 var(--condensed);
+}
+
+.detail {
+  max-width: 28rem;
+  margin-top: 0.5rem;
+  color: var(--quiet);
+  overflow-wrap: anywhere;
+}
+
+.report {
+  align-self: start;
+}
+
+.report > * + * {
+  margin-top: 1rem;
+}
+
+.report h3 {
+  font-size: 1.625rem;
+  overflow-wrap: anywhere;
+}
+
+dl {
+  display: grid;
+}
+
+dl > div {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  gap: 0 1rem;
+  padding-block: 0.625rem;
+  border-top: 1px solid var(--line);
+}
+
+dt {
+  color: var(--quiet);
+}
+
+dd {
+  overflow-wrap: anywhere;
+}
+
+.problem {
+  color: var(--alarm);
+}
+
+.vault-steps {
+  display: grid;
+  gap: 0;
+  max-width: 48rem;
+  margin-top: 1.5rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.vault-steps > li {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  gap: 0 1rem;
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--line);
+  counter-increment: step;
+}
+
+.vault-steps > li::before {
+  content: counter(step);
+  font: 600 1.625rem/1.2 var(--condensed);
+  color: var(--glaze);
+}
+
+.vault-steps h3 {
+  font-size: 1.375rem;
+  line-height: 1.4;
+}
+
+.vault-steps .result:empty {
+  display: none;
+}
+
+.status {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 2rem 3.5rem;
+}
+
+.status h3 {
+  margin-bottom: 0.5rem;
+  font-size: 1.375rem;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem 3rem;
+  padding-block: 2rem 3rem;
+  border-top: 2px solid var(--line);
+}
+
+footer p:first-child {
+  max-width: 44rem;
+}
+
+@media (max-width: 52rem) {
+  .intro,
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .answer {
+    min-height: 14rem;
+  }
+}
+
+@media (max-width: 34rem) {
+  .top,
+  main,
+  footer {
+    width: calc(100% - 2rem);
+  }
+
+  .board {
+    --node: 5.75rem;
+  }
+
+  /* Its line is kept free, so that nothing jumps when the text appears. */
+  .outcome {
+    flex: 1 0 100%;
+    min-height: 2lh;
+  }
+
+  .node {
+    padding: 0.5rem;
+  }
+
+  .fuse {
+    width: 5.5rem;
+  }
+
+  .contract {
+    left: calc(50% + 2.375rem);
+    width: 5.5rem;
+    font-size: 1rem;
+    line-height: 1.15;
+  }
+
+  .bell {
+    width: 4rem;
+  }
+
+  .field {
+    flex-direction: column;
+  }
+
+  dl > div {
+    grid-template-columns: 1fr;
+  }
+}

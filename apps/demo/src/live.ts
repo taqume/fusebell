@@ -1,0 +1,92 @@
+import {
+  TESTNET,
+  assessDependencyRule,
+  fromHex,
+  getNpmKeys,
+  getPackage,
+  isSignedByNpm,
+  measureCoverage,
+  parseSpec,
+  readHeartbeat,
+  registry as registryContract,
+  utf8,
+  type Heartbeat,
+} from "@fusebell/core";
+import { Server } from "@stellar/stellar-sdk/rpc";
+import axios from "../data/axios-1.14.1.json";
+import npmKeys from "../data/npm-keys.json";
+import deployment from "../../../deployment.json";
+import { runAttack, type AttackEvent } from "./attack.js";
+
+/** Everything that needs the network. It brings Stellar's SDK along, so it is loaded on demand. */
+
+/** Seconds a claim stays open on the registry made for this page. */
+const REPLAY_WINDOW = 20;
+const NPM_TIMEOUT_MS = 30_000;
+
+export const server = new Server(TESTNET.rpcUrl);
+
+export const runLiveAttack = (onEvent: (event: AttackEvent) => void) =>
+  runAttack({
+    network: TESTNET,
+    deployment,
+    registry: deployment.replayRegistry,
+    release: { ...axios, signature: fromHex(axios.signature) },
+    before: axios.before,
+    window: REPLAY_WINDOW,
+    onEvent,
+  });
+
+/** The network's error for a signature that does not fit. Any other error says nothing about it. */
+const WRONG_SIGNATURE = /Error\(Crypto/;
+
+/** Asks the registry contract. Returns null if it accepts the signature, else its refusal. */
+export async function askContract(signature: string): Promise<string | null> {
+  const client = new registryContract.Client({ contractId: deployment.registry, ...TESTNET });
+  const { simulation } = await client.verify({
+    name: utf8(axios.name),
+    version: utf8(axios.version),
+    integrity: utf8(axios.integrity),
+    signature: fromHex(signature),
+  });
+  if (!simulation) throw new Error("The contract gave no answer.");
+  if (!("error" in simulation)) return null;
+  const reason = simulation.error.split("\n", 1)[0]!;
+  if (!WRONG_SIGNATURE.test(reason)) throw new Error(`The contract could not check it: ${reason}`);
+  return reason;
+}
+
+export interface PackageReport {
+  name: string;
+  version: string;
+  signed: boolean;
+  maintainers: string[];
+  stable: number;
+  recorded: number;
+  rule: ReturnType<typeof assessDependencyRule>;
+}
+
+/** npm does not let browsers read its key list, so the page carries a copy. */
+const savedKeys = () => getNpmKeys({ fetch: async () => Response.json(npmKeys) });
+
+export async function inspectPackage(text: string): Promise<PackageReport> {
+  const { name, wanted } = parseSpec(text.trim());
+  const request = { signal: AbortSignal.timeout(NPM_TIMEOUT_MS) };
+  const [pkg, keys] = await Promise.all([getPackage(name, request), savedKeys()]);
+  const version = pkg!.tags[wanted] ?? wanted;
+  const release = pkg!.releases.find((candidate) => candidate.version === version);
+  if (!release) throw new Error(`npm does not list ${name}@${version}.`);
+  const { stable, recorded } = measureCoverage(pkg!);
+  return {
+    name,
+    version,
+    signed: await isSignedByNpm(release, keys),
+    maintainers: pkg!.maintainers,
+    stable,
+    recorded,
+    rule: assessDependencyRule(pkg!),
+  };
+}
+
+export const heartbeat = (watcher: string): Promise<Heartbeat | null> =>
+  readHeartbeat(server, watcher);

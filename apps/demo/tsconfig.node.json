@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "types": [],
+    "rootDir": "src",
+    "outDir": "build"
+  },
+  "include": ["src/attack.ts"],
+  "references": [{ "path": "../../packages/core" }]
+}

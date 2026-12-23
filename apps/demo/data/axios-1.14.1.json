@@ -1,0 +1,7 @@
+{
+  "name": "axios",
+  "version": "1.14.1",
+  "before": "1.14.0",
+  "integrity": "sha512-vF/aB4vrIzLyOb2TB9gpuE8gusNHpZqk2ZZcAqSnRjW5IcY7tFSBEurD2tbakohj0Rw5xMHYwjSqOGSfr0iewA==",
+  "signature": "bf00f97fcc96beb44707aa2b0d0020aec4e2cd53ba31dbdd08622080b2b308dc45299e5b9278c3d8513522a5704b78f434265697665a64efd1739cc321b3bbd4"
+}

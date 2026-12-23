@@ -11,23 +11,26 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "tsc --build packages/watcher apps/approve/tsconfig.node.json",
+    "build": "tsc --build packages/watcher apps/approve/tsconfig.node.json apps/demo/tsconfig.node.json",
     "generate": "node scripts/generate-clients.mjs",
-    "deploy": "npm run build --silent && node scripts/deploy.mjs",
+    "deploy": "npm run build --silent && node scripts/deploy.mjs && node scripts/extend.mjs",
+    "extend": "npm run build --silent && node scripts/extend.mjs",
     "judge": "npm run build --silent && node scripts/judge.mjs",
     "lint": "npm run build && cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings",
     "test": "npm run test:ts && npm run test:contracts",
     "test:ts": "npm run build && node --test \"packages/*/test/*.test.js\" \"apps/*/test/*.test.js\"",
     "test:contracts": "cargo test --workspace",
-    "build:sites": "npm run build && npm run build -w apps/approve",
+    "build:sites": "npm run build && npm run build -w apps/approve && npm run build -w apps/demo",
     "test:e2e": "npm run build:sites --silent && playwright test"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
     "@types/node": "22.20.8",
+    "rolldown": "1.5.1",
     "typescript": "7.1.2"
   },
   "overrides": {
-    "axios": "1.22.0"
+    "axios": "1.22.0",
+    "semver": "7.8.6"
   }
 }

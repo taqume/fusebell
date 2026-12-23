@@ -1,0 +1,38 @@
+{
+  "plain": "GAX3DI4LXKVI3GLBALHWAFSFD6LKDD4IK4LL646DVAKKSCZ6KN3AO2G2",
+  "vault": "CA2JMAKTPWNKJJVHD2Q2GVWQHYQWINEIB7YKNW5LXJGZMMVPAV6FN4OW",
+  "thief": "GB6I6N6EUSYOY3EZ7AY63EGY7JVHOPNNDNVSRDFWG5AQYD6WJVNDY4RT",
+  "owner": "GCDKTKDFL6FQF6S5FQLXBWALGBLQA5K7AR4FR3TRDG3ODUJNGLKYS6ZB",
+  "events": [
+    {
+      "step": "ready",
+      "hash": "0d65fdcb91d825e00ca4a9a93f76d1be4c36ef5b01df790933adc46f0dfa2d35",
+      "at": "2026-12-23T22:56:08.000Z"
+    },
+    {
+      "step": "claimed",
+      "hash": "2f6b5a498ca7b1c3cab7b95771167c81cb8c175a333f08877ac56a176ae07fd9",
+      "at": "2026-12-23T22:56:13.000Z"
+    },
+    {
+      "step": "refused",
+      "hash": "3f70aaee26580166e88e2ef517a118c95cff514f728ad7c380d793514ec0df8f",
+      "at": "2026-12-23T22:56:18.000Z"
+    },
+    {
+      "step": "stolen",
+      "hash": "a5b39117640e7fd5dbf3b23e788bf8671bd106438b03024f4fdbf671af2919dd",
+      "at": "2026-12-23T22:56:18.000Z"
+    },
+    {
+      "step": "rent",
+      "hash": "d9abbda1d31f91ee101f5a063ee3fb40385d9175e98b38cc48a7a3410684ddb8",
+      "at": "2026-12-23T22:56:18.000Z"
+    },
+    {
+      "step": "settled",
+      "hash": "0d26dd95b0f7684fd5e577013623f062962d3a73405ee4a26ad322fea3dd463f",
+      "at": "2026-12-23T22:56:38.000Z"
+    }
+  ]
+}

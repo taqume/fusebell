@@ -1,0 +1,24 @@
+{
+  "registry": "CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5",
+  "policy": "CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX",
+  "transactions": {
+    "ready": "cb42380a3eed84a2b6e54a80de9c172a1320b2e2e117541f2ab6ac565e9a1f51",
+    "falseClaim": "e8037d54d9b9c6657b72aac8c7982b9b053d9eda589ea420af39c21ea7849aae",
+    "claimed": "647e322c6c810bff3f703bcd71a57da738a86cf2f5f0b3ed873f2601e689f317",
+    "refused": "f85141bf9b139590130bf69986afa6fbabb37d854ffacea330eff0ac4b906ce1",
+    "stolen": "bcdab4ae6ef9db316e0ced93a9956e221b68f975f8334ce8cf82570e91269d33",
+    "rent": "ba5077adf7f3d9ae958f9f6920dbfdf11d6248a1c7781688b7821e4d99baae3c",
+    "refuted": "0930639f1547302f9c5393c1e52e466b19757480a1b1bcbaebbcb665b273d05b"
+  },
+  "team": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
+  "watchers": [
+    {
+      "name": "Vercel, every minute",
+      "address": "GA3AXRQUKMN6KCGTWIN7TMO3NI33SXPCSS72DWEDUAEHWZ5KPBOXWWOA"
+    },
+    {
+      "name": "GitHub Actions, every five minutes",
+      "address": "GD6CDESDHVPVLAOS75PYBQ7TTW7FDBQL62VP55CIDKFGUCNSJWHERANS"
+    }
+  ]
+}

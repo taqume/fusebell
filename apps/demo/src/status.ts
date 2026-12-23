@@ -1,0 +1,93 @@
+import deployment from "../../../deployment.json";
+import evidence from "../../../docs/evidence.json";
+import { addressLink, facts, get, make, transactionLink } from "./dom.js";
+
+/** The watchers' last signs of life, proven incidents and the contracts. */
+
+interface Incident {
+  package: string;
+  version: string;
+  at: string;
+  hash: string;
+}
+
+/** The slower watcher runs every five minutes, and its schedule may slip. */
+const SILENT_AFTER_MS = 20 * 60_000;
+
+const date = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+
+function ago(at: Date): string {
+  const minutes = Math.round((Date.now() - at.getTime()) / 60_000);
+  if (minutes < 1) return "less than a minute ago";
+  if (minutes < 120) return `${minutes} min ago`;
+  return `${Math.round(minutes / 60)} h ago`;
+}
+
+async function showWatchers(): Promise<void> {
+  const { heartbeat } = await import("./live.js");
+  await Promise.all(
+    evidence.watchers.map(async ({ address }, i) => {
+      const cell = get(`#watcher-${i}`);
+      try {
+        const beat = await heartbeat(address);
+        const silent = !beat || Date.now() - beat.at.getTime() > SILENT_AFTER_MS;
+        cell.className = silent || beat.status !== "ok" ? "problem" : "";
+        cell.textContent = beat
+          ? `${silent ? "Silent" : beat.status === "ok" ? "Watching" : beat.status}, last sign of life ${ago(beat.at)}`
+          : "No sign of life yet";
+      } catch {
+        cell.className = "problem";
+        cell.textContent = "Testnet does not answer right now";
+      }
+    }),
+  );
+}
+
+export function startStatus(): void {
+  const incidents = (evidence as { incidents?: Incident[] }).incidents ?? [];
+  const contracts: [string, string][] = [
+    ["Registry", deployment.registry],
+    ["Account policy", deployment.policy],
+    ["Passkey verifier", deployment.passkeyVerifier],
+    ["Registry for the replay", deployment.replayRegistry],
+  ];
+  get("#status-body").append(
+    make(
+      "div",
+      {},
+      make("h3", {}, "Watchers"),
+      facts(
+        evidence.watchers.map(({ name }, i) => [
+          name,
+          make("span", { id: `watcher-${i}` }, "Asking testnet"),
+        ]),
+      ),
+    ),
+    make(
+      "div",
+      {},
+      make("h3", {}, "Proven incidents"),
+      incidents.length
+        ? facts(
+            incidents.map(({ package: name, version, at, hash }) => [
+              date(at),
+              make("span", {}, `${name} ${version}. `, transactionLink(hash)),
+            ]),
+          )
+        : make("p", {}, "None recorded when this page was built."),
+    ),
+    make(
+      "div",
+      {},
+      make("h3", {}, "Contracts on testnet"),
+      facts(contracts.map(([name, address]) => [name, addressLink(address)])),
+    ),
+  );
+  const seen = new IntersectionObserver(([entry]) => {
+    if (!entry?.isIntersecting) return;
+    seen.disconnect();
+    void showWatchers();
+  });
+  seen.observe(get("#status"));
+}

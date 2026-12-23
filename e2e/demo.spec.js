@@ -1,0 +1,226 @@
+import { readFileSync } from "node:fs";
+import { fromBase64, toBase64 } from "@fusebell/core";
+import { Keypair, Networks, hash } from "@stellar/stellar-sdk/base";
+import { APPROVE, DEMO, addPasskeyDevice, expect, test } from "./sites.js";
+
+/** Live transactions take a few ledgers each. */
+const LIVE = 150_000;
+/** The first request of a new browser may take ten seconds. */
+const ANSWER = { timeout: 25_000 };
+
+const release = JSON.parse(
+  readFileSync(
+    new URL("../packages/core/test/fixtures/stellar-sdk-17.5.0.json", import.meta.url),
+    "utf8",
+  ),
+);
+const balance = (page, account) => page.locator(`[data-balance="${account}"]`);
+
+async function expectNoSidewaysScroll(page) {
+  const [content, window] = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    innerWidth,
+  ]);
+  expect(content).toBeLessThanOrEqual(window);
+}
+
+for (const [width, height] of [
+  [1280, 900],
+  [320, 640],
+]) {
+  test(`the recorded run plays by itself at ${width} pixels`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(DEMO);
+    await page.locator(".board").scrollIntoViewIfNeeded();
+    await expect(page.locator("#run-label")).toContainText("Recorded testnet run");
+    await expect(page.locator(".board")).toHaveAttribute("data-steps", /settled/, ANSWER);
+    await expect(balance(page, "plain")).toHaveText("2,000");
+    await expect(balance(page, "plain-thief")).toHaveText("3,000");
+    await expect(balance(page, "vault")).toHaveText("4,800");
+    await expect(balance(page, "vault-thief")).toHaveText("0");
+    const links = page.locator("#steps a");
+    await expect(links).toHaveCount(6);
+    const targets = await links.evaluateAll((all) => all.map(({ href }) => href));
+    expect(new Set(targets).size).toBe(6);
+    for (const href of targets) {
+      expect(href).toMatch(/^https:\/\/stellar\.expert\/explorer\/testnet\/tx\/[0-9a-f]{64}$/);
+    }
+    await expectNoSidewaysScroll(page);
+  });
+}
+
+test("reduced motion shows the result at once", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(DEMO);
+  await page.locator(".board").scrollIntoViewIfNeeded();
+  await expect(page.locator(".board")).toHaveAttribute("data-steps", /settled/, { timeout: 1_000 });
+});
+
+test("a fresh run on testnet ends like the recording", async ({ page }) => {
+  test.setTimeout(LIVE);
+  await page.goto(DEMO);
+  await page.getByRole("button", { name: "Run it fresh on testnet" }).press("Enter");
+  await expect(page.locator("#run-label")).toContainText("Live on testnet");
+  await expect(page.locator("#run-note")).toHaveText(/^Done\./, { timeout: LIVE });
+  await expect(balance(page, "plain")).toHaveText("2,000");
+  await expect(balance(page, "vault")).toHaveText("4,800");
+  await expect(page.locator("#steps a")).toHaveCount(6);
+});
+
+test("the contract on testnet judges the signature", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto(DEMO);
+  const answer = page.locator("#proof-answer");
+  await page.locator("#signature").scrollIntoViewIfNeeded();
+  await expect(answer).toHaveAttribute("data-state", "valid", ANSWER);
+  await page.getByRole("button", { name: "Change one character" }).click();
+  await expect(answer).toHaveAttribute("data-state", "refused", ANSWER);
+  await expect(answer).toContainText("Error(Crypto");
+  await page.getByRole("button", { name: "Restore npm's signature" }).click();
+  await expect(answer).toHaveAttribute("data-state", "valid", ANSWER);
+  await page.locator("#signature").fill("abc");
+  await expect(answer).toContainText("This text has 3 characters");
+});
+
+test("a package's publishers and records are shown", async ({ context, page }) => {
+  const time = { [release.version]: "2026-12-01T00:00:00.000Z" };
+  await context.route("https://registry.npmjs.org/**", (route) =>
+    route.request().url().includes("no-such-package")
+      ? route.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" } })
+      : route.fulfill({
+          headers: { "access-control-allow-origin": "*" },
+          json: {
+            name: release.name,
+            maintainers: [{ name: "alice" }, { name: "<b>bob</b>" }],
+            "dist-tags": { latest: release.version },
+            versions: { [release.version]: release },
+            time,
+          },
+        }),
+  );
+  await page.goto(DEMO);
+  const answer = page.locator("#package-answer");
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  await expect(answer).toContainText("2 account(s): alice, <b>bob</b>");
+  await expect(answer).toContainText("Valid");
+  await expect(answer).toContainText("1 of 1 stable releases (100%)");
+  await expect(answer).toContainText("does not offer its dependency rule");
+});
+
+test("a wrong package name is told apart from a silent npm", async ({ context, page, problems }) => {
+  let status = 404;
+  await context.route("https://registry.npmjs.org/**", (route) =>
+    route.fulfill({ status, headers: { "access-control-allow-origin": "*" }, body: "{}" }),
+  );
+  await page.goto(DEMO);
+  const answer = page.locator("#package-answer");
+  await page.getByLabel("Package name").fill("no-such-package");
+  await page.keyboard.press("Enter");
+  await expect(answer).toHaveText(/no package with this name/);
+  status = 503;
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  await expect(answer).toHaveText(/does not answer/);
+  await page.getByLabel("Package name").fill("not a name");
+  await page.keyboard.press("Enter");
+  await expect(answer).toHaveText(/Not a valid package/);
+  problems.length = 0;
+});
+
+test("without testnet, the page says so and the recording still plays", async ({
+  context,
+  page,
+  problems,
+}) => {
+  await context.route(/stellar\.org/, (route) => route.abort());
+  await page.goto(DEMO);
+  await page.locator("#signature").scrollIntoViewIfNeeded();
+  await expect(page.locator("#proof-answer")).toContainText("does not answer right now");
+  await page.locator("#status").scrollIntoViewIfNeeded();
+  await expect(page.locator("#watcher-0")).toHaveText("Testnet does not answer right now");
+  await page.locator(".board").scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: "Play the recording again" }).click();
+  await expect(page.locator(".board")).toHaveAttribute("data-steps", /settled/, ANSWER);
+  problems.length = 0;
+});
+
+/** Answers like the Freighter extension, with a key of this test. */
+async function installFreighter(context, key) {
+  await context.exposeFunction("signLikeFreighter", (entry) =>
+    toBase64(key.sign(hash(fromBase64(entry)))),
+  );
+  await context.addInitScript(
+    ([address, networkPassphrase]) => {
+      window.addEventListener("message", async ({ source, data }) => {
+        if (source !== window || data?.source !== "FREIGHTER_EXTERNAL_MSG_REQUEST") return;
+        const answers = {
+          REQUEST_CONNECTION_STATUS: { isConnected: true },
+          REQUEST_ACCESS: { publicKey: address },
+          REQUEST_NETWORK_DETAILS: { networkDetails: { network: "TESTNET", networkPassphrase } },
+        };
+        const answer =
+          data.type === "SUBMIT_AUTH_ENTRY"
+            ? {
+                signedAuthEntry: await window.signLikeFreighter(data.entryXdr),
+                signerAddress: address,
+              }
+            : answers[data.type];
+        window.postMessage({
+          source: "FREIGHTER_EXTERNAL_MSG_RESPONSE",
+          messagedId: data.messageId,
+          ...answer,
+        });
+      });
+    },
+    [key.publicKey(), Networks.TESTNET],
+  );
+}
+
+test("a vault with Freighter and a passkey pays someone new only with both", async ({
+  context,
+  page,
+}) => {
+  test.setTimeout(LIVE);
+  await installFreighter(context, Keypair.random());
+  // The test needs a moment to carry the passkey from one approval window to the next.
+  await context.addInitScript((origin) => {
+    if (location.origin !== origin) return;
+    const close = window.close.bind(window);
+    window.close = () => setTimeout(close, 1_500);
+  }, APPROVE);
+  await page.goto(DEMO);
+  const step = (title) =>
+    page.locator("#vault-steps li").filter({ has: page.getByRole("heading", { name: title }) });
+  const press = (name) => page.getByRole("button", { name }).click();
+
+  await press("Connect Freighter");
+  await expect(step("Connect Freighter")).toContainText("First device: G", ANSWER);
+
+  const [creation] = await Promise.all([context.waitForEvent("page"), press("Create passkey")]);
+  const { session, authenticatorId } = await addPasskeyDevice(creation);
+  await creation.getByRole("button", { name: "Create passkey" }).click();
+  await expect(step("Create the second device")).toContainText("Second device:");
+  const { credentials } = await session.send("WebAuthn.getCredentials", { authenticatorId });
+  expect(credentials).toHaveLength(1);
+
+  await press("Build vault");
+  await expect(step("Build the vault")).toContainText("Your vault: C", { timeout: 60_000 });
+
+  const payments = step("Pay 500 test XLM");
+  await press("To the saved recipient, one device");
+  await expect(payments).toContainText("Paid 500", { timeout: 40_000 });
+  await press("To someone new, one device");
+  await expect(payments).toContainText("The vault refuses", { timeout: 40_000 });
+
+  const [signing] = await Promise.all([
+    context.waitForEvent("page"),
+    press("To someone new, both devices"),
+  ]);
+  const device = await addPasskeyDevice(signing);
+  await device.session.send("WebAuthn.addCredential", {
+    authenticatorId: device.authenticatorId,
+    credential: credentials[0],
+  });
+  await expect(signing.getByRole("heading")).toHaveText("Pay 500 test XLM", { timeout: 40_000 });
+  await signing.getByRole("button", { name: "Approve with passkey" }).click();
+  await expect(payments).toContainText("Paid 500", { timeout: 40_000 });
+});
