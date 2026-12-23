@@ -25,6 +25,8 @@ import type { Evidence, EvidenceStore } from "./evidence.js";
 /** npm may list a release moments before its publish record. */
 const RECHECK_SECONDS = 60;
 const HEARTBEAT_SECONDS = 60;
+/** How long a release that npm removed too early counts as a problem. */
+const LOST_SECONDS = 86_400;
 /** Tags can be moved back between two looks, so the full document is read regularly too. */
 const FULL_READ_SECONDS = 60;
 
@@ -186,11 +188,15 @@ class PackageRound {
       }
       try {
         const release = document?.releases.find((candidate) => candidate.version === version);
-        const evidence =
-          stored.find((candidate) => candidate.version === version) ??
-          (release && (await this.collect(release)));
-        const outcome = await this.handle(version, state, evidence);
+        // A claim already names the file, so its refutation needs no signature.
+        const outcome = state.claim
+          ? await this.decideClaim(version, state.claim)
+          : await this.handle(state, await this.evidenceFor(version, release));
         findings.push({ ...base, ...outcome });
+        const publishedAt = Date.parse(document?.publishedAt.get(version) ?? "");
+        if (outcome.state === "lost" && this.now() - publishedAt < LOST_SECONDS * 1_000) {
+          throw new Error("npm removed it before this watcher saw its signature");
+        }
       } catch (error) {
         if (error instanceof CallRefused && error.errors.some((code) => LOST_RACE.has(code))) {
           findings.push({ ...base, state: "contested" });
@@ -213,6 +219,16 @@ class PackageRound {
     const document = (await getPackage(name, { ...npm, fresh: true }))!;
     memory?.set(name, { document, readAt: this.now() });
     return document;
+  }
+
+  private async evidenceFor(version: string, release?: Release): Promise<Evidence | undefined> {
+    const known = this.stored.find((e) => e.name === this.ref.name && e.version === version);
+    if (!known) return release && this.collect(release);
+    if (release?.hasPublishRecord && !known.hasPublishRecord) {
+      known.hasPublishRecord = true;
+      await this.config.evidence.add(known);
+    }
+    return known;
   }
 
   /** Checks npm's signature here and saves it at once, before npm can remove the release. */
@@ -243,11 +259,9 @@ class PackageRound {
   }
 
   private async handle(
-    version: string,
     state: ReleaseState,
     evidence: Evidence | undefined,
   ): Promise<Omit<Finding, "name" | "version">> {
-    if (state.claim) return this.decideClaim(version, state.claim);
     if (!evidence) return { state: "lost" };
     return this.record.window === null
       ? this.checkApproval(evidence, state.approval)

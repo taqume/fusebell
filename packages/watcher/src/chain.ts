@@ -128,7 +128,8 @@ export function connect(options: { network: Network; registry: string; hunter: K
       send(client.settle({ name: utf8(name), owner, version: utf8(version) }, CALL_OPTIONS)),
     heartbeat: () => readHeartbeat(server, address),
     beat: async (status, at) => {
-      await invoke(server, networkPassphrase, hunter, heartbeatOperation(status, at));
+      const beat = await invoke(server, networkPassphrase, hunter, heartbeatOperation(status, at));
+      if (!beat.succeeded) throw new Error(`transaction ${beat.hash} failed`);
     },
   };
 }

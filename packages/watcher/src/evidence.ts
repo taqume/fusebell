@@ -28,7 +28,9 @@ export function memoryStore(): EvidenceStore {
   return {
     load: async () => [...all],
     add: async (evidence) => {
-      all.push(evidence);
+      const known = all.findIndex((e) => e.name === evidence.name && e.version === evidence.version);
+      if (known === -1) all.push(evidence);
+      else all[known] = evidence;
     },
   };
 }

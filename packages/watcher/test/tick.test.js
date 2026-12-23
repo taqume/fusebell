@@ -274,6 +274,42 @@ test("dependency: an unreadable record never leads to a claim or a settlement", 
   }
 });
 
+test("dependency: a publish record seen once is never forgotten", async () => {
+  const path = join(mkdtempSync(join(tmpdir(), "fusebell-")), "evidence");
+  const world = setup({ window: WINDOW });
+  world.npm.publish("2.0.0", START - 1_000);
+  assert.deepEqual(states(await world.tick({ evidence: folderStore(path) })), [["2.0.0", "waiting"]]);
+  world.npm.versions["2.0.0"].dist.attestations = {};
+  await world.tick({ evidence: folderStore(path) });
+  // npm removes the release, and its records do not answer.
+  delete world.npm.versions["2.0.0"];
+  world.time += 60_000;
+  const { problems } = await world.tick({ evidence: folderStore(path) });
+  assert.match(problems[0], /does not deliver/);
+  assert.deepEqual(world.chain.sent, []);
+});
+
+test("dependency: a claim is refuted even if the release's signature is unreadable", async () => {
+  const world = setup({ name: genuine.name, window: WINDOW });
+  const { version, dist } = genuine;
+  world.npm.publish(version, START - 1e6, dist.integrity);
+  world.npm.versions[version].dist.signatures = [];
+  world.npm.records[version] = attestations;
+  const claim = { at: 0, integrity: dist.integrity, hunter: OWNER, deposit: 1n };
+  world.chain.set(version, { claim });
+  assert.deepEqual(states(await world.tick()), [[version, "refuted"]]);
+});
+
+test("a release that vanished unseen degrades the watcher for a day", async () => {
+  const world = setup();
+  world.npm.time["1.0.1"] = new Date(START - 3_600_000).toISOString();
+  const soon = await world.tick();
+  assert.deepEqual(states(soon), [["1.0.1", "lost"]]);
+  assert.match(soon.problems[0], /1\.0\.1: npm removed it before/);
+  world.time += 86_400_000;
+  assert.equal((await world.tick()).status, "ok");
+});
+
 test("evidence outlives the release on npm", async () => {
   const path = join(mkdtempSync(join(tmpdir(), "fusebell-")), "a", "evidence");
   const world = setup({ window: WINDOW });
