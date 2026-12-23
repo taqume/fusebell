@@ -1,0 +1,85 @@
+# Design
+
+Fusebell turns npm's own signature on an unauthorised release into a payment to whoever brings it, and into a lock on accounts that subscribed. This page explains how the parts fit and why they look the way they do. Attacks are listed in the [threat model](THREAT_MODEL.md).
+
+## Parts
+
+```mermaid
+flowchart TB
+  npm[(npm registry)] -- "release, signature, publish record" --> W[Watcher]
+  W -- "seal, then report or accuse" --> R[Registry contract]
+  T[Team account, 2 of 3] -- "claim, watch, approve, clear" --> R
+  V[Vault] -- "may I pay this?" --> P[Policy contract]
+  P -- "state(package, owner)" --> R
+  D1[First device: Freighter] --> V
+  D2[Second device: passkey] --> A[Approval page] --> V
+```
+
+| Part | Where | Job |
+|---|---|---|
+| Registry | [contracts/registry](../contracts/registry) | Rules, bounties, evidence, incidents |
+| Policy | [contracts/policy](../contracts/policy) | Decides how many devices a payment needs |
+| Vault | [contracts/vault](../contracts/vault) | A plain OpenZeppelin smart account |
+| Verifiers | [contracts/verifier-passkey](../contracts/verifier-passkey), [verifier-ed25519](../contracts/verifier-ed25519) | Check the second device. Ed25519 is for automatic runs |
+| Core, CLI, watcher | [packages](../packages) | npm, Sigstore and Stellar helpers, commands, bot |
+| Site, approval page | [apps](../apps) | The live demo and the page that holds the passkey |
+
+No contract has an admin or an upgrade path. The npm key, the Rekor key and the waiting times are fixed when the registry is created.
+
+## Two rules
+
+**Own package.** The team publishes one empty version named `0.0.0-guard.<its Stellar address>`. npm signs it, and that signature ties the package to the address. From then on every release needs an on-chain approval of its exact file, 900 seconds before it counts. A signed release without one is an incident at once.
+
+**Dependency.** The author does not take part. The team states that every release carries npm's signed publish record. A release without one can be accused against a deposit. Anyone can show the record and take the deposit. If nobody does within 30 minutes, it becomes an incident.
+
+```mermaid
+sequenceDiagram
+  participant H as Hunter
+  participant R as Registry
+  participant A as Subscribed account
+  H->>R: seal(hash)
+  Note over H,R: at least one ledger later
+  H->>R: accuse(release, npm's signature, salt), pays the deposit
+  R-->>A: state: claim pending
+  Note over A: new recipients need two devices
+  alt someone shows the publish record
+    H--xR: refute(record): deposit goes to the bringer
+  else the window passes
+    H->>R: settle(): bounty and deposit
+    R-->>A: state: incident open
+  end
+```
+
+The second rule is offered only where at least 90% of the last 50 stable releases, and at least ten, have a record. [How often it would have been wrong](EVIDENCE.md#false-alarms).
+
+## What an account does
+
+| State of the watched packages | Saved recipient | New recipient | Change of settings |
+|---|---|---|---|
+| Quiet | one device | one device up to a daily limit, more after 24 hours in a queue | two devices |
+| Claim pending | one device | two devices | two devices |
+| Incident | one device | two devices, older queued payments are void | two devices |
+
+One device may do two things only: transfer the account's token, and announce a payment. Two devices may do everything, always, so an account is never frozen. The lock stays until the team closes the incident and the user renews with two devices.
+
+The policy calls `state(package, owner)` during the payment itself. No message has to reach the account.
+
+## Bytes
+
+| What | Layout |
+|---|---|
+| npm's signature | P-256 over `SHA-256(name "@" version ":" integrity)`, sent as `r ‖ s` with a low `s` |
+| Record ID | `SHA-256(name ‖ 0x00 ‖ XDR(owner))` |
+| Seal | `SHA-256(name ‖ version ‖ signature ‖ XDR(owner) ‖ XDR(hunter) ‖ salt)` |
+| Baseline | first 16 bytes of each old version's SHA-256, sorted, found by binary search |
+| Recipient ID | `SHA-256(XDR(address))`. The number of a muxed address is part of it |
+| Publish record | Sigstore's Rekor v1 signed entry timestamp. The contract rebuilds the signed text and reads no JSON |
+| Second device | `SHA-256(XDR({account, context_rule_ids, signature_payload}))`, used as the WebAuthn challenge |
+
+The record ID contains the owner, so nobody can occupy a package's name. The seal contains the hunter, so a copied report earns nothing, and the owner, so nobody can use it up in a record of their own.
+
+## Rent
+
+Every write, and every read a payment makes, extends the entries it touches to 60 days. Two large items are extended by those who should pay for them: baselines by their owner, contract code by `npm run extend`.
+
+Decisions that are easy to get wrong are collected with their reasons in [decisions/0001](decisions/0001-contract-rules.md).

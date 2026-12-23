@@ -1,0 +1,52 @@
+# Threat model
+
+Fusebell proves that a release was **not authorised**. It does not judge code, and it does not prevent the first theft. It limits what a thief with one stolen device can take from accounts that carry its policy.
+
+## What it trusts
+
+| Root | If it fails |
+|---|---|
+| npm's signing key | Its holder can fake incidents. Accounts would ask for a second device, and bounties would be paid out |
+| npm's servers | A release they hide from everyone cannot be reported |
+| Sigstore's Rekor v1 key | Its holder can fake publish records and cancel true claims about dependencies |
+| The team's 2 of 3 members | Two dishonest members can approve anything |
+| The user's two devices | Whoever controls both controls the account |
+| Stellar | Orders transactions, runs the contracts |
+
+Nobody else has a say. There is no admin key, no vote and no server between the proof and the account.
+
+## Attacks
+
+| Attack | Defence | Tested by |
+|---|---|---|
+| Hijacked release of the team's package | npm's signature without a matured approval is an incident | [own_package.rs](../contracts/registry/src/tests/own_package.rs) |
+| Approval rushed in after publication | It counts 15 minutes later. An earlier seal or Sigstore's time exposes it | own_package.rs, [tick.test.js](../packages/watcher/test/tick.test.js) |
+| Hijacked dependency | A claim needs two devices for new recipients at once, before it is decided | [judge.mjs](../scripts/judge.mjs) rows 2 and 3 |
+| False claim | The signed publish record cancels it and moves the deposit to whoever shows it. The same release cannot be accused again | judge row 6 |
+| Copied report | The hunter's address is inside the seal | own_package.rs |
+| Seal used up in a stranger's record | The record's owner is inside the seal | own_package.rs |
+| Altered signature | The network's own P-256 check refuses it | judge row 8, 2,016 altered signatures |
+| Team hides an incident | The count never falls. Closing an incident does not unlock an account, its user does | [tests](../contracts/registry/src/tests) |
+| Team takes the bounty back when it is needed | Seven days of notice, and never while a claim or an incident is open | tests |
+| Team is tricked into approving a bad file | Each member's own computer rebuilds the release from its source and shows what changed. One guard can raise panic | [release.js](../packages/cli/src/release.js), judge row 11 |
+| Fresh poisoned dependency with a proper record | `fusebell gate` refuses releases younger than 72 hours | [gate.test.js](../packages/cli/test/gate.test.js) |
+| The wallet lies about a payment | The second device signs on a page of another domain, which has no runtime dependency, decodes the request itself and refuses what it cannot show | [approve.spec.js](../e2e/approve.spec.js) |
+| Passkey used by another site | The verifier contract compares the hash of the page's domain | [verifier tests](../contracts/verifier-passkey/src/tests.rs) |
+| Shared exchange address | The customer number is part of the recipient | [policy tests](../contracts/policy/src/tests.rs) |
+| One watcher fails | Two run on different hosts with different keys, and any bot may join. The site shows their last sign of life | tick.test.js |
+
+## Limits
+
+These are not solved. They follow from the design or from the world around it.
+
+- **Before the first proof** a thief with one device can take the daily limit. Larger payments wait 24 hours in the queue.
+- **Around the end of the limit's window** two daily limits can be spent within minutes. The window lasts 24 hours from the first payment.
+- **A saved recipient** can always be paid with one device. Whoever saves a wrong address loses that protection.
+- **An authorised bad release** is not an incident. If two members approve malicious code, only the panic button is left.
+- **Dependencies** can be watched only if their releases almost always have a publish record. Most packages do not qualify yet.
+- **npm changes its signing key:** reports signed with a new key count seven days after the team added it. The watcher warns at once and keeps the evidence.
+- **npm changes its attestation key, or Sigstore ends Rekor v1:** claims about new releases could no longer be refuted on this registry. The watcher reports `degraded`, and teams should stop using the dependency rule until a new registry exists.
+- **Refutations can be copied on their way.** A false claimant can save their own deposit like this. The claim is cancelled either way.
+- **Testnet only, and not audited.** Testnet is reset a few times a year. [Deploying again](DEPLOY.md) takes one command.
+
+If the system errs, the cost is a second device for new recipients, not lost money.

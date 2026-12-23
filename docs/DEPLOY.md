@@ -1,0 +1,63 @@
+# Deploy your own copy
+
+Everything runs on Stellar testnet and on free plans.
+
+## Contracts
+
+```sh
+npm ci --ignore-scripts
+npm run deploy
+```
+
+This checks the committed wasm files against `SHA256SUMS`, creates the contracts with throwaway accounts, pays 170 days of rent and writes [deployment.json](../deployment.json). The site and the approval page read that file. For other domains, set `SITE_HOST` and `APPROVAL_HOST` first. The approval page answers one site only, and the passkey verifier accepts passkeys of one approval page only.
+
+After a testnet reset, run the same command, then create the evidence again and publish both sites.
+
+To build the wasm files yourself you need Rust and the Stellar CLI 30.1.0:
+
+```sh
+stellar contract build --locked --out-dir contracts/wasm
+cd contracts/wasm && shasum -a 256 -c SHA256SUMS
+```
+
+## Evidence
+
+The team and the watchers are Stellar CLI identities on your computer. They never enter the repository.
+
+```sh
+for name in member-1 member-2 member-3 watcher-1 watcher-2; do
+  stellar keys generate fusebell-$name
+done
+npm run evidence        # about 35 minutes, it waits for a real challenge window
+```
+
+## Sites
+
+Create two Vercel projects from this repository.
+
+| Project | Root directory | Environment |
+|---|---|---|
+| `fusebell` | `apps/demo` | `WATCHER_SECRET`, `TICK_SECRET` |
+| `fusebell-approve` | `apps/approve` | none |
+
+Both must stay on different domains. Subdomains of `vercel.app` count as different sites.
+
+## Watchers
+
+`WATCHER_SECRET` is the secret key of a testnet account that does nothing else. Print it with `stellar keys secret fusebell-watcher-1` and paste it into Vercel. `TICK_SECRET` is a long random text, for example from `openssl rand -hex 32`.
+
+**First watcher.** Vercel runs it, and a Cloudflare Worker wakes it every minute. Put your site into `TICK_URL` in [wrangler.jsonc](../apps/cron/wrangler.jsonc):
+
+```sh
+cd apps/cron
+npx wrangler deploy
+npx wrangler secret put TICK_SECRET     # the same text as in Vercel
+```
+
+**Second watcher.** Add the repository secret `WATCHER_SECRET` with the key of `fusebell-watcher-2`. [watch.yml](../.github/workflows/watch.yml) then runs every five minutes.
+
+**Your own.** In a folder with a `fusebell.json`:
+
+```sh
+FUSEBELL_IDENTITY=<your Stellar CLI identity> npx fusebell watch
+```
