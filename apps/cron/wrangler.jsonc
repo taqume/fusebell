@@ -1,0 +1,8 @@
+{
+  "name": "fusebell-cron",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": { "TICK_URL": "https://fusebell.vercel.app/api/tick" },
+  "observability": { "enabled": true }
+}

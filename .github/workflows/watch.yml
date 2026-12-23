@@ -1,0 +1,39 @@
+name: Watcher
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: watcher
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      # npm deletes a signature together with its release, so evidence is kept between runs.
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: .fusebell/evidence
+          key: evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: evidence-
+      - run: node scripts/watch-once.mjs
+        env:
+          WATCHER_SECRET: ${{ secrets.WATCHER_SECRET }}
+          WATCHER_RPC: ${{ secrets.WATCHER_RPC }}
+      # Also after a red run, which is when evidence matters most.
+      - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        if: always()
+        with:
+          path: .fusebell/evidence
+          key: evidence-${{ github.run_id }}-${{ github.run_attempt }}
