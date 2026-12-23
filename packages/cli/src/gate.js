@@ -10,7 +10,7 @@ import {
 } from "@fusebell/core";
 import { Keypair } from "@stellar/stellar-sdk/base";
 import { loadKey, readProject, server, writeProject } from "./project.js";
-import { releaseInFolder } from "./release.js";
+import { integrityOf, readTarball } from "./tarball.js";
 import { readSigners } from "./team.js";
 import { print } from "./text.js";
 
@@ -30,7 +30,9 @@ export function readLockfile(text) {
     const name = entry.name ?? path.slice(path.lastIndexOf("node_modules/") + 13);
     const { version, integrity, resolved } = entry;
     const outside = !resolved?.startsWith("https://registry.npmjs.org/") && !entry.inBundle;
-    found.set(`${name}@${version}`, { name, version, integrity: integrity ?? null, outside });
+    // One version may appear several times. Copies that differ are all judged.
+    const dependency = { name, version, integrity: integrity ?? null, outside };
+    found.set(JSON.stringify(dependency), dependency);
   }
   return [...found.values()];
 }
@@ -91,8 +93,11 @@ const dependenciesHere = () => {
   return readLockfile(readFileSync("package-lock.json", "utf8"));
 };
 
-/** Exits with 1 if the release or one of its dependencies should wait. */
-export async function gate() {
+/**
+ * Exits with 1 if a dependency should wait. With a package file it also checks that two members
+ * approved this very file.
+ */
+export async function gate(file) {
   const project = readProject();
   const dependencies = dependenciesHere();
   const [publishedAt, { signers }] = await Promise.all([
@@ -104,13 +109,18 @@ export async function gate() {
   const reasons = [
     ...judgeDependencies(dependencies, { publishedAt, accepted, now: Date.now() }),
     ...(await judgeRecords(project)),
-    ...(await judgeRelease(project)),
+    ...(file ? [await judgeRelease(project, file)].flat() : []),
   ];
   if (reasons.length) {
     print(`STOP  ${reasons.length} reason(s) not to release`, ...reasons.map((r) => `  ${r}`));
     process.exitCode = 1;
   } else {
-    print(`OK  ${dependencies.length} dependencies checked`);
+    print(
+      `OK  ${dependencies.length} dependencies checked`,
+      file
+        ? `OK  ${file} is approved`
+        : "No package file named, so no approval was checked. Before a release: fusebell gate <tgz>",
+    );
   }
 }
 
@@ -126,12 +136,11 @@ async function judgeRecords({ registry, team, packages }) {
   return states.flat();
 }
 
-/** A release of our own package needs an approval that already counts. */
-async function judgeRelease({ registry, team, packages }) {
-  const release = releaseInFolder();
-  if (!release || !packages.some((p) => p.rule === "own" && p.name === release.name)) return [];
-  const { name, version, integrity } = release;
+/** A release of our own package needs an approval of this file that already counts. */
+async function judgeRelease({ registry, team, packages }, file) {
+  const { name, version } = JSON.parse(readTarball(file).get("package.json"));
   const id = `${name}@${version}`;
+  if (!packages.some((p) => p.rule === "own" && p.name === name)) return `${id} is not ours`;
   const [{ approvalLag }, states] = await Promise.all([
     readRegistryConfig(server, registry),
     readReleases(server, registry, { name, owner: team }, [version]),
@@ -139,7 +148,7 @@ async function judgeRelease({ registry, team, packages }) {
   const { approval, closed } = states.get(version);
   if (closed) return `${id} was reported or used before`;
   if (!approval) return `${id} is not approved`;
-  if (integrity && approval.integrity !== integrity) return `${id}: another file was approved`;
+  if (approval.integrity !== integrityOf(file)) return `${id}: another file was approved`;
   const wait = Math.ceil(approval.at + approvalLag - Date.now() / 1_000);
   return wait > 0 ? `${id}: the approval counts in ${wait} seconds` : [];
 }
@@ -147,7 +156,9 @@ async function judgeRelease({ registry, team, packages }) {
 /** Adds the caller's signature to an exception for one exact file. */
 export async function accept(id) {
   const project = readProject();
-  const found = dependenciesHere().find(({ name, version }) => `${name}@${version}` === id);
+  const matches = dependenciesHere().filter(({ name, version }) => `${name}@${version}` === id);
+  const [found] = matches;
+  if (matches.length > 1) throw new Error(`package-lock.json holds different copies of ${id}`);
   if (!found?.integrity) throw new Error(`${id} is not in package-lock.json, or has no integrity`);
   const key = loadKey();
   const { signers } = await readSigners(project.team);

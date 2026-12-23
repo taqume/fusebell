@@ -4,10 +4,11 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { toBase64 } from "@fusebell/core";
+import { buildBaseline, toBase64 } from "@fusebell/core";
 import { Keypair } from "@stellar/stellar-sdk/base";
 import { acceptedExceptions, judgeDependencies, readLockfile } from "../src/gate.js";
 import { integrityOf, readTarball } from "../src/tarball.js";
+import { unpublishedInBaseline } from "../src/team.js";
 import { formatAmount, parseAmount } from "../src/text.js";
 
 const NOW = Date.parse("2026-12-24T12:00:00Z");
@@ -44,6 +45,13 @@ test("the lock file yields every registry package, nested ones included", () => 
     ],
   );
   assert.throws(() => readLockfile("{}"), /too old/);
+
+  const twice = {
+    "node_modules/a": { version: "1.0.0", integrity: "sha512-a", resolved: "https://evil.example/a" },
+    "node_modules/b/node_modules/a": { version: "1.0.0", integrity: "sha512-a", resolved },
+  };
+  const copies = readLockfile(JSON.stringify({ packages: twice }));
+  assert.deepEqual(copies.map((copy) => copy.outside), [true, false], "no copy hides another");
 });
 
 test("young, unknown and foreign dependencies stop a release", () => {
@@ -80,6 +88,12 @@ test("an exception needs valid signatures of two members", () => {
   assert.equal(accepted({ [keyA]: sign(a), [keyB]: sign(a) }), 0);
   assert.equal(accepted({ [keyA]: sign(a), [stranger.publicKey()]: sign(stranger) }), 0);
   assert.equal(accepted({ [keyA]: sign(a), [keyB]: sign(b, "young@1.0.0:sha512-y") }), 0);
+});
+
+test("a baseline with a version npm does not show is noticed", () => {
+  const baseline = buildBaseline(["1.0.0", "1.0.1", "9.9.9"]);
+  assert.equal(unpublishedInBaseline(baseline, ["1.0.0", "1.0.1", "1.0.2"]), 1);
+  assert.equal(unpublishedInBaseline(baseline, ["1.0.0", "1.0.1", "9.9.9"]), 0);
 });
 
 test("a package file is read without unpacking it", () => {

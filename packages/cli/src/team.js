@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { registry, submit, utf8 } from "@fusebell/core";
+import { getPackage, registry, submit, toHex, utf8, versionDigest } from "@fusebell/core";
 import {
   Address,
   Keypair,
@@ -78,7 +78,9 @@ export async function signFile(path) {
     readFileSync(path, "utf8").trim(),
     network.networkPassphrase,
   );
-  print("This transaction", ...describe(transaction), "");
+  const { method, args, lines } = describe(transaction);
+  print("This transaction", ...lines, "");
+  await verify(method, args);
   await signAndForward(transaction, path);
 }
 
@@ -146,7 +148,7 @@ function describe(transaction) {
     throw new Error(`This file is about another registry or team than ${PROJECT_FILE}`);
   }
   const values = call.args.map((arg) => scValToNative(arg));
-  return [
+  const lines = [
     `  calls             ${call.functionName} on ${contract}`,
     ...labels.flatMap((label, i) => {
       if (!label) return [];
@@ -154,6 +156,37 @@ function describe(transaction) {
       return `  ${label.padEnd(17)} ${money ? formatAmount(values[i]) : decode(values[i])}`;
     }),
   ];
+  return { method: String(call.functionName), args: values, lines };
+}
+
+/** Checks what a member cannot see in the text, before they sign. */
+async function verify(method, args) {
+  if (method === "approve") {
+    const { review } = await import("./release.js");
+    const { name, version } = await review(decode(args[3]));
+    if (name !== decode(args[0]) || version !== decode(args[2])) {
+      throw new Error(`This folder holds ${name}@${version}, another release than the file`);
+    }
+  }
+  if (method === "claim" || method === "watch") {
+    const baseline = args[method === "claim" ? 4 : 2];
+    const { allVersions } = await getPackage(decode(args[0]), { fresh: true });
+    const unknown = unpublishedInBaseline(baseline, allVersions);
+    if (unknown) {
+      throw new Error(`${unknown} version(s) in the list of old releases are not on npm. Not signed`);
+    }
+  }
+}
+
+/**
+ * Counts entries that match no version npm shows. Such an entry would let a later release with
+ * that number pass as old, without any alarm.
+ */
+export function unpublishedInBaseline(baseline, versions) {
+  const known = new Set(versions.map((version) => toHex(versionDigest(version))));
+  return toHex(baseline)
+    .match(/.{32}/g)
+    .filter((digest) => !known.has(digest)).length;
 }
 
 /** Turns a simulation error into one readable line. */

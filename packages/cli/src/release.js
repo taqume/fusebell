@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { NpmError, encodeName, requestNpm, utf8 } from "@fusebell/core";
@@ -13,9 +13,13 @@ const INSTALL_SCRIPTS = ["preinstall", "install", "postinstall"];
 /** A file that grew by more than this is worth a look. */
 const GROWTH = 1.5;
 
+/** Build scripts belong to the release under review, so they must not see the signing key. */
+const { FUSEBELL_SECRET: _secret, FUSEBELL_IDENTITY: _identity, ...BUILD_ENVIRONMENT } = process.env;
+
 const run = (command, args, cwd) =>
   execFileSync(command, args, {
     cwd,
+    env: BUILD_ENVIRONMENT,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],
     maxBuffer: 64 * 1024 * 1024,
@@ -38,7 +42,7 @@ export function pack() {
     "",
     "Next:",
     `  fusebell approve ${name}`,
-    "  fusebell gate      passes 15 minutes after two members approved",
+    `  fusebell gate ${name}      passes 15 minutes after two members approved`,
     `  npm publish ./${name}      this very file, do not pack again`,
   );
 }
@@ -47,32 +51,38 @@ export function pack() {
 export async function approve(path) {
   if (!path || !existsSync(path)) throw new Error("Name the package file: fusebell approve <tgz>");
   const project = readProject();
-  const files = readTarball(path);
-  const manifest = JSON.parse(files.get("package.json"));
-  const { name, version } = manifest;
+  const integrity = integrityOf(path);
+  const { name, version } = await review(integrity);
   const chosen = choosePackage(project, name);
   if (chosen.rule !== "own") throw new Error(`${name} is a dependency. Nobody can approve it here`);
+  await propose(project, "approve", {
+    ...packageArguments(project, chosen),
+    version: utf8(version),
+    integrity: utf8(integrity),
+  });
+}
 
-  const integrity = integrityOf(path);
-  const { rebuilt, commit } = rebuild();
+/**
+ * Rebuilds the release and shows what changed. Every member does this on their own computer
+ * before they sign, so one tricked computer is not enough.
+ */
+export async function review(integrity) {
+  const { rebuilt, commit, files } = rebuild();
   if (rebuilt !== integrity) {
     throw new Error(
       `The file does not match a clean build of commit ${commit}. Not approved.\n` +
         `  file         ${integrity}\n  clean build  ${rebuilt}`,
     );
   }
+  const manifest = JSON.parse(files.get("package.json"));
   print(
-    `${name}@${version}`,
+    `${manifest.name}@${manifest.version}`,
     `  integrity: ${integrity}`,
     `  clean build: matches commit ${commit}`,
     ...(await compare(files, manifest)),
     "",
   );
-  await propose(project, "approve", {
-    ...packageArguments(project, chosen),
-    version: utf8(version),
-    integrity: utf8(integrity),
-  });
+  return manifest;
 }
 
 /** Builds the last commit in an empty folder, so local files cannot slip into the release. */
@@ -87,7 +97,11 @@ function rebuild() {
       run("npm", ["ci", "--ignore-scripts", "--silent"], source);
     }
     const path = buildTarball(resolve(source, relative(root, process.cwd())), folder);
-    return { rebuilt: integrityOf(path), commit: commit.slice(0, 12) };
+    return {
+      rebuilt: integrityOf(path),
+      commit: commit.slice(0, 12),
+      files: readTarball(path),
+    };
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
@@ -155,11 +169,3 @@ const succeeds = (...args) => {
 };
 const isTag = (tag) => succeeds("rev-parse", "--verify", "--quiet", `refs/tags/${tag}`);
 const isInTag = (tag, text) => succeeds("grep", "-qiF", "-e", text, tag);
-
-/** The file `gate` checks before a release. */
-export function releaseInFolder() {
-  if (!existsSync("package.json")) return null;
-  const { name, version } = JSON.parse(readFileSync("package.json", "utf8"));
-  const file = `${name.replace("@", "").replace("/", "-")}-${version}.tgz`;
-  return existsSync(file) ? { name, version, integrity: integrityOf(file) } : { name, version };
-}
