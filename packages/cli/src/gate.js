@@ -1,0 +1,163 @@
+import { existsSync, readFileSync } from "node:fs";
+import {
+  fromBase64,
+  getPackage,
+  readRecord,
+  readRegistryConfig,
+  readReleases,
+  toBase64,
+  utf8,
+} from "@fusebell/core";
+import { Keypair } from "@stellar/stellar-sdk/base";
+import { loadKey, readProject, server, writeProject } from "./project.js";
+import { releaseInFolder } from "./release.js";
+import { readSigners } from "./team.js";
+import { print } from "./text.js";
+
+/** Most poisoned releases are found and removed within three days. */
+const MIN_AGE_HOURS = 72;
+const REQUESTS_AT_ONCE = 16;
+const EXCEPTION_APPROVALS = 2;
+
+/** Every package in the lock file, including indirect ones. */
+export function readLockfile(text) {
+  const { packages } = JSON.parse(text);
+  if (!packages) throw new Error("package-lock.json is too old. Run npm install with npm 7 or later");
+  const found = new Map();
+  for (const [path, entry] of Object.entries(packages)) {
+    // The project itself, workspaces and links to them come from this repository.
+    if (!path.includes("node_modules/") || entry.link) continue;
+    const name = entry.name ?? path.slice(path.lastIndexOf("node_modules/") + 13);
+    const { version, integrity, resolved } = entry;
+    const outside = !resolved?.startsWith("https://registry.npmjs.org/") && !entry.inBundle;
+    found.set(`${name}@${version}`, { name, version, integrity: integrity ?? null, outside });
+  }
+  return [...found.values()];
+}
+
+/** Reasons to stop, or an empty list. `ages` maps `name@version` to its publication time. */
+export function judgeDependencies(dependencies, { publishedAt, accepted, now }) {
+  const reasons = [];
+  for (const { name, version, integrity, outside } of dependencies) {
+    const id = `${name}@${version}`;
+    if (accepted.has(`${id}:${integrity}`)) continue;
+    if (outside) {
+      reasons.push(`${id} does not come from npm's registry`);
+      continue;
+    }
+    const time = publishedAt.get(id);
+    const hours = time ? (now - Date.parse(time)) / 3_600_000 : null;
+    if (hours === null) reasons.push(`${id} is not on npm`);
+    else if (hours < MIN_AGE_HOURS) {
+      reasons.push(`${id} is ${Math.floor(hours)} hours old, ${MIN_AGE_HOURS} are required`);
+    }
+  }
+  return reasons;
+}
+
+const exceptionMessage = (text) => Buffer.from(utf8(`fusebell exception ${text}`));
+
+/** Exceptions with two valid signatures of team members. */
+export function acceptedExceptions(exceptions, members) {
+  const accepted = new Set();
+  for (const { release, signatures } of exceptions) {
+    const valid = members.filter((member) => {
+      const signature = signatures[member];
+      return (
+        signature &&
+        Keypair.fromPublicKey(member).verify(exceptionMessage(release), fromBase64(signature))
+      );
+    });
+    if (valid.length >= EXCEPTION_APPROVALS) accepted.add(release);
+  }
+  return accepted;
+}
+
+async function publicationTimes(dependencies) {
+  const names = [...new Set(dependencies.filter((d) => !d.outside).map(({ name }) => name))];
+  const times = new Map();
+  const next = async () => {
+    for (let name = names.pop(); name; name = names.pop()) {
+      const { publishedAt } = await getPackage(name);
+      for (const [version, time] of publishedAt) times.set(`${name}@${version}`, time);
+    }
+  };
+  await Promise.all(Array.from({ length: REQUESTS_AT_ONCE }, next));
+  return times;
+}
+
+const dependenciesHere = () => {
+  if (!existsSync("package-lock.json")) throw new Error("No package-lock.json in this folder");
+  return readLockfile(readFileSync("package-lock.json", "utf8"));
+};
+
+/** Exits with 1 if the release or one of its dependencies should wait. */
+export async function gate() {
+  const project = readProject();
+  const dependencies = dependenciesHere();
+  const [publishedAt, { signers }] = await Promise.all([
+    publicationTimes(dependencies),
+    readSigners(project.team),
+  ]);
+  const members = signers.map(({ address }) => address);
+  const accepted = acceptedExceptions(project.exceptions, members);
+  const reasons = [
+    ...judgeDependencies(dependencies, { publishedAt, accepted, now: Date.now() }),
+    ...(await judgeRecords(project)),
+    ...(await judgeRelease(project)),
+  ];
+  if (reasons.length) {
+    print(`STOP  ${reasons.length} reason(s) not to release`, ...reasons.map((r) => `  ${r}`));
+    process.exitCode = 1;
+  } else {
+    print(`OK  ${dependencies.length} dependencies checked`);
+  }
+}
+
+async function judgeRecords({ registry, team, packages }) {
+  const states = await Promise.all(
+    packages.map(async ({ name }) => {
+      const record = await readRecord(server, registry, { name, owner: team });
+      if (!record) return `${name} has no record on Stellar`;
+      if (record.open) return `${name} has an open incident`;
+      return record.pending ? `${name} has an open claim` : [];
+    }),
+  );
+  return states.flat();
+}
+
+/** A release of our own package needs an approval that already counts. */
+async function judgeRelease({ registry, team, packages }) {
+  const release = releaseInFolder();
+  if (!release || !packages.some((p) => p.rule === "own" && p.name === release.name)) return [];
+  const { name, version, integrity } = release;
+  const id = `${name}@${version}`;
+  const [{ approvalLag }, states] = await Promise.all([
+    readRegistryConfig(server, registry),
+    readReleases(server, registry, { name, owner: team }, [version]),
+  ]);
+  const { approval, closed } = states.get(version);
+  if (closed) return `${id} was reported or used before`;
+  if (!approval) return `${id} is not approved`;
+  if (integrity && approval.integrity !== integrity) return `${id}: another file was approved`;
+  const wait = Math.ceil(approval.at + approvalLag - Date.now() / 1_000);
+  return wait > 0 ? `${id}: the approval counts in ${wait} seconds` : [];
+}
+
+/** Adds the caller's signature to an exception for one exact file. */
+export async function accept(id) {
+  const project = readProject();
+  const found = dependenciesHere().find(({ name, version }) => `${name}@${version}` === id);
+  if (!found?.integrity) throw new Error(`${id} is not in package-lock.json, or has no integrity`);
+  const key = loadKey();
+  const { signers } = await readSigners(project.team);
+  if (!signers.some(({ address }) => address === key.publicKey())) {
+    throw new Error("Only a team member can accept a release");
+  }
+  const release = `${id}:${found.integrity}`;
+  let entry = project.exceptions.find((exception) => exception.release === release);
+  if (!entry) project.exceptions.push((entry = { release, signatures: {} }));
+  entry.signatures[key.publicKey()] = toBase64(key.sign(exceptionMessage(release)));
+  writeProject(project);
+  print(`${Object.keys(entry.signatures).length} of ${EXCEPTION_APPROVALS} members accept ${id}`);
+}

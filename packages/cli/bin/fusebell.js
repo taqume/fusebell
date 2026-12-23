@@ -1,50 +1,91 @@
 #!/usr/bin/env node
-import { check } from "@fusebell/core";
+import { parseArgs } from "node:util";
+import { clean } from "../src/text.js";
 
-const USAGE = `Usage: fusebell check <package>[@version] [--json]
+const USAGE = `Usage: fusebell <command>
 
-Exit codes: 0 npm signature is valid, 1 it is not, 2 the check could not run`;
+  check <package>[@version] [--json]   who can publish, npm's signature, publish records
 
-// Registry text is untrusted: drop control characters before printing it.
-const clean = (value) => String(value).replace(/[\u0000-\u001f\u007f-\u009f]/g, "");
+Set up
+  init                    choose packages, create the team's account, register
+  fund <amount> [package] pay into a bounty
+  guards <package> <G...> name up to five people who may raise panic alone
 
-const args = process.argv.slice(2);
-const json = args.includes("--json");
-const [command, spec, ...rest] = args.filter((arg) => arg !== "--json");
+Release
+  pack                    build the exact file to publish
+  approve <file.tgz>      rebuild it from source, show the changes, sign the approval
+  sign <file>             second member: show, sign and send a prepared transaction
+  gate                    stop a release with young or reported dependencies
+  accept <package@version>  let one young dependency through, needs two members
 
-if (command === "--help" || command === "-h") {
-  console.log(USAGE);
-} else if (command !== "check" || !spec || rest.length) {
-  console.error(USAGE);
-  process.exitCode = 2;
-} else {
-  try {
-    const result = await check(spec);
-    if (json) console.log(JSON.stringify(result, null, 2));
-    else print(result);
-    process.exitCode = result.signatureValid ? 0 : 1;
-  } catch (error) {
-    console.error(clean(error.message));
+Watch
+  watch [--once] [--json] find and prove unauthorised releases
+  status                  incidents, bounties and watchers
+  panic [package]         lock subscribed accounts at once
+  clear [package]         close an incident
+
+Leave
+  leave [package]         announce that the bounty will be withdrawn in seven days
+  withdraw [package]      take the bounty back
+
+Your key comes from FUSEBELL_IDENTITY (a Stellar CLI identity) or FUSEBELL_SECRET.
+Everything runs on Stellar testnet.
+
+Exit codes: 0 fine, 1 the answer is no, 2 the command could not run`;
+
+const text = { type: "string" };
+const flag = { type: "boolean" };
+const OPTIONS = {
+  json: flag,
+  once: flag,
+  help: { ...flag, short: "h" },
+  own: text,
+  dependency: text,
+  members: text,
+  registry: text,
+  bounty: text,
+};
+
+/** Name, number of arguments it takes at least and at most, and what it runs. */
+const COMMANDS = {
+  check: [1, 1, async ([spec], { json }) => (await import("../src/check.js")).check(spec, json)],
+  init: [0, 0, async (_, options) => (await import("../src/init.js")).init(options)],
+  pack: [0, 0, async () => (await import("../src/release.js")).pack()],
+  approve: [1, 1, async ([file]) => (await import("../src/release.js")).approve(file)],
+  sign: [1, 1, async ([file]) => (await import("../src/team.js")).signFile(file)],
+  gate: [0, 0, async () => (await import("../src/gate.js")).gate()],
+  accept: [1, 1, async ([id]) => (await import("../src/gate.js")).accept(id)],
+  watch: [0, 0, async (_, options) => (await import("../src/records.js")).watch(options)],
+  status: [0, 0, async () => (await import("../src/records.js")).status()],
+  panic: [0, 1, async ([name]) => (await import("../src/records.js")).panic(name)],
+  fund: [1, 2, async ([amount, name]) => (await import("../src/records.js")).fund(amount, name)],
+  guards: [
+    2,
+    6,
+    async ([name, ...list]) => (await import("../src/records.js")).guards(list, name),
+  ],
+  ...Object.fromEntries(
+    ["clear", "leave", "withdraw"].map((method) => [
+      method,
+      [0, 1, async ([name]) => (await import("../src/records.js")).teamCall(method, name)],
+    ]),
+  ),
+};
+
+try {
+  const { values, positionals } = parseArgs({ options: OPTIONS, allowPositionals: true });
+  const [name, ...args] = positionals;
+  const [least, most, command] = (Object.hasOwn(COMMANDS, name ?? "") && COMMANDS[name]) || [];
+  if (values.help) {
+    console.log(USAGE);
+  } else if (!command || args.length < least || args.length > most) {
+    console.error(USAGE);
     process.exitCode = 2;
+  } else {
+    await command(args, values);
   }
-}
-
-function print(result) {
-  const { stable, recorded, firstRecorded, gaps } = result.coverage;
-  const share = stable ? Math.floor((recorded / stable) * 100) : 0;
-  const { maintainers } = result;
-  const lines = [
-    `${result.name}@${result.version}`,
-    `  npm signature    ${result.signatureValid ? "valid" : "NOT VALID"}`,
-    `  publish record   ${result.hasPublishRecord ? "yes" : "none"}`,
-    `  published        ${result.publishedAt} by ${result.publishedBy ?? "unknown"}`,
-    `  can publish      ${maintainers.length} account(s): ${maintainers.join(", ")}`,
-    `  coverage         ${recorded} of ${stable} stable releases have a publish record (${share}%)`,
-  ];
-  if (gaps.length) {
-    lines.push(
-      `  gaps             ${gaps.length} release(s) without one since ${firstRecorded}: ${gaps.slice(-5).join(", ")}`,
-    );
-  }
-  console.log(lines.map(clean).join("\n"));
+} catch (error) {
+  // Keep our own line breaks, but nothing else that could drive a terminal.
+  console.error(String(error.message).split("\n").map(clean).join("\n"));
+  process.exitCode = 2;
 }
