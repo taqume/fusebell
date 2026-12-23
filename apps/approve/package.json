@@ -1,0 +1,17 @@
+{
+  "name": "@fusebell/approve",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Second-device approval page. Runs on its own domain and has no runtime dependency",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite --port 5174 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 5174 --strictPort"
+  },
+  "devDependencies": {
+    "@fontsource/barlow": "5.3.1",
+    "vite": "8.4.4"
+  }
+}

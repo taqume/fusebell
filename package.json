@@ -7,19 +7,27 @@
     "node": ">=22.12.0"
   },
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
-    "build": "tsc --build packages/watcher",
+    "build": "tsc --build packages/watcher apps/approve/tsconfig.node.json",
     "generate": "node scripts/generate-clients.mjs",
+    "deploy": "npm run build --silent && node scripts/deploy.mjs",
     "judge": "npm run build --silent && node scripts/judge.mjs",
     "lint": "npm run build && cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings",
     "test": "npm run test:ts && npm run test:contracts",
-    "test:ts": "npm run build && node --test \"packages/*/test/*.test.js\"",
-    "test:contracts": "cargo test --workspace"
+    "test:ts": "npm run build && node --test \"packages/*/test/*.test.js\" \"apps/*/test/*.test.js\"",
+    "test:contracts": "cargo test --workspace",
+    "build:sites": "npm run build && npm run build -w apps/approve",
+    "test:e2e": "npm run build:sites --silent && playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@types/node": "22.20.8",
     "typescript": "7.1.2"
+  },
+  "overrides": {
+    "axios": "1.22.0"
   }
 }
