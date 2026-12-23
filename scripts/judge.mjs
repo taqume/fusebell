@@ -1,0 +1,414 @@
+// Replays every claim of the README on Stellar testnet with fresh accounts.
+//   npm run judge               about two minutes
+//   npm run judge -- --offline  checks the stored evidence only
+import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import {
+  CallRefused,
+  REKOR_KEY,
+  TESTNET,
+  buildBaseline,
+  fromBase64,
+  fromHex,
+  nextLedger,
+  policy as policyContract,
+  prepareVaultCall,
+  publicKeyPoint,
+  queuePayment,
+  readRecord,
+  readReleases,
+  registry as registryContract,
+  renewVault,
+  sealHash,
+  sendCall,
+  submit,
+  timeProofArgument,
+  toBase64,
+  toHex,
+  transfer,
+  utf8,
+  vaultArguments,
+  verifyNpmSignature,
+  verifyTimeProof,
+} from "@fusebell/core";
+import { Address, Keypair, TransactionBuilder, nativeToScVal } from "@stellar/stellar-sdk/base";
+import { currentNpmKey, hijackedReleases, npmSignatures, recordedReleases } from "./lib/evidence.mjs";
+import { XLM, create, createAccounts, explorer, send, server, upload, xlm } from "./lib/testnet.mjs";
+
+/** Seconds. The main deployment uses 900, 1800 and 86400. */
+const APPROVAL_LAG = 10;
+const WINDOW = 20;
+const QUEUE_DELAY = 15;
+
+const BOUNTY = xlm(50);
+const THEFT = xlm(3_000);
+
+const REGISTRY_ERROR = codesByName(registryContract.Errors);
+const POLICY_ERROR = codesByName(policyContract.Errors);
+
+const { networkPassphrase } = TESTNET;
+const started = Date.now();
+const results = new Map();
+const sleep = (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1_000));
+
+const offline = process.argv.includes("--offline");
+try {
+  await (offline ? checkEvidence() : replay());
+  const passed = [...results.values()].filter(Boolean).length;
+  const seconds = Math.round((Date.now() - started) / 1_000);
+  console.log(`\n${passed} of ${results.size} passed in ${seconds} s`);
+} catch (error) {
+  console.error(`\nStopped: ${error.message}`);
+  process.exitCode = 1;
+}
+
+function codesByName(errors) {
+  return Object.fromEntries(Object.entries(errors).map(([code, e]) => [e.message, Number(code)]));
+}
+
+/** Prints one row. A row passes only if its check returned without an error. */
+async function row(number, title, check) {
+  try {
+    const { text, link } = await check();
+    results.set(number, true);
+    console.log(`PASS ${String(number).padStart(2)}  ${title}: ${text}\n         ${link}`);
+  } catch (error) {
+    results.set(number, false);
+    process.exitCode = 1;
+    console.log(`FAIL ${String(number).padStart(2)}  ${title}: ${error.message}`);
+  }
+}
+
+function expect(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+/** The transaction has to be on the ledger, refused for the expected reason. */
+function expectRefused(receipt, code) {
+  const link = explorer.transaction(receipt.hash);
+  expect(!receipt.succeeded, `went through, ${link}`);
+  expect(receipt.errors.includes(code), `refused for another reason (${receipt.errors}), ${link}`);
+  return link;
+}
+
+async function replay() {
+  console.log(
+    "Fusebell on Stellar testnet, with fresh accounts.\n" +
+      `Waiting times are shortened for this run: approvals ${APPROVAL_LAG} s instead of 15 min,\n` +
+      `challenge window ${WINDOW} s instead of 30 min, payment queue ${QUEUE_DELAY} s instead of 24 h.\n`,
+  );
+  const npmKey = currentNpmKey();
+  const axios = hijackedReleases().find((r) => r.name === "axios" && r.version === "1.14.1");
+  const healthy = recordedReleases().find((r) => r.name === "@stellar/stellar-sdk");
+
+  // team watches axios, other watches a healthy package. hunter is honest, liar is not.
+  // `user` is the key that gets stolen. `victim` is the same user without Fusebell.
+  const [team, other, hunter, liar, user, victim, thief, guard] = await createAccounts(8);
+  const secondDevice = Keypair.random();
+
+  let registry, policy, verifier, vaultHash;
+  await row(1, "Accounts and contracts", async () => {
+    const uploads = await Promise.all([
+      upload(team, "registry"),
+      upload(hunter, "policy"),
+      upload(user, "vault"),
+      upload(liar, "verifier_ed25519"),
+    ]);
+    vaultHash = uploads[2].wasmHash;
+    const seconds = (value) => nativeToScVal(value, { type: "u64" });
+    [registry, policy, verifier] = await Promise.all([
+      create(team, uploads[0].wasmHash, [
+        nativeToScVal(npmKey),
+        nativeToScVal(publicKeyPoint(REKOR_KEY)),
+        Address.fromString(XLM).toScVal(),
+        seconds(APPROVAL_LAG),
+        seconds(WINDOW),
+      ]),
+      create(hunter, uploads[1].wasmHash, []),
+      create(liar, uploads[3].wasmHash, []),
+    ]);
+    return {
+      text: "8 new accounts, all wasm files match SHA256SUMS",
+      link: explorer.contract(registry.address),
+    };
+  });
+  if (!verifier) return;
+
+  const client = (source) =>
+    new registryContract.Client({
+      contractId: registry.address,
+      ...TESTNET,
+      publicKey: source.publicKey(),
+    });
+  const call = async (source, method, args) => {
+    const receipt = await sendCall(server, await client(source)[method](args), source);
+    expect(receipt.succeeded, `${method} failed, ${explorer.transaction(receipt.hash)}`);
+    return receipt;
+  };
+  const record = (release, owner) => ({ name: utf8(release.name), owner: owner.publicKey() });
+  const watch = (release, owner, before) =>
+    call(owner, "watch", {
+      ...record(release, owner),
+      baseline: buildBaseline([before]),
+      fee: BOUNTY,
+      window: BigInt(WINDOW),
+    });
+  /** Seals the evidence and returns the arguments that open it. */
+  const seal = async (release, owner, source, salt = Uint8Array.from(randomBytes(32))) => {
+    const { name, version, integrity, signature } = release;
+    const hash = sealHash({ name, version, signature, hunter: source.publicKey(), salt });
+    const { ledger } = await call(source, "seal", { hash });
+    await nextLedger(server, ledger);
+    return {
+      ...record(release, owner),
+      version: utf8(version),
+      integrity: utf8(integrity),
+      signature,
+      hunter: source.publicKey(),
+      salt,
+      key_index: 0,
+    };
+  };
+
+  await Promise.all([protectedAccount(), unprotectedAccount(), falseClaim(), ownPackage()]);
+
+  async function protectedAccount() {
+    const watched = { name: axios.name, owner: team.publicKey() };
+    const status = () => readRecord(server, registry.address, watched);
+    await watch(axios, team, "1.14.0");
+
+    const first = { kind: "delegated", address: user.publicKey(), sign: user };
+    const second = {
+      kind: "external",
+      verifier: verifier.address,
+      key: secondDevice.rawPublicKey(),
+      sign: (digest) => secondDevice.sign(digest),
+    };
+    const landlord = other.publicKey();
+    const settings = {
+      registry: registry.address,
+      packages: [watched],
+      token: XLM,
+      recipients: [landlord],
+      dailyLimit: xlm(100),
+      queueDelay: QUEUE_DELAY,
+    };
+    const createVault = async () => {
+      const args = vaultArguments({ signers: [first, second], policy: policy.address, settings });
+      const { address } = await create(user, vaultHash, args);
+      const money = { from: user.publicKey(), to: address, amount: xlm(5_000) };
+      await send(user, transfer(XLM, money));
+      return address;
+    };
+    const prepareRecord = async () => {
+      await call(team, "fund", { ...record(axios, team), amount: xlm(500) });
+      await call(team, "guards", { ...record(axios, team), list: [guard.publicKey()] });
+    };
+    const [vault] = await Promise.all([createVault(), prepareRecord()]);
+
+    const prepare = async (source, operation, signers) => {
+      const transaction = await prepareVaultCall(server, networkPassphrase, {
+        vault,
+        source: source.publicKey(),
+        operation,
+        signers,
+      });
+      transaction.sign(source);
+      return transaction;
+    };
+    const run = async (...order) => {
+      const receipt = await submit(server, await prepare(...order));
+      const link = explorer.transaction(receipt.hash);
+      expect(receipt.succeeded, `failed, ${link}`);
+      return link;
+    };
+    const pay = (to, amount) => transfer(XLM, { from: vault, to, amount });
+
+    // The thief holds the user's key and announces the transfer, as the rules demand.
+    const theft = { to: thief.publicKey(), amount: THEFT };
+    await run(thief, queuePayment(vault, policy.address, theft), [first]);
+    const [evidence] = await Promise.all([seal(axios, team, hunter), sleep(QUEUE_DELAY + 1)]);
+    // Preparing runs the vault's rules, so this step fails unless the transfer is valid now.
+    const stolen = await prepare(thief, pay(theft.to, theft.amount), [first]);
+
+    let claimedAt;
+    await row(2, "Claim with npm's real signature on axios 1.14.1", async () => {
+      const { hash, closedAt } = await call(hunter, "accuse", evidence);
+      expect((await status()).pending === 1, "the claim is not pending");
+      claimedAt = closedAt;
+      return { text: "accepted, accounts are cautious", link: explorer.transaction(hash) };
+    });
+    if (!claimedAt) return;
+
+    await Promise.all([
+      row(3, "Thief's transfer of 3000 XLM, valid seconds earlier", async () => ({
+        link: expectRefused(await submit(server, stolen), POLICY_ERROR.Caution),
+        text: "refused",
+      })),
+      row(5, "Rent to a saved recipient during the lock, one device", async () => ({
+        link: await run(guard, pay(landlord, xlm(200)), [first]),
+        text: "paid",
+      })),
+      sleep(WINDOW - (Date.now() - claimedAt) / 1_000),
+    ]);
+
+    // Signed while still allowed and sent after the incident, so the refusal is on the ledger.
+    const earlyRenewal = await prepare(user, renewVault(vault, policy.address), [first, second]);
+    await row(7, "Nobody refutes the axios claim within the window", async () => {
+      const settled = await settle({ ...record(axios, team), version: utf8(axios.version) });
+      const { count, open } = await status();
+      expect(settled.returnValue === BOUNTY && count === 1 && open, "no incident or no bounty");
+      return { text: "bounty paid, incident open", link: explorer.transaction(settled.hash) };
+    });
+    await row(9, "Unlock while the incident is open, two devices", async () => ({
+      link: expectRefused(await submit(server, earlyRenewal), POLICY_ERROR.IncidentOpen),
+      text: "refused",
+    }));
+    await row(10, "Unlock after the team closed the incident, two devices", async () => {
+      await call(team, "clear", record(axios, team));
+      return {
+        link: await run(user, renewVault(vault, policy.address), [first, second]),
+        text: "unlocked",
+      };
+    });
+    await row(11, "One guard raises panic", async () => {
+      const payment = await prepare(user, pay(thief.publicKey(), xlm(10)), [first]);
+      const { pot } = await status();
+      const { hash } = await call(guard, "panic", {
+        ...record(axios, team),
+        guard: guard.publicKey(),
+      });
+      expectRefused(await submit(server, payment), POLICY_ERROR.Incident);
+      const after = await status();
+      expect(after.open && !after.paid && after.pot === pot, "the bounty was touched");
+      return {
+        text: "account locked, bounty still claimable",
+        link: explorer.transaction(hash),
+      };
+    });
+  }
+
+  /** The ledger's clock may be a few seconds behind ours. */
+  async function settle(args) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await call(guard, "settle", args);
+      } catch (error) {
+        const early =
+          error instanceof CallRefused && error.errors.includes(REGISTRY_ERROR.ChallengeOpen);
+        if (!early || attempt === 10) throw error;
+        await sleep(2);
+      }
+    }
+  }
+
+  function unprotectedAccount() {
+    return row(4, "Same theft on an account without Fusebell", async () => {
+      const theft = { from: victim.publicKey(), to: thief.publicKey(), amount: THEFT };
+      const { hash } = await send(victim, transfer(XLM, theft));
+      return { text: "the thief gets the money", link: explorer.transaction(hash) };
+    });
+  }
+
+  async function falseClaim() {
+    await watch(healthy, other, "17.4.0");
+    const altered = { ...healthy, signature: Uint8Array.from(healthy.signature) };
+    altered.signature[63] ^= 1;
+    const evidence = await seal(healthy, other, liar);
+    const alteredEvidence = await seal(altered, other, liar, evidence.salt);
+
+    await row(8, "npm's signature with one changed character", async () => {
+      const { simulation } = await client(liar).accuse(alteredEvidence);
+      expect(/Error\(Crypto/.test(simulation.error), "the contract did not reject the signature");
+      const receipt = await submit(server, await alteredClaim(evidence, alteredEvidence));
+      const link = explorer.transaction(receipt.hash);
+      expect(!receipt.succeeded && !receipt.errors.length, `accepted or refused oddly, ${link}`);
+      return { text: "refused", link };
+    });
+    await row(6, `False claim against ${healthy.name} ${healthy.version}`, async () => {
+      await call(liar, "accuse", evidence);
+      const { hash, returnValue } = await call(other, "refute", {
+        ...record(healthy, other),
+        version: utf8(healthy.version),
+        time_proof: timeProofArgument(healthy.timeProof),
+        to: other.publicKey(),
+      });
+      const ref = { name: healthy.name, owner: other.publicKey() };
+      const { count, pending } = await readRecord(server, registry.address, ref);
+      expect(returnValue === BOUNTY && !count && !pending, "the claim left a trace");
+      return { text: "cancelled, deposit lost", link: explorer.transaction(hash) };
+    });
+  }
+
+  /**
+   * A call that fails in simulation cannot be sent the usual way. This takes the valid claim and
+   * swaps in the altered signature and its seal, so the refusal is visible on the ledger.
+   */
+  async function alteredClaim(evidence, alteredEvidence) {
+    const { built } = await client(liar).accuse(evidence);
+    const sealOf = ({ signature, salt }) =>
+      toHex(sealHash({ ...healthy, signature, salt, hunter: liar.publicKey() }));
+    const envelope = toHex(fromBase64(built.toXDR()))
+      .replaceAll(toHex(evidence.signature), toHex(alteredEvidence.signature))
+      .replaceAll(sealOf(evidence), sealOf(alteredEvidence));
+    const transaction = TransactionBuilder.fromXDR(
+      toBase64(fromHex(envelope)),
+      networkPassphrase,
+    );
+    transaction.sign(liar);
+    return transaction;
+  }
+
+  function ownPackage() {
+    return row(12, "Unapproved release of our own npm package", async () => {
+      const file = new URL("../docs/evidence.json", import.meta.url);
+      const main = existsSync(file) && JSON.parse(readFileSync(file, "utf8"));
+      expect(main?.ownPackage, "docs/evidence.json does not contain the incident yet");
+      const { name, owner, version, integrity, signature, transaction } = main.ownPackage;
+      const release = { name, version, integrity };
+      const genuine = await verifyNpmSignature(npmKey, release, fromHex(signature));
+      expect(genuine, "npm did not sign this release");
+      const ref = { name, owner };
+      const { count } = await readRecord(server, main.registry, ref);
+      const state = (await readReleases(server, main.registry, ref, [version])).get(version);
+      expect(count > 0 && state.closed, "the main deployment has no such incident");
+      return {
+        text: `${name} ${version} is on record in the main deployment`,
+        link: explorer.transaction(transaction),
+      };
+    });
+  }
+}
+
+/** Without a network: checks every stored signature and record with the contract's own rules. */
+async function checkEvidence() {
+  const { keys, releases } = npmSignatures();
+  const verify = (release) => verifyNpmSignature(keys[release.key ?? 1], release, release.signature);
+  const count = (outcomes) => outcomes.filter(Boolean).length;
+
+  const genuine = count(await Promise.all(releases.map(verify)));
+  const altered = releases.map((release) => {
+    const signature = Uint8Array.from(release.signature);
+    signature[63] ^= 1;
+    return { ...release, signature };
+  });
+  const accepted = count(await Promise.all(altered.map(verify)));
+  const hijacked = hijackedReleases();
+  const signed = count(await Promise.all(hijacked.map(verify)));
+  const recorded = recordedReleases();
+  const rekor = publicKeyPoint(REKOR_KEY);
+  const proven = count(await Promise.all(recorded.map((r) => verifyTimeProof(r, r.timeProof, rekor))));
+
+  const lines = [
+    [genuine === releases.length, `${genuine} of ${releases.length} real npm signatures accepted`],
+    [accepted === 0, `${altered.length - accepted} of ${altered.length} altered signatures refused`],
+    [signed === hijacked.length, `${signed} of ${hijacked.length} hijacked releases carry npm's signature`],
+    [proven === recorded.length, `${proven} of ${recorded.length} publish records verified`],
+  ];
+  lines.forEach(([passed, text], i) => {
+    results.set(i + 1, passed);
+    console.log(`${passed ? "PASS" : "FAIL"}  ${text}`);
+    if (!passed) process.exitCode = 1;
+  });
+  console.log("\nNot tried offline: contracts, bounties, accounts and transfers on Stellar.");
+}

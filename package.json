@@ -12,6 +12,7 @@
   "scripts": {
     "build": "tsc --build packages/watcher",
     "generate": "node scripts/generate-clients.mjs",
+    "judge": "npm run build --silent && node scripts/judge.mjs",
     "lint": "npm run build && cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings",
     "test": "npm run test:ts && npm run test:contracts",
     "test:ts": "npm run build && node --test \"packages/*/test/*.test.js\"",
