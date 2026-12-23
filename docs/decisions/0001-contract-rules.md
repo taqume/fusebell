@@ -10,7 +10,7 @@ Date: 2026-12-24
 | `state` fails for an unknown record | A mistyped owner would leave an account silently unprotected. The policy reads `state` when it is installed |
 | Queued payments must be newer than the last renewal | Covers payments queued before an incident, during it, and before a reinstallation |
 | `claim` takes no key index | Extra npm keys belong to a record, and none exists yet when it is claimed |
-| Accounts do not extend the contract code's lifetime | The first payment paid 8.7 XLM of rent on testnet. The deployer now pays it once, and the watcher should extend it with `ExtendFootprintTTL` |
+| Accounts do not extend the contract code's lifetime | The first payment paid 8.7 XLM of rent on testnet. `npm run deploy` now pays 170 days in advance, and `npm run extend` repeats it |
 | A baseline is extended by its owner only | It can reach 25 KB. Registering 1,557 versions cost 2.1 XLM, which a hunter should not pay again |
 | `approve` is refused for a version in the baseline | An approval of another file would make an old release reportable |
 | A challenge window lasts 7 days at most, a payment queue 30 | An endless window would keep a hunter's deposit forever |
