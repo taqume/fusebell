@@ -1,0 +1,162 @@
+//! Ledger entries. Every read and write also extends the entry's life, so an active record is
+//! never archived.
+
+use soroban_sdk::{contracttype, Address, Bytes, BytesN, Env, IntoVal, TryFromVal, Val, Vec};
+
+use crate::types::{Claim, Config, Error, Release, Rule, Status};
+
+const DAY_IN_LEDGERS: u32 = 17_280;
+const LIFETIME: u32 = 60 * DAY_IN_LEDGERS;
+const RENEW_BELOW: u32 = 30 * DAY_IN_LEDGERS;
+/// A sealed report stays openable for at least a day, even if ledgers close faster than usual.
+const SEAL_LIFETIME: u32 = 2 * DAY_IN_LEDGERS;
+
+/// Identifies a record: `sha256(name || 0x00 || XDR(owner))`.
+pub type Id = BytesN<32>;
+
+#[contracttype]
+enum Key {
+    Config,
+    Rule(Id),
+    Baseline(Id),
+    Status(Id),
+    Pot(Id),
+    Leaving(Id),
+    Guards(Id),
+    ExtraKeys(Id),
+    Release(Id, Bytes),
+    Claim(Id, Bytes),
+    Seal(BytesN<32>),
+}
+
+fn read<T: TryFromVal<Env, Val>>(e: &Env, key: &Key) -> Option<T> {
+    let value = e.storage().persistent().get(key)?;
+    e.storage()
+        .persistent()
+        .extend_ttl(key, RENEW_BELOW, LIFETIME);
+    Some(value)
+}
+
+fn write<T: IntoVal<Env, Val>>(e: &Env, key: &Key, value: &T) {
+    e.storage().persistent().set(key, value);
+    e.storage()
+        .persistent()
+        .extend_ttl(key, RENEW_BELOW, LIFETIME);
+}
+
+pub fn set_config(e: &Env, config: &Config) {
+    e.storage().instance().set(&Key::Config, config);
+}
+
+pub fn config(e: &Env) -> Config {
+    // Covers the contract's code as well.
+    e.storage().instance().extend_ttl(RENEW_BELOW, LIFETIME);
+    e.storage().instance().get(&Key::Config).unwrap()
+}
+
+pub fn rule(e: &Env, id: &Id) -> Result<Rule, Error> {
+    read(e, &Key::Rule(id.clone())).ok_or(Error::NotRegistered)
+}
+
+pub fn create(e: &Env, id: &Id, rule: &Rule, baseline: &Bytes) -> Result<(), Error> {
+    let key = Key::Rule(id.clone());
+    if e.storage().persistent().has(&key) {
+        return Err(Error::AlreadyRegistered);
+    }
+    write(e, &key, rule);
+    write(e, &Key::Baseline(id.clone()), baseline);
+    set_status(e, id, &Status::default());
+    Ok(())
+}
+
+pub fn baseline(e: &Env, id: &Id) -> Bytes {
+    read(e, &Key::Baseline(id.clone())).unwrap_or(Bytes::new(e))
+}
+
+pub fn status(e: &Env, id: &Id) -> Result<Status, Error> {
+    read(e, &Key::Status(id.clone())).ok_or(Error::NotRegistered)
+}
+
+pub fn set_status(e: &Env, id: &Id, status: &Status) {
+    write(e, &Key::Status(id.clone()), status);
+}
+
+pub fn pot(e: &Env, id: &Id) -> i128 {
+    read(e, &Key::Pot(id.clone())).unwrap_or(0)
+}
+
+pub fn set_pot(e: &Env, id: &Id, amount: i128) {
+    write(e, &Key::Pot(id.clone()), &amount);
+}
+
+pub fn leaving(e: &Env, id: &Id) -> Option<u64> {
+    read(e, &Key::Leaving(id.clone()))
+}
+
+pub fn set_leaving(e: &Env, id: &Id, since: Option<u64>) {
+    let key = Key::Leaving(id.clone());
+    match since {
+        Some(time) => write(e, &key, &time),
+        None => e.storage().persistent().remove(&key),
+    }
+}
+
+pub fn guards(e: &Env, id: &Id) -> Vec<Address> {
+    read(e, &Key::Guards(id.clone())).unwrap_or(Vec::new(e))
+}
+
+pub fn set_guards(e: &Env, id: &Id, guards: &Vec<Address>) {
+    write(e, &Key::Guards(id.clone()), guards);
+}
+
+pub fn extra_keys(e: &Env, id: &Id) -> Vec<BytesN<65>> {
+    read(e, &Key::ExtraKeys(id.clone())).unwrap_or(Vec::new(e))
+}
+
+pub fn set_extra_keys(e: &Env, id: &Id, keys: &Vec<BytesN<65>>) {
+    write(e, &Key::ExtraKeys(id.clone()), keys);
+}
+
+pub fn release(e: &Env, id: &Id, version: &Bytes) -> Option<Release> {
+    read(e, &Key::Release(id.clone(), version.clone()))
+}
+
+pub fn set_release(e: &Env, id: &Id, version: &Bytes, release: &Release) {
+    write(e, &Key::Release(id.clone(), version.clone()), release);
+}
+
+pub fn claim(e: &Env, id: &Id, version: &Bytes) -> Option<Claim> {
+    read(e, &Key::Claim(id.clone(), version.clone()))
+}
+
+pub fn set_claim(e: &Env, id: &Id, version: &Bytes, claim: &Claim) {
+    write(e, &Key::Claim(id.clone(), version.clone()), claim);
+}
+
+pub fn remove_claim(e: &Env, id: &Id, version: &Bytes) {
+    e.storage()
+        .persistent()
+        .remove(&Key::Claim(id.clone(), version.clone()));
+}
+
+/// Keeps the first seal: sealing the same hash again must not change its time. Returns whether
+/// this one was new.
+pub fn add_seal(e: &Env, hash: &BytesN<32>) -> bool {
+    let key = Key::Seal(hash.clone());
+    let store = e.storage().temporary();
+    if store.has(&key) {
+        return false;
+    }
+    store.set(&key, &(e.ledger().timestamp(), e.ledger().sequence()));
+    store.extend_ttl(&key, SEAL_LIFETIME, SEAL_LIFETIME);
+    true
+}
+
+/// Time and ledger of a seal.
+pub fn seal(e: &Env, hash: &BytesN<32>) -> Option<(u64, u32)> {
+    e.storage().temporary().get(&Key::Seal(hash.clone()))
+}
+
+pub fn remove_seal(e: &Env, hash: &BytesN<32>) {
+    e.storage().temporary().remove(&Key::Seal(hash.clone()));
+}

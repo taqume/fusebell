@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = ["contracts/*"]
+exclude = ["contracts/wasm"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/taqume/fusebell"
+publish = false
+rust-version = "1.91"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+overflow-checks = true
+strip = "symbols"
+debug-assertions = false
