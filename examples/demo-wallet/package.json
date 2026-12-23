@@ -1,0 +1,16 @@
+{
+  "name": "fusebell-demo-wallet",
+  "version": "1.0.0",
+  "description": "Harmless demo package of Fusebell. One of its releases is unapproved on purpose.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/taqume/fusebell.git",
+    "directory": "examples/demo-wallet"
+  },
+  "type": "module",
+  "exports": "./index.js",
+  "files": [
+    "index.js"
+  ]
+}

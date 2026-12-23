@@ -1,0 +1,173 @@
+// Runs the attack once on the main registry, with the real waiting times, and writes the
+// transactions to docs/evidence.json. Takes about 35 minutes, most of it the challenge window.
+// After an error, run it again: it goes on with the first unfinished step.
+//   npm run evidence
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  CALL_OPTIONS,
+  TESTNET,
+  buildBaseline,
+  fromHex,
+  getPackage,
+  nextLedger,
+  readRecord,
+  registry as registryContract,
+  requestTestMoney,
+  sealHash,
+  sendCall,
+  submit,
+  timeProofArgument,
+  transfer,
+  utf8,
+} from "@fusebell/core";
+import { Keypair } from "@stellar/stellar-sdk/base";
+import { createTeam } from "../packages/cli/src/team.js";
+import { runAttack } from "../apps/demo/build/attack.js";
+import { recordedReleases } from "./lib/evidence.mjs";
+import { MEMBERS, WATCHERS, loadIdentity } from "./lib/identity.mjs";
+import { XLM, explorer, send, server, xlm } from "./lib/testnet.mjs";
+
+const WINDOW = 1_800;
+const BOUNTY = xlm(50);
+const FILE = new URL("../docs/evidence.json", import.meta.url);
+
+const read = (url) => JSON.parse(readFileSync(url, "utf8"));
+const deployment = read(new URL("../deployment.json", import.meta.url));
+const { before, ...release } = read(
+  new URL("../apps/demo/data/axios-1.14.1.json", import.meta.url),
+);
+const axios = { ...release, signature: fromHex(release.signature) };
+const healthy = recordedReleases().find(({ name }) => name === "@stellar/stellar-sdk");
+
+const { registry } = deployment;
+const saved = existsSync(FILE) ? read(FILE) : {};
+/** A new deployment starts over. Within one, a finished step is not repeated. */
+const evidence =
+  saved.registry === registry ? saved : { registry, policy: deployment.policy, transactions: {} };
+const save = () => writeFileSync(FILE, `${JSON.stringify(evidence, null, 2)}\n`);
+const note = (name, hash) => {
+  evidence.transactions[name] = hash;
+  save();
+  console.log(name.padEnd(12), explorer.transaction(hash));
+};
+
+const members = MEMBERS.map(loadIdentity);
+const watchers = WATCHERS.map(loadIdentity);
+const fundOnce = async (key) => {
+  if (!(await server.getAccount(key.publicKey()).catch(() => null))) {
+    await requestTestMoney(server, key.publicKey());
+  }
+};
+await Promise.all([...members, ...watchers].map(fundOnce));
+
+const clientOf = (address) =>
+  new registryContract.Client({ contractId: registry, ...TESTNET, server, publicKey: address });
+const call = async (source, method, args) => {
+  const call = await clientOf(source.publicKey())[method](args, CALL_OPTIONS);
+  const receipt = await sendCall(server, call, source);
+  if (!receipt.succeeded) throw new Error(`${method} failed: ${receipt.hash}`);
+  return receipt;
+};
+/** The team's account needs two of its three members. */
+const teamCall = async (method, args) => {
+  const { built, simulation } = await clientOf(evidence.team)[method](args, CALL_OPTIONS);
+  if (simulation.error) throw new Error(simulation.error);
+  built.sign(members[0], members[1]);
+  const receipt = await submit(server, built);
+  if (!receipt.succeeded) throw new Error(`${method} failed: ${receipt.hash}`);
+  return receipt;
+};
+const recordOf = ({ name }) => ({ name: utf8(name), owner: evidence.team });
+const stateOf = ({ name }) => readRecord(server, registry, { name, owner: evidence.team });
+
+/** Watches a package as if `left` were not published yet, because the run is about that release. */
+async function watch({ name, version: left }) {
+  const record = recordOf({ name });
+  if (!(await stateOf({ name }))) {
+    const { allVersions } = await getPackage(name, { fresh: true });
+    const baseline = buildBaseline(allVersions.filter((version) => version !== left));
+    await teamCall("watch", { ...record, baseline, fee: BOUNTY, window: BigInt(WINDOW) });
+  }
+  const { pot, count } = await stateOf({ name });
+  if (pot === 0n && count === 0) await teamCall("fund", { ...record, amount: 4n * BOUNTY });
+}
+
+async function falseClaim() {
+  const liar = Keypair.random();
+  await requestTestMoney(server, liar.publicKey());
+  const salt = crypto.getRandomValues(new Uint8Array(32));
+  const { name, version, integrity, signature } = healthy;
+  const parties = { owner: evidence.team, hunter: liar.publicKey() };
+  const hash = sealHash({ name, version, signature, ...parties, salt });
+  const { ledger } = await call(liar, "seal", { hash });
+  await nextLedger(server, ledger);
+  const claim = await call(liar, "accuse", {
+    ...recordOf(healthy),
+    version: utf8(version),
+    integrity: utf8(integrity),
+    signature,
+    hunter: liar.publicKey(),
+    salt,
+    key_index: 0,
+  });
+  note("falseClaim", claim.hash);
+}
+
+async function refuteFalseClaim() {
+  const refuted = await call(watchers[1], "refute", {
+    ...recordOf(healthy),
+    version: utf8(healthy.version),
+    time_proof: timeProofArgument(healthy.timeProof),
+    to: watchers[1].publicKey(),
+  });
+  note("refuted", refuted.hash);
+}
+
+async function attack() {
+  if (evidence.transactions.claimed) {
+    throw new Error(
+      "The attack stopped after its claim, and a release counts only once per registry. " +
+        "Run npm run deploy, then start over.",
+    );
+  }
+  const { vault, events } = await runAttack({
+    network: TESTNET,
+    deployment,
+    registry,
+    release: axios,
+    before,
+    window: WINDOW,
+    owner: evidence.team,
+    hunter: watchers[0],
+    onEvent: ({ step, hash }) => note(step, hash),
+  });
+  evidence.demoVault = vault;
+  evidence.incidents = [
+    { package: axios.name, version: axios.version, at: events.at(-1).at, hash: events.at(-1).hash },
+  ];
+  save();
+}
+
+if (!evidence.team) {
+  evidence.team = await createTeam(members[0], members.map((member) => member.publicKey()));
+  const deposit = { from: members[0].publicKey(), to: evidence.team, amount: xlm(2_000) };
+  await send(members[0], transfer(XLM, deposit));
+}
+evidence.packages = [{ name: healthy.name, owner: evidence.team }];
+evidence.watchers = watchers.map((key, i) => ({
+  name: ["Vercel, every minute", "GitHub Actions, every five minutes"][i],
+  address: key.publicKey(),
+}));
+save();
+await watch(axios);
+await watch(healthy);
+const { transactions } = evidence;
+const lie = async () => {
+  if (!transactions.falseClaim) await falseClaim();
+  if (!transactions.refuted) await refuteFalseClaim();
+};
+await Promise.all([lie(), transactions.settled ? null : attack()]);
+// The incident is on record, so the team closes it. Its count stays.
+if ((await stateOf(axios)).open) await teamCall("clear", recordOf(axios));
+evidence.recordedAt ??= new Date().toISOString();
+save();

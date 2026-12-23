@@ -8,7 +8,8 @@
     "refused": "f85141bf9b139590130bf69986afa6fbabb37d854ffacea330eff0ac4b906ce1",
     "stolen": "bcdab4ae6ef9db316e0ced93a9956e221b68f975f8334ce8cf82570e91269d33",
     "rent": "ba5077adf7f3d9ae958f9f6920dbfdf11d6248a1c7781688b7821e4d99baae3c",
-    "refuted": "0930639f1547302f9c5393c1e52e466b19757480a1b1bcbaebbcb665b273d05b"
+    "refuted": "0930639f1547302f9c5393c1e52e466b19757480a1b1bcbaebbcb665b273d05b",
+    "settled": "f553e8cd18964a7c708ac81244e2e8eb1fd3d92f018f8b3412f53e577ad54974"
   },
   "team": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
   "watchers": [
@@ -20,5 +21,34 @@
       "name": "GitHub Actions, every five minutes",
       "address": "GD6CDESDHVPVLAOS75PYBQ7TTW7FDBQL62VP55CIDKFGUCNSJWHERANS"
     }
-  ]
+  ],
+  "demoVault": "CBD5C77EIFVUUSZFECD7RBRRLHCCY4RKWL3X55Q4UBBH7DIVU3Q23GQC",
+  "incidents": [
+    {
+      "package": "axios",
+      "version": "1.14.1",
+      "at": "2026-12-23T23:31:13.000Z",
+      "hash": "f553e8cd18964a7c708ac81244e2e8eb1fd3d92f018f8b3412f53e577ad54974"
+    }
+  ],
+  "recordedAt": "2026-12-23T23:31:20.298Z",
+  "packages": [
+    {
+      "name": "@stellar/stellar-sdk",
+      "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q"
+    }
+  ],
+  "measured": {
+    "reportFee": "0.05",
+    "genuine": {
+      "accepted": 2016,
+      "tested": 2016
+    },
+    "altered": {
+      "refused": 8064,
+      "tested": 8064
+    },
+    "contractTests": 65,
+    "endToEndTests": 15
+  }
 }
