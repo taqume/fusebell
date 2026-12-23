@@ -1,0 +1,197 @@
+import {
+  Operation,
+  TransactionBuilder,
+  scValToNative,
+  type Keypair,
+  type Transaction,
+  type xdr,
+} from "@stellar/stellar-sdk/base";
+import type { AssembledTransaction } from "@stellar/stellar-sdk/contract";
+import { Api, assembleTransaction, type Server } from "@stellar/stellar-sdk/rpc";
+import { buildVaultAuth, type VaultSigner } from "./vault.js";
+
+/** Sends transactions and explains refusals. Works in Node and in browsers. */
+
+export interface Network {
+  rpcUrl: string;
+  networkPassphrase: string;
+}
+
+export const TESTNET: Network = {
+  rpcUrl: "https://soroban-testnet.stellar.org",
+  networkPassphrase: "Test SDF Network ; September 2015",
+};
+
+/** Highest inclusion fee offered, in stroops. The network charges the going rate. */
+const MAX_FEE = "1000000";
+const VALID_SECONDS = 120;
+/** Ledgers a vault signature stays valid: about five minutes. */
+const SIGNATURE_LEDGERS = 60;
+const POLL_MS = 1_000;
+
+export interface Receipt {
+  hash: string;
+  succeeded: boolean;
+  ledger: number;
+  closedAt: Date;
+  /** Charged fee in stroops. */
+  fee: bigint;
+  returnValue: unknown;
+  /** Contract error codes behind a failure, innermost first. */
+  errors: number[];
+}
+
+/** The network's simulation refused a call, so nothing was sent. */
+export class CallRefused extends Error {
+  constructor(
+    readonly errors: number[],
+    readonly detail: string,
+  ) {
+    super(errors.length ? `Refused with contract error ${errors.join(", ")}` : firstLine(detail));
+    this.name = "CallRefused";
+  }
+}
+
+const firstLine = (text: string) => text.split("\n", 1)[0]!;
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Collects contract error codes. A smart account hides its policy's error behind `Auth`, so the
+ * codes come from the diagnostic events.
+ */
+export function contractErrors(events: xdr.DiagnosticEvent[], message = ""): number[] {
+  const codes = new Set<number>();
+  for (const { event } of events) {
+    for (const value of [...event.body.v0.topics, event.body.v0.data]) collectErrors(value, codes);
+  }
+  for (const [, code] of message.matchAll(/Error\(Contract, #(\d+)\)/g)) codes.add(Number(code));
+  return [...codes];
+}
+
+function collectErrors(value: xdr.ScVal, codes: Set<number>): void {
+  if (value.type === "scvError" && value.error.type === "sceContract") {
+    codes.add(value.error.contractCode);
+  } else if (value.type === "scvVec") {
+    for (const item of value.vec ?? []) collectErrors(item, codes);
+  }
+}
+
+function assertSimulated(
+  simulation: Api.SimulateTransactionResponse,
+): asserts simulation is Api.SimulateTransactionSuccessResponse {
+  if (Api.isSimulationError(simulation)) {
+    throw new CallRefused(contractErrors(simulation.events, simulation.error), simulation.error);
+  }
+}
+
+/** Sends a signed transaction and waits until a ledger includes it, successful or not. */
+export async function submit(server: Server, transaction: Transaction): Promise<Receipt> {
+  let sent = await server.sendTransaction(transaction);
+  for (let tries = 0; sent.status === "TRY_AGAIN_LATER" && tries < 10; tries++) {
+    await sleep(POLL_MS);
+    sent = await server.sendTransaction(transaction);
+  }
+  if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") {
+    throw new Error(`The network rejected the transaction: ${sent.errorResult?.result.type ?? "busy"}`);
+  }
+  for (const start = Date.now(); Date.now() - start < VALID_SECONDS * 1_000; await sleep(POLL_MS)) {
+    // A failed poll says nothing about the transaction, so only the deadline ends the wait.
+    const found = await server.getTransaction(sent.hash).catch(() => null);
+    if (!found || found.status === Api.GetTransactionStatus.NOT_FOUND) continue;
+    const succeeded = found.status === Api.GetTransactionStatus.SUCCESS;
+    return {
+      hash: sent.hash,
+      succeeded,
+      ledger: found.ledger,
+      closedAt: new Date(Number(found.createdAt) * 1_000),
+      fee: BigInt(found.resultXdr.feeCharged),
+      returnValue: succeeded && found.returnValue ? scValToNative(found.returnValue) : undefined,
+      errors: contractErrors(found.diagnosticEventsXdr ?? []),
+    };
+  }
+  throw new Error(`No ledger included transaction ${sent.hash} in time`);
+}
+
+/** Signs and sends one operation. */
+export async function invoke(
+  server: Server,
+  networkPassphrase: string,
+  source: Keypair,
+  operation: xdr.Operation,
+): Promise<Receipt> {
+  const transaction = await buildTransaction(server, networkPassphrase, source.publicKey(), operation);
+  const simulation = await server.simulateTransaction(transaction);
+  assertSimulated(simulation);
+  const ready = assembleTransaction(transaction, simulation).build();
+  ready.sign(source);
+  return submit(server, ready);
+}
+
+/** Signs and sends a call made with a generated contract client. */
+export async function sendCall<T>(
+  server: Server,
+  call: AssembledTransaction<T>,
+  source: Keypair,
+): Promise<Receipt> {
+  assertSimulated(call.simulation!);
+  const transaction = call.built!;
+  transaction.sign(source);
+  return submit(server, transaction);
+}
+
+export async function buildTransaction(
+  server: Server,
+  networkPassphrase: string,
+  source: string,
+  operation: xdr.Operation,
+): Promise<Transaction> {
+  return new TransactionBuilder(await server.getAccount(source), {
+    fee: MAX_FEE,
+    networkPassphrase,
+  })
+    .addOperation(operation)
+    .setTimeout(VALID_SECONDS)
+    .build();
+}
+
+/**
+ * Prepares a call that a vault has to authorize, up to the signature of `source`, which only pays
+ * the fee. Throws `CallRefused` if the vault's rules do not allow it right now.
+ */
+export async function prepareVaultCall(
+  server: Server,
+  networkPassphrase: string,
+  call: { vault: string; source: string; operation: xdr.Operation; signers: VaultSigner[] },
+): Promise<Transaction> {
+  const { vault, source, operation, signers } = call;
+  const draft = await buildTransaction(server, networkPassphrase, source, operation);
+  const simulation = await server.simulateTransaction(draft);
+  assertSimulated(simulation);
+  const entry = simulation.result?.auth[0];
+  if (!entry) throw new Error("The call does not need the vault's authorization");
+
+  const auth = await buildVaultAuth(entry, {
+    vault,
+    signers,
+    validUntilLedger: simulation.latestLedger + SIGNATURE_LEDGERS,
+    networkPassphrase,
+  });
+  const body = operation.body;
+  if (body.type !== "invokeHostFunction") throw new Error("Expected a contract call");
+  const signed = await buildTransaction(
+    server,
+    networkPassphrase,
+    source,
+    Operation.invokeHostFunction({ func: body.invokeHostFunctionOp.hostFunction, auth }),
+  );
+  // The first simulation skipped the signatures. This one runs the vault's rules.
+  const checked = await server.simulateTransaction(signed);
+  assertSimulated(checked);
+  return assembleTransaction(signed, checked).build();
+}
+
+/** Waits for a ledger after `ledger`. */
+export async function nextLedger(server: Server, ledger: number): Promise<void> {
+  while ((await server.getLatestLedger()).sequence <= ledger) await sleep(POLL_MS);
+}

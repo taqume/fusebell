@@ -114,13 +114,16 @@ export async function getNpmKeys(options?: NpmOptions): Promise<NpmKey[]> {
 
 /**
  * Reads a package with all its releases. Returns null if nothing changed since `etag`.
+ *
+ * npm's cache may be five minutes old. `fresh` goes around it, as the npm CLI does before it
+ * publishes. npm sends no etag with a fresh answer.
  */
 export async function getPackage(
   name: string,
-  options: NpmOptions & { etag?: string } = {},
+  options: NpmOptions & { etag?: string; fresh?: boolean } = {},
 ): Promise<Package | null> {
-  const { etag, ...rest } = options;
-  const response = await requestNpm(encodeName(name), {
+  const { etag, fresh, ...rest } = options;
+  const response = await requestNpm(encodeName(name) + (fresh ? "?write=true" : ""), {
     ...rest,
     ...(etag && { headers: { "if-none-match": etag }, emptyOn: [304] }),
   });
@@ -144,6 +147,18 @@ export async function getPackage(
     publishedAt,
     etag: response.headers.get("etag"),
   };
+}
+
+/**
+ * Reads a package's tags. Every publication moves a tag, so this answer of about 100 bytes, which
+ * npm does not cache, tells whether the full document is worth reading.
+ */
+export async function getTags(
+  name: string,
+  options?: NpmOptions,
+): Promise<Record<string, string>> {
+  const response = await requestNpm(`-/package/${encodeName(name)}/dist-tags`, options);
+  return (await response!.json()) as Record<string, string>;
 }
 
 /**
@@ -180,7 +195,7 @@ export async function waitForRelease(
     ...request
   } = options;
   for (let waited = 0; ; waited += intervalMs) {
-    const pkg = await getPackage(name, request).catch((error: unknown) => {
+    const pkg = await getPackage(name, { ...request, fresh: true }).catch((error: unknown) => {
       if (error instanceof NpmError && error.status === 404) return null;
       throw error;
     });

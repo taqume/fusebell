@@ -1,0 +1,87 @@
+import { Address, Contract, hash, nativeToScVal, xdr } from "@stellar/stellar-sdk/base";
+import { addressXdr } from "./evidence.js";
+import type { PackageRef } from "./registry-state.js";
+import { MAIN_RULE, compareSigners, scvStruct, signerScVal, type SignerId } from "./vault.js";
+
+/** Builds the arguments and calls of a vault that carries the Fusebell policy. */
+
+export interface VaultSettings {
+  registry: string;
+  packages: PackageRef[];
+  token: string;
+  /** Addresses one device may pay at any time, even during an incident. */
+  recipients: string[];
+  /** What one device may send to other addresses per day. */
+  dailyLimit: bigint;
+  /** Seconds a larger payment has to wait. */
+  queueDelay: number;
+}
+
+const address = (value: string) => Address.fromString(value).toScVal();
+const i128 = (value: bigint) => nativeToScVal(value, { type: "i128" });
+
+/** How the policy remembers a recipient. An `M...` address keeps its number. */
+export function recipientId(recipient: string): Uint8Array {
+  return hash(addressXdr(recipient));
+}
+
+/** Constructor arguments of a vault with two or more signers and one policy. */
+export function vaultArguments(vault: {
+  signers: SignerId[];
+  policy: string;
+  settings: VaultSettings;
+}): xdr.ScVal[] {
+  const { signers, policy, settings } = vault;
+  const packages = settings.packages.map(({ name, owner }) =>
+    scvStruct({ name: nativeToScVal(new TextEncoder().encode(name)), owner: address(owner) }),
+  );
+  const params = scvStruct({
+    registry: address(settings.registry),
+    packages: xdr.ScVal.scvVec(packages),
+    token: address(settings.token),
+    recipients: xdr.ScVal.scvVec(settings.recipients.map((r) => nativeToScVal(recipientId(r)))),
+    daily_limit: i128(settings.dailyLimit),
+    queue_delay: nativeToScVal(settings.queueDelay, { type: "u64" }),
+  });
+  return [
+    xdr.ScVal.scvVec([...signers].sort(compareSigners).map(signerScVal)),
+    xdr.ScVal.scvMap([new xdr.ScMapEntry({ key: address(policy), val: params })]),
+  ];
+}
+
+export function transfer(
+  token: string,
+  payment: { from: string; to: string; amount: bigint },
+): xdr.Operation {
+  const { from, to, amount } = payment;
+  return new Contract(token).call("transfer", address(from), address(to), i128(amount));
+}
+
+/** The policy takes orders only through the vault, which checks who signed. */
+function callPolicy(vault: string, policy: string, fn: string, args: xdr.ScVal[]): xdr.Operation {
+  return new Contract(vault).call(
+    "execute",
+    address(policy),
+    xdr.ScVal.scvSymbol(fn),
+    xdr.ScVal.scvVec([address(vault), nativeToScVal(MAIN_RULE, { type: "u32" }), ...args]),
+  );
+}
+
+/** Announces a payment above the daily limit. The only order one device may give alone. */
+export function queuePayment(
+  vault: string,
+  policy: string,
+  payment: { to: string; amount: bigint },
+): xdr.Operation {
+  return callPolicy(vault, policy, "queue", [address(payment.to), i128(payment.amount)]);
+}
+
+/** Unlocks the vault after every incident is closed. */
+export function renewVault(vault: string, policy: string): xdr.Operation {
+  return callPolicy(vault, policy, "renew", []);
+}
+
+/** Lets one device pay this address from now on. */
+export function saveRecipient(vault: string, policy: string, recipient: string): xdr.Operation {
+  return callPolicy(vault, policy, "save_recipient", [address(recipient)]);
+}

@@ -18,11 +18,14 @@ export function recordId(name: string, owner: string): Uint8Array {
   return hash(concat(utf8(name), new Uint8Array(1), addressXdr(owner)));
 }
 
+/** How the registry remembers a version that existed before the record. */
+export function versionDigest(version: string): Uint8Array {
+  return hash(utf8(version)).slice(0, DIGEST_LENGTH);
+}
+
 /** The registry's list of releases that existed before the record, in the order it expects. */
 export function buildBaseline(versions: Iterable<string>): Uint8Array {
-  const digests = Array.from(new Set(versions), (version) =>
-    hash(utf8(version)).slice(0, DIGEST_LENGTH),
-  );
+  const digests = Array.from(new Set(versions), versionDigest);
   return concat(...digests.sort(compareBytes));
 }
 

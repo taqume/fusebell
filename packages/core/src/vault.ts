@@ -11,7 +11,7 @@ import {
 import { compareBytes } from "./bytes.js";
 
 /** Rule 0 is the vault's only context rule. */
-const MAIN_RULE = 0;
+export const MAIN_RULE = 0;
 
 /** An existing Stellar account. It signs a nested authorization entry, for example in Freighter. */
 export interface DelegatedSigner {
@@ -35,14 +35,16 @@ const symbol = (name: string) => xdr.ScVal.scvSymbol(name);
 const bytes = (data: Uint8Array) => nativeToScVal(data, { type: "bytes" });
 const address = (value: string) => Address.fromString(value).toScVal();
 
-function struct(fields: Record<string, xdr.ScVal>): xdr.ScVal {
+/** A contract struct: a map with its field names in order. */
+export function scvStruct(fields: Record<string, xdr.ScVal>): xdr.ScVal {
   const entries = Object.entries(fields).sort(([a], [b]) => (a < b ? -1 : 1));
   return xdr.ScVal.scvMap(
     entries.map(([name, val]) => new xdr.ScMapEntry({ key: symbol(name), val })),
   );
 }
 
-type SignerId =
+/** What identifies a signer, without the means to sign. */
+export type SignerId =
   | Pick<DelegatedSigner, "kind" | "address">
   | Pick<ExternalSigner, "kind" | "verifier" | "key">;
 
@@ -68,7 +70,7 @@ export function compareSigners(a: SignerId, b: SignerId): number {
 
 /** What every signer commits to: this vault, this rule and this one transaction. */
 export function authPreimage(vault: string, signaturePayload: Uint8Array): xdr.ScVal {
-  return struct({
+  return scvStruct({
     account: address(vault),
     context_rule_ids: xdr.ScVal.scvVec([nativeToScVal(MAIN_RULE, { type: "u32" })]),
     signature_payload: bytes(signaturePayload),
@@ -111,7 +113,7 @@ export async function buildVaultAuth(
           return new xdr.ScMapEntry({ key: signerScVal(signer), val: bytes(proof) });
         }),
       );
-      const signatureScVal = struct({
+      const signatureScVal = scvStruct({
         context_rule_ids: xdr.ScVal.scvVec([nativeToScVal(MAIN_RULE, { type: "u32" })]),
         signers: xdr.ScVal.scvMap(signatures),
       });

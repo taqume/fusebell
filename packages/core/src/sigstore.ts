@@ -1,4 +1,5 @@
 import { fromBase64, toBase64, toHex, utf8 } from "./bytes.js";
+import type * as registry from "./generated/registry.js";
 import { encodeName, requestNpm, type NpmOptions } from "./npm.js";
 import { toRawSignature, verifyP256 } from "./signature.js";
 import { hash } from "@stellar/stellar-sdk/base";
@@ -89,6 +90,17 @@ export function parseTimeProof(document: AttestationsDocument): TimeProof | null
     integratedTime: BigInt(entry.integratedTime),
     logIndex: BigInt(entry.logIndex),
     signedEntryTimestamp: toRawSignature(fromBase64(timestamp)),
+  };
+}
+
+/** The record as the registry contract takes it. */
+export function timeProofArgument(proof: TimeProof): registry.TimeProof {
+  return {
+    envelope_hash: utf8(proof.envelopeHash),
+    dsse_signature: utf8(proof.dsseSignature),
+    integrated_time: proof.integratedTime,
+    log_index: proof.logIndex,
+    signed_entry_timestamp: proof.signedEntryTimestamp,
   };
 }
 

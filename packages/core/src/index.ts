@@ -7,3 +7,8 @@ export * from "./passkey.js";
 export * from "./signature.js";
 export * from "./sigstore.js";
 export * from "./vault.js";
+export * as policy from "./generated/policy.js";
+export * as registry from "./generated/registry.js";
+export * from "./stellar.js";
+export * from "./registry-state.js";
+export * from "./vault-calls.js";
