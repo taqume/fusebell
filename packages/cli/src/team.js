@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { createInterface } from "node:readline/promises";
 import { getPackage, registry, submit, toHex, utf8, versionDigest } from "@fusebell/core";
 import {
   Address,
@@ -15,6 +16,8 @@ import { formatAmount, print, transactionLink } from "./text.js";
 
 /** Time the second member has to sign. */
 const DAY = 86_400;
+/** Ten XLM. Registering a package with 1,557 releases took 2.1. */
+const MAX_FEE = 100_000_000n;
 
 /** Creates an account that only its members control: two of three signatures, no master key. */
 export async function createTeam(payer, members) {
@@ -72,7 +75,7 @@ export async function propose(project, method, args) {
 }
 
 /** The second member's step: shows what the file does, signs it and sends it. */
-export async function signFile(path) {
+export async function signFile(path, { yes } = {}) {
   if (!path) throw new Error("Name the transaction file: fusebell sign <file>");
   const transaction = TransactionBuilder.fromXDR(
     readFileSync(path, "utf8").trim(),
@@ -81,7 +84,16 @@ export async function signFile(path) {
   const { method, args, lines } = describe(transaction);
   print("This transaction", ...lines, "");
   await verify(method, args);
+  if (!yes) await confirm("Sign it?");
   await signAndForward(transaction, path);
+}
+
+/** A signature needs a person at the keyboard, or the explicit `--yes` of a script. */
+async function confirm(question) {
+  if (!process.stdin.isTTY) throw new Error("Not signed. Add --yes to sign without a question");
+  const terminal = createInterface({ input: process.stdin, output: process.stdout });
+  const answer = await terminal.question(`${question} (y/N) `).finally(() => terminal.close());
+  if (!/^y(es)?$/i.test(answer.trim())) throw new Error("Not signed");
 }
 
 /** Sends the transaction once enough members signed. Until then it goes to a file. */
@@ -134,29 +146,35 @@ const CALLS = {
   guards: ["package", "owner", "guards"],
 };
 
-function describe(transaction) {
-  const [operation, ...others] = transaction.operations;
+export function describe(transaction, project = readProject()) {
+  // A fee bump has no operations of its own.
+  const [operation, ...others] = transaction.operations ?? [];
   const call =
     operation?.type === "invokeHostFunction" &&
     operation.func.type === "hostFunctionTypeInvokeContract" &&
     operation.func.invokeContract;
-  const labels = call && CALLS[String(call.functionName)];
-  if (!labels || others.length) throw new Error("This file is not a Fusebell team transaction");
+  const method = String(call && call.functionName);
+  const labels = Object.hasOwn(CALLS, method) ? CALLS[method] : [];
+  if (!labels.length || others.length || call.args.length !== labels.length) throw new Error("This file is not a Fusebell team transaction");
   const contract = Address.fromScAddress(call.contractAddress).toString();
-  const { registry: expected, team } = readProject();
-  if (contract !== expected || transaction.source !== team) {
+  const { registry: expected, team } = project;
+  const sources = [transaction.source, operation.source ?? team];
+  if (contract !== expected || sources.some((source) => source !== team)) {
     throw new Error(`This file is about another registry or team than ${PROJECT_FILE}`);
   }
+  const fee = BigInt(transaction.fee);
+  if (fee > MAX_FEE) throw new Error(`This file offers a network fee of ${formatAmount(fee)} XLM`);
   const values = call.args.map((arg) => scValToNative(arg));
   const lines = [
-    `  calls             ${call.functionName} on ${contract}`,
+    `  calls             ${method} on ${contract}`,
     ...labels.flatMap((label, i) => {
       if (!label) return [];
       const money = label === "fee" || label === "amount";
       return `  ${label.padEnd(17)} ${money ? formatAmount(values[i]) : decode(values[i])}`;
     }),
+    `  network fee       up to ${formatAmount(fee)} XLM`,
   ];
-  return { method: String(call.functionName), args: values, lines };
+  return { method, args: values, lines };
 }
 
 /** Checks what a member cannot see in the text, before they sign. */

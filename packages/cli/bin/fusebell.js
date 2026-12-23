@@ -14,7 +14,7 @@ Set up
 Release
   pack                    build the exact file to publish
   approve <file.tgz>      rebuild it from source, show the changes, sign the approval
-  sign <file>             second member: show, sign and send a prepared transaction
+  sign <file> [--yes]     second member: show, sign and send a prepared transaction
   gate [file.tgz]         stop on young or reported dependencies, or a file without approval
   accept <package@version>  let one young dependency through, needs two members
 
@@ -38,6 +38,7 @@ const flag = { type: "boolean" };
 const OPTIONS = {
   json: flag,
   once: flag,
+  yes: flag,
   help: { ...flag, short: "h" },
   own: text,
   dependency: text,
@@ -52,7 +53,7 @@ const COMMANDS = {
   init: [0, 0, async (_, options) => (await import("../src/init.js")).init(options)],
   pack: [0, 0, async () => (await import("../src/release.js")).pack()],
   approve: [1, 1, async ([file]) => (await import("../src/release.js")).approve(file)],
-  sign: [1, 1, async ([file]) => (await import("../src/team.js")).signFile(file)],
+  sign: [1, 1, async ([file], options) => (await import("../src/team.js")).signFile(file, options)],
   gate: [0, 1, async ([file]) => (await import("../src/gate.js")).gate(file)],
   accept: [1, 1, async ([id]) => (await import("../src/gate.js")).accept(id)],
   watch: [0, 0, async (_, options) => (await import("../src/records.js")).watch(options)],

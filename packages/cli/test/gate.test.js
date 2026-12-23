@@ -5,14 +5,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildBaseline, toBase64 } from "@fusebell/core";
-import { Keypair } from "@stellar/stellar-sdk/base";
+import {
+  Account,
+  Address,
+  Keypair,
+  Operation,
+  StrKey,
+  TransactionBuilder,
+  nativeToScVal,
+} from "@stellar/stellar-sdk/base";
 import { acceptedExceptions, judgeDependencies, readLockfile } from "../src/gate.js";
 import { integrityOf, readTarball } from "../src/tarball.js";
-import { unpublishedInBaseline } from "../src/team.js";
-import { formatAmount, parseAmount } from "../src/text.js";
+import { describe, unpublishedInBaseline } from "../src/team.js";
+import { clean, formatAmount, parseAmount, toJson } from "../src/text.js";
 
 const NOW = Date.parse("2026-12-24T12:00:00Z");
-const hoursAgo = (hours) => new Date(NOW - hours * 3_600_000).toISOString();
 const dependency = (name, extra) => ({
   name,
   version: "1.0.0",
@@ -31,6 +38,12 @@ test("the lock file yields every registry package, nested ones included", () => 
       "node_modules/a": { version: "1.0.0", integrity: "sha512-a", resolved },
       "node_modules/a/node_modules/@s/b": { version: "2.0.0", integrity: "sha512-b", resolved },
       "node_modules/alias": { name: "real", version: "3.0.0", integrity: "sha512-c", resolved },
+      "node_modules/a/node_modules/in": { version: "1.0.0", inBundle: true },
+      "node_modules/a/node_modules/out": {
+        version: "1.0.0",
+        inBundle: true,
+        resolved: "https://evil.example/out.tgz",
+      },
       "node_modules/git": { version: "1.0.0", resolved: "git+ssh://git@example.com/x.git#1" },
     },
   };
@@ -41,6 +54,8 @@ test("the lock file yields every registry package, nested ones included", () => 
       ["a", "1.0.0", false],
       ["@s/b", "2.0.0", false],
       ["real", "3.0.0", false],
+      ["in", "1.0.0", false],
+      ["out", "1.0.0", true],
       ["git", "1.0.0", true],
     ],
   );
@@ -55,24 +70,38 @@ test("the lock file yields every registry package, nested ones included", () => 
 });
 
 test("young, unknown and foreign dependencies stop a release", () => {
-  const publishedAt = new Map([
-    ["old@1.0.0", hoursAgo(72)],
-    ["young@1.0.0", hoursAgo(71.9)],
+  const release = (hours, integrity = "sha512-x") => ({
+    publishedAt: hours === null ? null : new Date(NOW - hours * 3_600_000),
+    integrity,
+  });
+  const releases = new Map([
+    ["old@1.0.0", release(72)],
+    ["young@1.0.0", release(71.9)],
+    ["swapped@1.0.0", release(100, "sha512-npm")],
+    ["undated@1.0.0", release(null)],
+    ["bundled@1.0.0", release(100)],
   ]);
   const dependencies = [
+    dependency("swapped"),
+    dependency("old", { integrity: null }),
+    dependency("undated"),
+    dependency("bundled", { integrity: null, bundled: true }),
     dependency("old"),
     dependency("young"),
     dependency("gone"),
     dependency("git", { outside: true }),
   ];
-  const judge = (accepted) => judgeDependencies(dependencies, { publishedAt, accepted, now: NOW });
+  const judge = (accepted) => judgeDependencies(dependencies, { releases, accepted, now: NOW });
   assert.deepEqual(judge(new Set()), [
+    "swapped@1.0.0: package-lock.json does not name the file npm lists",
+    "old@1.0.0: package-lock.json does not name the file npm lists",
+    "undated@1.0.0 is 0 hours old, 72 are required",
     "young@1.0.0 is 71 hours old, 72 are required",
     "gone@1.0.0 is not on npm",
     "git@1.0.0 does not come from npm's registry",
   ]);
-  assert.equal(judge(new Set(["young@1.0.0:sha512-x"])).length, 2);
-  assert.equal(judge(new Set(["young@1.0.0:sha512-y"])).length, 3, "another file is not accepted");
+  assert.equal(judge(new Set(["young@1.0.0:sha512-x"])).length, 5);
+  assert.equal(judge(new Set(["young@1.0.0:sha512-y"])).length, 6, "another file is not accepted");
 });
 
 test("an exception needs valid signatures of two members", () => {
@@ -94,6 +123,39 @@ test("a baseline with a version npm does not show is noticed", () => {
   const baseline = buildBaseline(["1.0.0", "1.0.1", "9.9.9"]);
   assert.equal(unpublishedInBaseline(baseline, ["1.0.0", "1.0.1", "1.0.2"]), 1);
   assert.equal(unpublishedInBaseline(baseline, ["1.0.0", "1.0.1", "9.9.9"]), 0);
+});
+
+test("a member signs only a plain team call that is shown in full", () => {
+  const team = Keypair.random().publicKey();
+  const registry = StrKey.encodeContract(Buffer.alloc(32, 1));
+  const bytes = (text) => nativeToScVal(Buffer.from(text), { type: "bytes" });
+  const args = [bytes("wallet"), Address.fromString(team).toScVal()];
+  const build = ({ method = "leave", source, fee = "100", ...rest } = {}) =>
+    new TransactionBuilder(new Account(team, "1"), { fee, networkPassphrase: "test" })
+      .addOperation(
+        Operation.invokeContractFunction({
+          contract: registry,
+          function: method,
+          args: rest.args ?? args,
+          source,
+        }),
+      )
+      .setTimeout(60)
+      .build();
+  const show = (options) => describe(build(options), { registry, team });
+  assert.match(show().lines.join("\n"), /leave on C.*wallet.*network fee {7}up to 0\.00001 XLM/s);
+  assert.throws(() => show({ method: "add_key" }), /not a Fusebell team transaction/);
+  assert.throws(() => show({ method: "toString" }), /not a Fusebell team transaction/);
+  assert.throws(() => show({ args: [...args, bytes("x")] }), /not a Fusebell team transaction/);
+  assert.throws(() => show({ source: Keypair.random().publicKey() }), /another registry or team/);
+  assert.throws(() => show({ fee: "100000001" }), /network fee/);
+});
+
+test("text from npm cannot reorder or hide what a terminal shows", () => {
+  const text = "a\u202eb\u009bc\u2066";
+  assert.equal(clean(text), "abc");
+  assert.equal(toJson({ text }), '{"text":"a\\u202eb\\u009bc\\u2066"}');
+  assert.deepEqual(JSON.parse(toJson({ text }, 2)), { text });
 });
 
 test("a package file is read without unpacking it", () => {

@@ -1,10 +1,10 @@
 import { check as checkPackage } from "@fusebell/core";
-import { clean } from "./text.js";
+import { clean, toJson } from "./text.js";
 
 /** Its output and exit codes are public. */
 export async function check(spec, json) {
   const result = await checkPackage(spec);
-  if (json) console.log(JSON.stringify(result, null, 2));
+  if (json) console.log(toJson(result, 2));
   else show(result);
   process.exitCode = result.signatureValid ? 0 : 1;
 }

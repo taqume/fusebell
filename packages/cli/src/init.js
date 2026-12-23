@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import {
@@ -19,6 +19,11 @@ const WORKFLOW = ".github/workflows/fusebell.yml";
 const CHALLENGE_WINDOW = 1_800n;
 const DEFAULT_BOUNTY = "50";
 
+const { version: VERSION } = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+);
+
+/** Names one exact version: this job must not run a release of ours that nobody looked at. */
 const WORKFLOW_TEXT = `name: Fusebell gate
 on: [push, pull_request]
 permissions:
@@ -32,7 +37,7 @@ jobs:
         with:
           node-version: 24
       # Before npm ci: a poisoned dependency must not get to run its install script.
-      - run: npx --yes fusebell gate
+      - run: npx --yes fusebell@${VERSION} gate
 `;
 
 /**

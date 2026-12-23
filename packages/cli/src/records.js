@@ -1,8 +1,8 @@
-import { readHeartbeat, readRecord, registry, sendCall } from "@fusebell/core";
+import { CALL_OPTIONS, readHeartbeat, readRecord, registry, sendCall } from "@fusebell/core";
 import { connect, folderStore, tick } from "@fusebell/watcher";
 import { choosePackage, loadKey, network, readProject, server } from "./project.js";
 import { explain, packageArguments, propose } from "./team.js";
-import { clean, formatAmount, parseAmount, print, transactionLink } from "./text.js";
+import { clean, formatAmount, parseAmount, print, toJson, transactionLink } from "./text.js";
 
 const EVIDENCE_FOLDER = ".fusebell/evidence";
 const ROUND_SECONDS = 10;
@@ -47,7 +47,7 @@ export async function watch({ once, json }) {
   const known = new Map();
   for (;;) {
     const result = await tick(config);
-    if (json) console.log(JSON.stringify(result));
+    if (json) console.log(toJson(result));
     else report(result, known);
     if (once) {
       process.exitCode = result.status === "ok" ? 0 : 1;
@@ -81,10 +81,8 @@ export async function panic(name) {
     ...network,
     publicKey: guard.publicKey(),
   });
-  const call = await client.panic({
-    ...packageArguments(project, choosePackage(project, name)),
-    guard: guard.publicKey(),
-  });
+  const record = packageArguments(project, choosePackage(project, name));
+  const call = await client.panic({ ...record, guard: guard.publicKey() }, CALL_OPTIONS);
   if (call.simulation.error) throw new Error(explain(call.simulation.error));
   const { succeeded, hash } = await sendCall(server, call, guard);
   if (!succeeded) throw new Error(`The transaction failed: ${transactionLink(hash)}`);

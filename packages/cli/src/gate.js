@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import {
+  NpmError,
   fromBase64,
   getPackage,
   readRecord,
@@ -29,28 +30,37 @@ export function readLockfile(text) {
     if (!path.includes("node_modules/") || entry.link) continue;
     const name = entry.name ?? path.slice(path.lastIndexOf("node_modules/") + 13);
     const { version, integrity, resolved } = entry;
-    const outside = !resolved?.startsWith("https://registry.npmjs.org/") && !entry.inBundle;
+    // A bundled copy lies inside its parent's file, so it has no address and digest of its own.
+    const bundled = Boolean(entry.inBundle) && !resolved;
+    const outside = !resolved?.startsWith("https://registry.npmjs.org/") && !bundled;
     // One version may appear several times. Copies that differ are all judged.
-    const dependency = { name, version, integrity: integrity ?? null, outside };
+    const dependency = { name, version, integrity: integrity ?? null, outside, bundled };
     found.set(JSON.stringify(dependency), dependency);
   }
   return [...found.values()];
 }
 
-/** Reasons to stop, or an empty list. `ages` maps `name@version` to its publication time. */
-export function judgeDependencies(dependencies, { publishedAt, accepted, now }) {
+/** Reasons to stop, or an empty list. `releases` maps `name@version` to what npm lists. */
+export function judgeDependencies(dependencies, { releases, accepted, now }) {
   const reasons = [];
-  for (const { name, version, integrity, outside } of dependencies) {
+  for (const { name, version, integrity, outside, bundled } of dependencies) {
     const id = `${name}@${version}`;
     if (accepted.has(`${id}:${integrity}`)) continue;
     if (outside) {
       reasons.push(`${id} does not come from npm's registry`);
       continue;
     }
-    const time = publishedAt.get(id);
-    const hours = time ? (now - Date.parse(time)) / 3_600_000 : null;
-    if (hours === null) reasons.push(`${id} is not on npm`);
-    else if (hours < MIN_AGE_HOURS) {
+    const release = releases.get(id);
+    if (!release) {
+      reasons.push(`${id} is not on npm`);
+      continue;
+    }
+    if (!bundled && (!integrity || integrity !== release.integrity)) {
+      reasons.push(`${id}: package-lock.json does not name the file npm lists`);
+      continue;
+    }
+    const hours = release.publishedAt ? (now - release.publishedAt.getTime()) / 3_600_000 : 0;
+    if (hours < MIN_AGE_HOURS) {
       reasons.push(`${id} is ${Math.floor(hours)} hours old, ${MIN_AGE_HOURS} are required`);
     }
   }
@@ -75,17 +85,22 @@ export function acceptedExceptions(exceptions, members) {
   return accepted;
 }
 
-async function publicationTimes(dependencies) {
+async function readReleasesOnNpm(dependencies) {
   const names = [...new Set(dependencies.filter((d) => !d.outside).map(({ name }) => name))];
-  const times = new Map();
+  const releases = new Map();
   const next = async () => {
     for (let name = names.pop(); name; name = names.pop()) {
-      const { publishedAt } = await getPackage(name);
-      for (const [version, time] of publishedAt) times.set(`${name}@${version}`, time);
+      const found = await getPackage(name).catch((error) => {
+        if (error instanceof NpmError && error.status === 404) return null;
+        throw error;
+      });
+      for (const release of found?.releases ?? []) {
+        releases.set(`${name}@${release.version}`, release);
+      }
     }
   };
   await Promise.all(Array.from({ length: REQUESTS_AT_ONCE }, next));
-  return times;
+  return releases;
 }
 
 const dependenciesHere = () => {
@@ -100,14 +115,14 @@ const dependenciesHere = () => {
 export async function gate(file) {
   const project = readProject();
   const dependencies = dependenciesHere();
-  const [publishedAt, { signers }] = await Promise.all([
-    publicationTimes(dependencies),
+  const [releases, { signers }] = await Promise.all([
+    readReleasesOnNpm(dependencies),
     readSigners(project.team),
   ]);
   const members = signers.map(({ address }) => address);
   const accepted = acceptedExceptions(project.exceptions, members);
   const reasons = [
-    ...judgeDependencies(dependencies, { publishedAt, accepted, now: Date.now() }),
+    ...judgeDependencies(dependencies, { releases, accepted, now: Date.now() }),
     ...(await judgeRecords(project)),
     ...(file ? [await judgeRelease(project, file)].flat() : []),
   ];
