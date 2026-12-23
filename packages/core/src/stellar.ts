@@ -113,6 +113,9 @@ export async function submit(server: Server, transaction: Transaction): Promise<
   throw new Error(`No ledger included transaction ${sent.hash} in time`);
 }
 
+/** Contract operations need a simulation for their resources, classic ones do not support it. */
+const SIMULATED = new Set(["invokeHostFunction", "extendFootprintTtl", "restoreFootprint"]);
+
 /** Signs and sends one operation. */
 export async function invoke(
   server: Server,
@@ -121,9 +124,12 @@ export async function invoke(
   operation: xdr.Operation,
 ): Promise<Receipt> {
   const transaction = await buildTransaction(server, networkPassphrase, source.publicKey(), operation);
-  const simulation = await server.simulateTransaction(transaction);
-  assertSimulated(simulation);
-  const ready = assembleTransaction(transaction, simulation).build();
+  let ready = transaction;
+  if (SIMULATED.has(operation.body.type)) {
+    const simulation = await server.simulateTransaction(transaction);
+    assertSimulated(simulation);
+    ready = assembleTransaction(transaction, simulation).build();
+  }
   ready.sign(source);
   return submit(server, ready);
 }
