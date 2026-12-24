@@ -8,8 +8,8 @@ import evidence from "../../../docs/evidence.json" with { type: "json" };
  * The first watcher. apps/cron calls it every minute. Two rounds at the same time do no harm,
  * because the contract accepts only one report.
  *
- * An instance that stays warm keeps what it saw. A cold one starts over, which only costs a
- * larger download: the chain holds everything that matters.
+ * An instance that stays warm keeps what it saw. A cold one starts over and has lost the
+ * signatures of releases that npm deleted meanwhile. The second watcher stores them.
  */
 const seen = { evidence: memoryStore(), memory: new Map() };
 

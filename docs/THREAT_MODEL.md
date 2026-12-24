@@ -27,7 +27,7 @@ Nobody else has a say. There is no admin key, no vote and no server between the 
 | Seal used up in a stranger's record | The record's owner is inside the seal | own_package.rs |
 | Altered signature | The network's own P-256 check refuses it | judge row 8, 2,016 altered signatures |
 | Team hides an incident | The count never falls. Closing an incident does not unlock an account, its user does | [tests](../contracts/registry/src/tests) |
-| Team takes the bounty back when it is needed | Seven days of notice, and never while a claim or an incident is open | tests |
+| Team takes the bounty back when it is needed | Seven days of notice, and never while a claim or an incident is open. Not airtight, see limits | tests |
 | Team is tricked into approving a bad file | Each member's own computer rebuilds the release from its source and shows what changed. One guard can raise panic | [release.js](../packages/cli/src/release.js), judge row 11 |
 | Fresh poisoned dependency with a proper record | `fusebell gate` refuses releases younger than 72 hours | [gate.test.js](../packages/cli/test/gate.test.js) |
 | The wallet lies about a payment | The second device signs on a page of another domain, which has no runtime dependency, decodes the request itself and refuses what it cannot show | [approve.spec.js](../e2e/approve.spec.js) |
@@ -44,6 +44,8 @@ These are not solved. They follow from the design or from the world around it.
 - **A saved recipient** can always be paid with one device. Whoever saves a wrong address loses that protection.
 - **An authorised bad release** is not an incident. If two members approve malicious code, only the panic button is left.
 - **Dependencies** can be watched only if their releases almost always have a publish record. Most packages do not qualify yet.
+- **A team can pay its own bounty to itself.** It can publish an unapproved release and report it, or add a signing key of its own a week before. A bounty is an offer, not a deposit held for hunters. Only the team's money is at stake, and the incident stays on record. `fusebell status` shows added keys.
+- **The first watcher forgets.** Vercel may restart it at any time, and npm deletes a signature together with its release. The second watcher stores what it saw.
 - **npm changes its signing key:** reports signed with a new key count seven days after the team added it. The watcher warns at once and keeps the evidence.
 - **npm changes its attestation key, or Sigstore ends Rekor v1:** claims about new releases could no longer be refuted on this registry. The watcher reports `degraded`, and teams should stop using the dependency rule until a new registry exists.
 - **Refutations can be copied on their way.** A false claimant can save their own deposit like this. The claim is cancelled either way.
