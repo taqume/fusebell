@@ -9,6 +9,8 @@
 
 When a crypto wallet's code is hijacked, the first bot to prove it on Stellar earns the bounty. From that proof on, the wallet's accounts ask for a second device before paying anyone new.
 
+Until that proof arrives, a thief with one device can send new recipients no more than the daily limit. Anything larger waits 24 hours, and a proof in that time cancels it.
+
 **[▶ Try it live](https://fusebell.vercel.app)** (no wallet, no install) · **[2-minute video](https://www.youtube.com/watch?v=Tc9nykdl2d8)** · **[Contract on testnet](https://stellar.expert/explorer/testnet/contract/CAOF2LD2JR7S2ERFUMP3AFVHCDTM2WMHIPHNJBJOWCZI7M6RIOSUZGLH)**
 
 [![One stolen key, two accounts: one loses 3,000, one refuses](docs/media/replay.gif)](https://fusebell.vercel.app/#replay)
@@ -50,6 +52,8 @@ flowchart LR
 The evidence is npm's own signature, checked inside the contract. Nobody votes, no contract has an admin key, and a recorded incident cannot be erased.
 
 ## See it on Stellar
+
+**Live run on 24 December 2026 (UTC):** npm listed an unapproved release of our own package at 18:54:54. Our watcher proved it on Stellar at 18:55:09, and an account that follows the package refused a thief at 18:55:14. [Twenty seconds in all](docs/EVIDENCE.md#our-own-package).
 
 | What happened | Result | Transaction |
 |---|---|---|
@@ -113,7 +117,9 @@ It takes about 2 minutes and prints PASS or FAIL with an explorer link for every
 - **1,066** past releases of 71 popular packages measured. On packages where the dependency rule is offered, it would have raised a false alarm on 0.5% of releases. A false alarm never freezes money: saved recipients work as usual, new ones need the second device.
 - npm's real signatures on **20 malicious releases from known attacks**, including chalk, debug, axios, xrpl and @ensdomains/ensjs, are all accepted as proof.
 - Someone outside the team, invited by us, built a vault on the live site with their own Varial (formerly Freighter) key and passkey, and [paid with both](https://stellar.expert/explorer/testnet/tx/99f2a48b382ef52681c01f40d7b66bb91fe11b46e7e5de2356f8a1b5abe6d203).
-- **67 contract tests**, most of them attacks, plus 23 end-to-end tests. CI runs them on every push.
+- **68 contract tests**, most of them attacks, plus 24 end-to-end tests. CI runs them on every push.
+- One of them plays random sequences of reports, claims, payouts and withdrawals. After every step, the registry holds exactly the bounties, deposits and waiting rewards it owes.
+- CI also rebuilds every contract from source and gets the [committed files](contracts/wasm/SHA256SUMS), byte for byte. The contracts on testnet run these files.
 
 `npm test` runs everything. [How we measured](docs/EVIDENCE.md)
 
@@ -147,12 +153,6 @@ await send([device, passkey], addPolicy(account, policy, {
 
 [subscribe.mjs](examples/subscribe/subscribe.mjs) is the whole program. `npm run example:subscribe` runs it on testnet, and so does CI on every push.
 
-- **For:** teams that ship wallets and SDKs, who carry the loss today.
-- **Cost:** a refundable bounty the team chooses, and one fixed fee per incident.
-- **Open to other contracts:** a vault or lending pool can read the same incident counter with one call, `state(package, owner)`. We wrote the interface as a [draft SEP](docs/SEP.md).
-
-## Repository
-
 **A wallet made with [Smart Account Kit](https://github.com/stellar/smart-account-kit)** subscribes with the kit's own calls and the same settings:
 
 ```js
@@ -164,6 +164,12 @@ await kit.multiSigners.adminOperation(subscribe, bothPasskeys, { resolveContextR
 ```
 
 [main.js](examples/smart-account-kit/main.js) is the whole program. `npm run example:kit` opens it in your browser, and CI runs it with test passkeys.
+
+- **For:** teams that ship wallets and SDKs, who carry the loss today.
+- **Cost:** a refundable bounty the team chooses, and one fixed fee per incident.
+- **Open to other contracts:** a vault or lending pool can read the same incident counter with one call, `state(package, owner)`. We wrote the interface as a [draft SEP](docs/SEP.md).
+
+## Repository
 
 ```
 contracts/   registry, account policy, vault, passkey verifier (Rust, Soroban)
