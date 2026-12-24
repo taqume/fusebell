@@ -58,7 +58,7 @@ The evidence is npm's own signature, checked inside the contract. Nobody votes, 
 | Same theft on an account without Fusebell | thief gets the money | [`0960d6e8`](https://stellar.expert/explorer/testnet/tx/0960d6e84f62dded9ca54008da3e7316dabfcfaa083585e43177fea215da4230) |
 | Rent to a saved recipient during the lock | paid | [`fa2713c4`](https://stellar.expert/explorer/testnet/tx/fa2713c46402efa894c3787c89ce729d2d565d46cb836762f270b576481dd899) |
 | False claim against a healthy package | cancelled, claimant loses the deposit | [`76f50b4b`](https://stellar.expert/explorer/testnet/tx/76f50b4bd781afb8e86b7d4b55c1537707755127a1aa242cf9e31c287f6bd3be) |
-| Our own npm package released before its approval counted | caught by our watcher in 14 s | [`3b57ab50`](https://stellar.expert/explorer/testnet/tx/3b57ab504d7acea71be074d22c75e1377dc4a5e79c1132a2aa535465557bbd87) |
+| Our own npm package released without approval | caught by our watcher in 15 s, a thief refused on [an account that follows it](docs/EVIDENCE.md#our-own-package) | [`a648073b`](https://stellar.expert/explorer/testnet/tx/a648073b88b047bb5dfab74c812d37988b12c7cfe1c9db3cb8ad08a2dc24ea87) |
 
 | Contract | Testnet address |
 |---|---|
