@@ -15,6 +15,11 @@ const PROJECT = {
   packages: [{ name: "fusebell-test-only", rule: "own" }],
 };
 
+/** `npm test` hands this repository's npm settings on, and they would forbid every script. */
+const environment = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !/^npm_config_/i.test(name)),
+);
+
 /** Commits a small package and builds its file. `scripts` note in `ran` that they ran. */
 function commitPackage(t, scripts) {
   const folder = mkdtempSync(join(tmpdir(), "fusebell-test-"));
@@ -42,7 +47,7 @@ function commitPackage(t, scripts) {
         cwd: source,
         encoding: "utf8",
         // Stops after the review, because there is no key to sign with.
-        env: { ...process.env, FUSEBELL_RPC: "https://127.0.0.1:1", FUSEBELL_IDENTITY: "" },
+        env: { ...environment, FUSEBELL_RPC: "https://127.0.0.1:1", FUSEBELL_IDENTITY: "" },
       },
     );
   return { approve, ran };
