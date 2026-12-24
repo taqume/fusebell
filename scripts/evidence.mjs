@@ -153,7 +153,7 @@ if (!evidence.team) {
   const deposit = { from: members[0].publicKey(), to: evidence.team, amount: xlm(2_000) };
   await send(members[0], transfer(XLM, deposit));
 }
-evidence.packages = [{ name: healthy.name, owner: evidence.team }];
+evidence.packages ??= [{ name: healthy.name, owner: evidence.team }];
 evidence.watchers = watchers.map((key, i) => ({
   name: ["Vercel, every minute", "GitHub Actions, every five minutes"][i],
   address: key.publicKey(),
