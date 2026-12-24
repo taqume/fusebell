@@ -1,6 +1,6 @@
 {
   "name": "fusebell",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Prove unauthorised npm releases on Stellar testnet: release approvals, a bounty, a watcher and a release gate",
   "keywords": [
     "npm",
