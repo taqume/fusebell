@@ -30,7 +30,7 @@ The axios release was deleted from npm long ago. We use its public name, version
 
 [`fusebell-demo-wallet`](https://www.npmjs.com/package/fusebell-demo-wallet) belongs to our team account on Stellar. Two members approved version 1.0.0 at 00:05:13 UTC on 24 December 2026. An approval counts after 15 minutes. The release was published by mistake before that.
 
-npm lists it since 00:10:53. The hosted watcher sealed npm's signature at 00:10:58 and reported it at 00:11:08, 14 seconds after npm's own time. Nobody had started it by hand. It wakes once a minute, so other releases can take a minute longer. npm had accepted the upload about three minutes before it listed the release. Nobody could install it in that time, and we do not count it.
+npm lists it since 00:10:53. The hosted watcher sealed npm's signature at 00:10:58 and reported it at 00:11:08, 14 seconds after npm's own time. Nobody had started it by hand. It wakes once a minute, so other releases can take a minute longer. npm had accepted the upload about three minutes before it listed the release. We do not count that time, because no watcher can see the release before npm lists it.
 
 ## Cost
 
