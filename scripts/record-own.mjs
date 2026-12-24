@@ -24,6 +24,7 @@ if (!states.get(version).closed) throw new Error("The registry has no report of 
 if (transaction.status !== "SUCCESS") throw new Error(`Transaction ${hash}: ${transaction.status}`);
 
 const at = new Date(Number(transaction.createdAt) * 1_000);
+const { sealedAt } = evidence.ownPackage?.transaction === hash ? evidence.ownPackage : {};
 evidence.ownPackage = {
   ...ref,
   version,
@@ -31,6 +32,7 @@ evidence.ownPackage = {
   signature: toHex(release.signatures[0].raw),
   transaction: hash,
   publishedAt: release.publishedAt.toISOString(),
+  ...(sealedAt && { sealedAt }),
   reportedAt: at.toISOString(),
   seconds: Math.round((at - release.publishedAt) / 1_000),
 };

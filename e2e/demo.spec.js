@@ -49,6 +49,33 @@ for (const [width, height] of [
   });
 }
 
+test("the story and the circuits fit on a small laptop's screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(DEMO);
+  const [bar, board] = await page.evaluate(() =>
+    [".top", ".board"].map((selector) => document.querySelector(selector).offsetHeight),
+  );
+  expect(bar + board).toBeLessThanOrEqual(720);
+});
+
+test("a visitor can go to any step of the recording", async ({ page }) => {
+  await page.goto(DEMO);
+  await page.getByRole("button", { name: "With Fusebell, the transfer is refused" }).click();
+  await expect(balance(page, "plain")).toHaveText("2,000");
+  await expect(balance(page, "vault")).toHaveText("5,000");
+  await expect(page.locator("#steps [aria-current]")).toContainText("Same key, same amount");
+  await page.getByRole("button", { name: "The thief has the user's key" }).click();
+  await expect(balance(page, "plain")).toHaveText("5,000");
+  await expect(page.locator("#steps a")).toHaveCount(1);
+});
+
+test("the bell answers a visitor", async ({ page }) => {
+  await page.goto(DEMO);
+  await page.getByRole("button", { name: "Ring the bell" }).click();
+  await expect(page.locator("#ring-note")).toContainText("needs npm's signature");
+  await expect(page.locator("#hero-bell")).toHaveClass(/ready/, ANSWER);
+});
+
 test("reduced motion shows the result at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(DEMO);
@@ -71,13 +98,16 @@ test("the contract on testnet judges the signature", async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto(DEMO);
   const answer = page.locator("#proof-answer");
-  await page.locator("#signature").scrollIntoViewIfNeeded();
+  await page.locator("#tiles").scrollIntoViewIfNeeded();
   await expect(answer).toHaveAttribute("data-state", "valid", ANSWER);
   await page.getByRole("button", { name: "Change one character" }).click();
   await expect(answer).toHaveAttribute("data-state", "refused", ANSWER);
   await expect(answer).toContainText("Error(Crypto");
   await page.getByRole("button", { name: "Restore npm's signature" }).click();
   await expect(answer).toHaveAttribute("data-state", "valid", ANSWER);
+  await page.locator("#tiles span").first().click();
+  await expect(answer).toHaveAttribute("data-state", "refused", ANSWER);
+  await page.getByText("Edit it as text").click();
   await page.locator("#signature").fill("abc");
   await expect(answer).toContainText("This text has 3 characters");
 });
@@ -140,7 +170,7 @@ test("without testnet, the page says so and the recording still plays", async ({
 }) => {
   await context.route(/stellar\.org/, (route) => route.abort());
   await page.goto(DEMO);
-  await page.locator("#signature").scrollIntoViewIfNeeded();
+  await page.locator("#tiles").scrollIntoViewIfNeeded();
   await expect(page.locator("#proof-answer")).toContainText("does not answer right now");
   await page.locator("#status").scrollIntoViewIfNeeded();
   await expect(page.locator("#watcher-0")).toHaveText("Testnet does not answer right now");

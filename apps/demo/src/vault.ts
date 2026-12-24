@@ -24,6 +24,8 @@ interface Action {
 const buttons: HTMLButtonElement[][] = [];
 
 function unlock(step: number): void {
+  // The drawing lights one more part for each finished step.
+  get("#vault").dataset.stage = String(step);
   for (const button of buttons[step] ?? []) button.disabled = false;
 }
 

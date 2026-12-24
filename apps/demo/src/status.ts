@@ -32,7 +32,7 @@ async function showWatchers(): Promise<void> {
       try {
         const beat = await heartbeat(address);
         const silent = !beat || Date.now() - beat.at.getTime() > SILENT_AFTER_MS;
-        cell.className = silent || beat.status !== "ok" ? "problem" : "";
+        cell.className = silent || beat.status !== "ok" ? "problem" : "alive";
         cell.textContent = beat
           ? `${silent ? "Silent" : beat.status === "ok" ? "Watching" : beat.status}, last sign of life ${ago(beat.at)}`
           : "No sign of life yet";
@@ -53,7 +53,7 @@ async function showPackages(): Promise<void> {
         const record = await recordState(ref);
         if (!record) throw new Error(`${ref.name} has no record`);
         const alarm = record.open ? "Incident open" : record.pending ? "Claim open" : "";
-        cell.className = alarm ? "problem" : "";
+        cell.className = alarm ? "problem" : "alive";
         cell.textContent = `${alarm || "Quiet"}, ${record.count} incident(s) so far`;
       } catch {
         cell.className = "problem";
@@ -74,7 +74,7 @@ export function startStatus(): void {
   get("#status-body").append(
     make(
       "div",
-      {},
+      { className: "card" },
       make("h3", {}, "Watchers"),
       facts(
         evidence.watchers.map(({ name }, i) => [
@@ -85,7 +85,7 @@ export function startStatus(): void {
     ),
     make(
       "div",
-      {},
+      { className: "card" },
       make("h3", {}, "Watched packages"),
       facts(
         evidence.packages.map(({ name }, i) => [
@@ -96,7 +96,7 @@ export function startStatus(): void {
     ),
     make(
       "div",
-      {},
+      { className: "card" },
       make("h3", {}, "Proven incidents"),
       incidents.length
         ? facts(
@@ -109,7 +109,7 @@ export function startStatus(): void {
     ),
     make(
       "div",
-      {},
+      { className: "card" },
       make("h3", {}, "Contracts on testnet"),
       facts(contracts.map(([name, address]) => [name, addressLink(address)])),
     ),

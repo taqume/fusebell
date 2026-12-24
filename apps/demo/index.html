@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0e5a46" />
+    <meta name="theme-color" content="#062a21" />
     <meta
       name="description"
       content="Put a bounty on your own compromise. The first bot to prove a hijacked npm release on Stellar gets paid, and the wallet's accounts ask for a second device."
@@ -15,7 +15,7 @@
   <body>
     <a class="skip" href="#replay">Skip to the replay</a>
     <header class="top">
-      <a class="logo" href="#top"><img src="/logo.svg" alt="Fusebell" width="149" height="38" /></a>
+      <a class="logo" href="#top"><img src="/logo-dark.svg" alt="Fusebell" width="141" height="38" /></a>
       <nav aria-label="Sections">
         <a href="#replay">Replay</a>
         <a href="#proof">Break the proof</a>
@@ -26,177 +26,268 @@
     </header>
 
     <main id="top">
-      <section class="intro">
-        <h1>Put a bounty on your own compromise</h1>
-        <p>
-          When someone publishes a wallet's code on npm without its team, the first bot to prove it
-          on Stellar earns the bounty. From that proof on, smart accounts that watch the package ask
-          for a second device before they pay anyone new.
-        </p>
+      <section class="hero">
+        <div class="hero-text">
+          <h1>Put a bounty on your own compromise</h1>
+          <p>
+            When someone publishes a wallet's code on npm without its team, the first bot to prove
+            it on Stellar earns the bounty. From then on, smart accounts that watch the package ask
+            for a second device before they pay anyone new.
+          </p>
+          <div class="calls">
+            <a class="call" href="#replay">Watch a theft get refused</a>
+            <button type="button" class="command" id="copy">
+              <code>npx fusebell init</code><span id="copied" role="status">Copy</span>
+            </button>
+          </div>
+        </div>
+        <div class="hero-bell" id="hero-bell">
+          <svg class="bell" viewBox="0 0 80 84" aria-hidden="true">
+          <path class="mount" d="M40 0v14" />
+          <g class="swing">
+            <circle class="clapper" cx="40" cy="69" r="7" />
+            <path class="dome" d="M40 10c-15 0-24 11-24 26 0 13-3 21-11 28h70c-8-7-11-15-11-28 0-15-9-26-24-26z" />
+          </g>
+        </svg>
+          <div class="waves" aria-hidden="true"><i></i><i></i><i></i></div>
+          <canvas aria-hidden="true"></canvas>
+          <button type="button" id="ring">Ring the bell</button>
+          <p id="ring-note" role="status"></p>
+        </div>
       </section>
 
       <section id="replay" aria-labelledby="replay-title">
-        <div class="board" data-steps="">
-          <div class="board-head">
+        <div class="board wide" data-steps="">
+          <div class="story">
             <h2 id="replay-title">One stolen key, two accounts</h2>
             <p id="run-label" class="run-label">Recorded testnet run</p>
+            <ol id="steps" class="steps" aria-label="Steps of the run"></ol>
           </div>
 
-          <div class="circuit" id="plain">
-            <h3>Without Fusebell <span class="outcome" id="plain-outcome"></span></h3>
-            <div class="node source">
-              <span>User's account</span><b data-balance="plain">5,000</b>
+          <div class="circuits">
+            <div class="circuit" id="plain">
+              <h3>Without Fusebell <span class="outcome" id="plain-outcome"></span></h3>
+              <div class="node source">
+                <span>User's account</span><b data-balance="plain">5,000</b>
+              </div>
+              <div class="wire"><i class="chip">3,000</i></div>
+              <div class="node thief">
+                <span>Thief</span><b data-balance="plain-thief">0</b>
+              </div>
             </div>
-            <div class="wire"><i class="spark"></i></div>
-            <div class="node thief">
-              <span>Thief</span><b data-balance="plain-thief">0</b>
-            </div>
-          </div>
 
-          <div class="circuit" id="guarded">
-            <h3>With Fusebell <span class="outcome" id="guarded-outcome"></span></h3>
-            <div class="node source tall">
-              <span>User's vault</span><b data-balance="vault">5,000</b>
-            </div>
-            <div class="wire rent"><i class="spark"></i></div>
-            <div class="node friend">
-              <span>Landlord, saved</span><b data-balance="landlord">0</b>
-            </div>
-            <div class="wire fused">
-              <i class="spark"></i>
-              <svg class="fuse" viewBox="0 0 120 44" aria-hidden="true">
-                <rect class="cap" x="2" y="6" width="22" height="32" rx="4" />
-                <rect class="cap" x="96" y="6" width="22" height="32" rx="4" />
-                <rect class="glass" x="22" y="9" width="76" height="26" />
-                <path class="filament left" d="M22 22c12-9 22 8 33 1" />
-                <path class="filament right" d="M65 21c11-8 21 9 33 1" />
-                <path class="filament bridge" d="M55 23c4-2 6-2 10-2" />
-                <circle class="burn" cx="60" cy="22" r="13" />
-              </svg>
-            </div>
-            <div class="node thief">
-              <span>Thief, new</span><b data-balance="vault-thief">0</b>
-            </div>
-            <div class="node npm"><span>npm's signature</span><b>axios 1.14.1</b></div>
-            <div class="bell-line">
-              <svg class="bell" viewBox="0 0 80 84" aria-hidden="true">
+            <div class="circuit" id="guarded">
+              <h3>With Fusebell <span class="outcome" id="guarded-outcome"></span></h3>
+              <div class="node source tall">
+                <span>User's vault</span><b data-balance="vault">5,000</b>
+              </div>
+              <div class="wire rent"><i class="chip">200</i></div>
+              <div class="node friend">
+                <span>Landlord, saved</span><b data-balance="landlord">0</b>
+              </div>
+              <div class="wire fused">
+                <i class="chip">3,000</i>
+                <svg class="fuse" viewBox="0 0 120 44" aria-hidden="true">
+                  <rect class="cap" x="2" y="6" width="22" height="32" rx="4" />
+                  <rect class="cap" x="96" y="6" width="22" height="32" rx="4" />
+                  <rect class="glass" x="22" y="9" width="76" height="26" />
+                  <path class="filament left" d="M22 22c12-9 22 8 33 1" />
+                  <path class="filament right" d="M65 21c11-8 21 9 33 1" />
+                  <path class="filament bridge" d="M55 23c4-2 6-2 10-2" />
+                  <circle class="burn" cx="60" cy="22" r="13" />
+                </svg>
+              </div>
+              <div class="node thief">
+                <span>Thief, new</span><b data-balance="vault-thief">0</b>
+              </div>
+              <div class="node npm">
+                <span>Bot with npm's signature</span><b>axios 1.14.1</b>
+              </div>
+              <div class="bell-line">
+                <i class="chip proof">Proof</i><i class="chip bounty">Bounty</i>
+                <svg class="bell" viewBox="0 0 80 84" aria-hidden="true">
                 <path class="mount" d="M40 0v14" />
                 <g class="swing">
                   <circle class="clapper" cx="40" cy="69" r="7" />
-                  <path
-                    class="dome"
-                    d="M40 10c-15 0-24 11-24 26 0 13-3 21-11 28h70c-8-7-11-15-11-28 0-15-9-26-24-26z"
-                  />
+                  <path class="dome" d="M40 10c-15 0-24 11-24 26 0 13-3 21-11 28h70c-8-7-11-15-11-28 0-15-9-26-24-26z" />
                 </g>
               </svg>
-              <p class="contract">Registry contract on Stellar</p>
+                <p class="contract">Registry contract on Stellar</p>
+              </div>
+            </div>
+
+            <div class="controls">
+              <button type="button" class="push" id="fresh">
+                <span class="cap" aria-hidden="true"></span>Run it fresh on testnet
+              </button>
+              <button type="button" class="plain-button" id="again">Play the recording again</button>
+              <p id="run-note" role="status">
+                A fresh run makes new accounts in your browser and takes about a minute. You need no
+                wallet.
+              </p>
             </div>
           </div>
+        </div>
+      </section>
 
-          <div class="controls">
-            <button type="button" class="push" id="fresh">
-              <span class="cap" aria-hidden="true"></span>Run it fresh on testnet
-            </button>
-            <button type="button" class="plain-button" id="again">Play the recording again</button>
-            <p id="run-note" role="status">
-              A fresh run makes new accounts in your browser and takes about a minute. You need no
-              wallet.
+      <section id="moment" aria-labelledby="moment-title">
+        <div class="wide moment">
+          <div>
+            <h2 id="moment-title">Caught in <span id="clock">14.5</span> seconds</h2>
+            <p>
+              This one happened to us. A release of our own demo package went out before its approval
+              counted. Nobody had started the watcher by hand. It wakes once a minute, so another
+              release can take a minute longer.
             </p>
           </div>
-        </div>
-        <ol id="steps" class="steps" aria-label="Steps of the run"></ol>
-      </section>
-
-      <section id="proof" class="split" aria-labelledby="proof-title">
-        <div>
-          <h2 id="proof-title">Break the proof</h2>
-          <p>
-            npm signs every release, the hijacked ones too. This is its real signature on axios
-            1.14.1. Change any character and ask the contract again.
-          </p>
-          <label for="signature">npm's signature</label>
-          <textarea
-            id="signature"
-            rows="4"
-            spellcheck="false"
-            autocomplete="off"
-            autocapitalize="off"
-            aria-describedby="proof-file"
-          ></textarea>
+          <div class="track" id="track">
+            <div class="track-wire"><i></i></div>
+            <ol id="marks"></ol>
+          </div>
           <div class="buttons">
-            <button type="button" id="change">Change one character</button>
-            <button type="button" id="restore" class="plain-button">Restore npm's signature</button>
-          </div>
-          <p id="proof-file" class="fine"></p>
-        </div>
-        <div class="answer" data-state="idle" id="proof-answer">
-          <svg class="bell" viewBox="0 0 80 84" aria-hidden="true">
-            <path class="mount" d="M40 0v14" />
-            <g class="swing">
-              <circle class="clapper" cx="40" cy="69" r="7" />
-              <path
-                class="dome"
-                d="M40 10c-15 0-24 11-24 26 0 13-3 21-11 28h70c-8-7-11-15-11-28 0-15-9-26-24-26z"
-              />
-            </g>
-          </svg>
-          <div role="status">
-            <p class="verdict">The contract has not been asked yet</p>
-            <p class="detail"></p>
+            <button type="button" id="replay-moment" class="plain-button">Play it in real time</button>
+            <a id="moment-link" target="_blank" rel="noreferrer">See the report on Stellar</a>
           </div>
         </div>
       </section>
 
-      <section id="package" class="split" aria-labelledby="package-title">
-        <div>
-          <h2 id="package-title">Check a package</h2>
-          <p>
-            Fusebell can watch a dependency whose author never joined: every release has to carry
-            a signed record of the build that published it. That is fair only for packages that
-            always have one.
-          </p>
-          <form id="package-form">
-            <label for="package-name">Package name</label>
-            <div class="field">
-              <input
-                id="package-name"
-                name="package"
-                required
+      <section id="proof" aria-labelledby="proof-title">
+        <div class="wide split">
+          <div>
+            <h2 id="proof-title">Break the proof</h2>
+            <p>
+              npm signs every release, the hijacked ones too. This is its real signature on axios
+              1.14.1. Click any character to change it, and the contract on testnet judges it again.
+            </p>
+            <div class="tiles" id="tiles" aria-hidden="true"></div>
+            <div class="buttons">
+              <button type="button" id="change">Change one character</button>
+              <button type="button" id="restore" class="plain-button">
+                Restore npm's signature
+              </button>
+            </div>
+            <details>
+              <summary>Edit it as text</summary>
+              <label for="signature">npm's signature</label>
+              <textarea
+                id="signature"
+                rows="4"
                 spellcheck="false"
                 autocomplete="off"
                 autocapitalize="off"
-                value="@stellar/stellar-sdk"
-              />
-              <button type="submit">Check</button>
+                aria-describedby="proof-file"
+              ></textarea>
+              <p id="proof-file" class="fine"></p>
+            </details>
+          </div>
+          <div class="answer" data-state="idle" id="proof-answer">
+            <svg class="seal" viewBox="-60 -56 120 112" aria-hidden="true">
+              <clipPath id="left"><path d="M-60-56H6L-5-24 7-6-8 14 4 34-3 56H-60z" /></clipPath>
+              <clipPath id="right"><path d="M60-56H6L-5-24 7-6-8 14 4 34-3 56H60z" /></clipPath>
+              <g class="half left-half" clip-path="url(#left)">
+                <path class="wax" d="M0-42C12-46 18-36 28-32 40-28 40-14 43-4 46 8 38 16 32 26 26 38 14 38 4 42-8 46-16 38-26 33-38 28-38 14-42 4-46-8-36-16-32-26-26-38-12-38 0-42Z" />
+                <circle class="rim" r="28" />
+                <text y="8" text-anchor="middle">npm</text>
+              </g>
+              <g class="half right-half" clip-path="url(#right)">
+                <path class="wax" d="M0-42C12-46 18-36 28-32 40-28 40-14 43-4 46 8 38 16 32 26 26 38 14 38 4 42-8 46-16 38-26 33-38 28-38 14-42 4-46-8-36-16-32-26-26-38-12-38 0-42Z" />
+                <circle class="rim" r="28" />
+                <text y="8" text-anchor="middle">npm</text>
+              </g>
+            </svg>
+            <div role="status">
+              <p class="verdict">The contract has not been asked yet</p>
+              <p class="detail"></p>
             </div>
-          </form>
-        </div>
-        <div id="package-answer" class="report" role="status">
-          <p class="fine">Reads npm's public data. Package files are never downloaded.</p>
+          </div>
         </div>
       </section>
 
-      <section id="vault" aria-labelledby="vault-title">
-        <h2 id="vault-title">Your own vault</h2>
-        <p>
-          Build a vault with your keys. Freighter holds the first one. The second is a passkey that
-          works only on a separate approval page. You spend test money that this page brings along.
-        </p>
-        <ol id="vault-steps" class="vault-steps"></ol>
+      <section id="package" aria-labelledby="package-title">
+        <div class="wide split">
+          <div>
+            <h2 id="package-title">Check a package</h2>
+            <p>
+              Fusebell can watch a dependency whose author never joined: every release has to carry a
+              signed record of the build that published it. That is fair only for packages that
+              always have one.
+            </p>
+            <form id="package-form">
+              <label for="package-name">Package name</label>
+              <div class="field">
+                <input
+                  id="package-name"
+                  name="package"
+                  required
+                  spellcheck="false"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  value="@stellar/stellar-sdk"
+                />
+                <button type="submit">Check</button>
+              </div>
+            </form>
+            <div class="examples" id="examples" role="group" aria-label="Examples"></div>
+            <p class="fine">Reads npm's public data. Package files are never downloaded.</p>
+          </div>
+          <div id="package-answer" class="report" role="status"></div>
+        </div>
+      </section>
+
+      <section id="vault" aria-labelledby="vault-title" data-stage="0">
+        <div class="wide split">
+          <div class="vault-intro">
+            <h2 id="vault-title">Your own vault</h2>
+            <p>
+              Build a vault with your keys. Freighter holds the first one. The second is a passkey
+              that works only on a separate approval page. You spend test money that this page brings
+              along.
+            </p>
+            <svg class="lock" viewBox="0 0 400 230" aria-hidden="true">
+              <path class="lead one" d="M92 60H200V90" />
+              <path class="lead two" d="M308 60H200V90" />
+              <g class="device one">
+                <rect x="24" y="20" width="96" height="64" rx="8" />
+                <path d="M12 94h120" />
+                <circle cx="72" cy="52" r="11" />
+              </g>
+              <g class="device two">
+                <rect x="286" y="8" width="54" height="92" rx="11" />
+                <circle cx="313" cy="54" r="11" />
+              </g>
+              <g class="door">
+                <rect x="130" y="90" width="140" height="124" rx="14" />
+                <circle cx="200" cy="152" r="38" />
+                <g class="wheel">
+                  <path d="M200 124v56M172 152h56M180 132l40 40M220 132l-40 40" />
+                  <circle cx="200" cy="152" r="12" />
+                </g>
+              </g>
+            </svg>
+          </div>
+          <ol id="vault-steps" class="vault-steps"></ol>
+        </div>
       </section>
 
       <section id="status" aria-labelledby="status-title">
-        <h2 id="status-title">Status</h2>
-        <div id="status-body" class="status"></div>
+        <div class="wide">
+          <h2 id="status-title">On watch right now</h2>
+          <div id="status-body" class="status"></div>
+        </div>
       </section>
     </main>
 
     <footer>
-      <p>
-        Fusebell proves that a release was not authorised. It protects assets in smart accounts that
-        carry its policy. It runs on Stellar testnet and has not been audited yet.
-      </p>
-      <p><a id="source" href="https://github.com/taqume/fusebell">Source code</a></p>
+      <div class="wide">
+        <p>
+          Fusebell proves that a release was not authorised. It protects assets in smart accounts
+          that carry its policy. It runs on Stellar testnet and has not been audited yet.
+        </p>
+        <p class="links">
+          <a id="source" href="https://github.com/taqume/fusebell">Source code</a>
+          <a href="https://www.npmjs.com/package/fusebell">npm package</a>
+        </p>
+      </div>
     </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>

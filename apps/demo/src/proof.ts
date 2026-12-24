@@ -1,10 +1,11 @@
 import axios from "../data/axios-1.14.1.json";
-import { explain, get } from "./dom.js";
+import { explain, get, make } from "./dom.js";
 
 /** The visitor edits npm's signature, and the contract on testnet answers. */
 
 const PAUSE_MS = 500;
 const field = get<HTMLTextAreaElement>("#signature");
+const tiles = get("#tiles");
 const answer = get("#proof-answer");
 const verdict = get("#proof-answer .verdict");
 const detail = get("#proof-answer .detail");
@@ -47,29 +48,48 @@ async function ask(): Promise<void> {
   }
 }
 
+/** One tile for each character. They are for the mouse, the text field is for everyone. */
+function showTiles(): void {
+  const text = field.value.replace(/\s/g, "").slice(0, axios.signature.length);
+  tiles.replaceChildren(
+    ...[...text].map((character, i) =>
+      make("span", { className: character === axios.signature[i] ? "" : "changed" }, character),
+    ),
+  );
+}
+
 function askSoon(): void {
   question++;
   clearTimeout(timer);
+  showTiles();
   timer = window.setTimeout(() => void ask(), PAUSE_MS);
 }
 
-/** Replaces the character in the middle by the next one, so every click changes something. */
-function changeOneCharacter(): void {
+function changeAt(at: number): void {
   const digits = "0123456789abcdef";
-  const at = field.value.length >> 1;
   const next = digits[(digits.indexOf(field.value[at] ?? "0") + 1) % digits.length]!;
   field.setRangeText(next, at, at + 1);
-  field.focus();
-  field.setSelectionRange(at, at + 1);
   askSoon();
 }
 
+/** Each press of the button changes another character. The step has no factor in common with 128. */
+const STRIDE = 37;
+let next = axios.signature.length >> 1;
+
 export function startProof(): void {
   field.value = axios.signature;
+  showTiles();
   get("#proof-file").textContent =
     `Signed text: ${axios.name}@${axios.version}:${axios.integrity}`;
   field.addEventListener("input", askSoon);
-  get("#change").addEventListener("click", changeOneCharacter);
+  tiles.addEventListener("click", ({ target }) => {
+    const at = [...tiles.children].indexOf(target as Element);
+    if (at >= 0) changeAt(at);
+  });
+  get("#change").addEventListener("click", () => {
+    changeAt(next);
+    next = (next + STRIDE) % axios.signature.length;
+  });
   get("#restore").addEventListener("click", () => {
     field.value = axios.signature;
     askSoon();
@@ -82,5 +102,5 @@ export function startProof(): void {
     },
     { threshold: 0.3 },
   );
-  seen.observe(field);
+  seen.observe(tiles);
 }

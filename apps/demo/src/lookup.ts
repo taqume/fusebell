@@ -5,6 +5,7 @@ const form = get<HTMLFormElement>("#package-form");
 const field = get<HTMLInputElement>("#package-name");
 const button = get<HTMLButtonElement>("#package-form button");
 const answer = get("#package-answer");
+const EXAMPLES = ["@stellar/stellar-sdk", "axios", "viem"];
 /** Maintainers named in full. */
 const NAMES = 8;
 /** The rule judges no package with fewer, see packages/core/src/coverage.ts. */
@@ -25,8 +26,11 @@ function render(report: PackageReport): void {
             ? `it asks for ${MIN_RELEASES} stable releases since the first publish record, and there are ${releases}.`
             : `only ${percent(rule.rate)} of the last ${releases} releases have a publish record, and it asks for 90%.`
       }`;
+  const share = make("i");
+  share.style.width = percent(stable && recorded / stable);
   answer.replaceChildren(
     make("h3", {}, `${name} ${version}`),
+    make("div", { className: `meter ${offered ? "good" : ""}`, ariaHidden: "true" }, share),
     make("p", {}, judgement),
     facts([
       [
@@ -48,18 +52,47 @@ function describeFailure(error: unknown): string {
   return "npm does not answer right now. Try again in a minute.";
 }
 
+/** Only the answer to the latest question counts. */
+let question = 0;
+
+async function check(): Promise<void> {
+  const own = ++question;
+  button.disabled = true;
+  answer.replaceChildren(make("p", { className: "fine" }, "Reading npm's public data"));
+  try {
+    const { inspectPackage } = await import("./live.js");
+    const report = await inspectPackage(field.value);
+    if (own === question) render(report);
+  } catch (error) {
+    if (own !== question) return;
+    answer.replaceChildren(make("p", { className: "problem" }, describeFailure(error)));
+  } finally {
+    if (own === question) button.disabled = false;
+  }
+}
+
 export function startLookup(): void {
-  form.addEventListener("submit", async (event) => {
+  form.addEventListener("submit", (event) => {
     event.preventDefault();
-    button.disabled = true;
-    answer.replaceChildren(make("p", { className: "fine" }, "Reading npm's public data"));
-    try {
-      const { inspectPackage } = await import("./live.js");
-      render(await inspectPackage(field.value));
-    } catch (error) {
-      answer.replaceChildren(make("p", { className: "problem" }, describeFailure(error)));
-    } finally {
-      button.disabled = false;
-    }
+    void check();
   });
+  get("#examples").append(
+    ...EXAMPLES.map((name) => {
+      const example = make("button", { type: "button" }, name);
+      example.addEventListener("click", () => {
+        field.value = name;
+        void check();
+      });
+      return example;
+    }),
+  );
+  const seen = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry?.isIntersecting) return;
+      seen.disconnect();
+      if (question === 0) void check();
+    },
+    { threshold: 0.6 },
+  );
+  seen.observe(form);
 }

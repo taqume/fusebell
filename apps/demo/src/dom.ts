@@ -31,7 +31,7 @@ const EXPLORER = "https://stellar.expert/explorer/testnet";
 export const transactionLink = (hash: string, text = "Transaction") =>
   make("a", { href: `${EXPLORER}/tx/${hash}`, target: "_blank", rel: "noreferrer" }, text);
 
-/** Links a contract or account and shows its whole address. */
+/** Links a contract or account. A long address is cut at the edge, its title shows all of it. */
 export const addressLink = (address: string) =>
   make(
     "a",
@@ -40,6 +40,7 @@ export const addressLink = (address: string) =>
       target: "_blank",
       rel: "noreferrer",
       className: "address",
+      title: address,
     },
     address,
   );
