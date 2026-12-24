@@ -1,0 +1,147 @@
+<h1 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg"><img src="docs/media/logo.svg" alt="Fusebell" width="320"></picture></h1>
+
+<p align="center"><strong>Put a bounty on your own compromise.</strong></p>
+
+<p align="center">
+  <a href="https://github.com/taqume/fusebell/actions/workflows/ci.yml"><img src="https://github.com/taqume/fusebell/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://www.npmjs.com/package/fusebell"><img src="https://img.shields.io/npm/v/fusebell?color=0e5a46" alt="npm"></a>
+</p>
+
+When a crypto wallet's code is hijacked, the first bot to prove it on Stellar earns the bounty. From that proof on, the wallet's accounts ask for a second device before paying anyone new.
+
+**[▶ Try it live](https://fusebell.vercel.app)** (no wallet, no install) · **[2-minute video](https://www.youtube.com/watch?v=Tc9nykdl2d8)** · **[Contract on testnet](https://stellar.expert/explorer/testnet/contract/CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5)**
+
+[![One stolen key, two accounts: one loses 3,000, one refuses](docs/media/replay.gif)](https://fusebell.vercel.app/#replay)
+
+`npm run judge` checks every claim below on Stellar testnet, with fresh accounts for the attack. All it needs is Node 22.12 or later and an internet connection.
+
+## The problem
+
+A wallet is built from hundreds of npm packages. Steal one publishing account, and everyone who updates can end up running the thief's code.
+
+| When | What happened |
+|---|---|
+| Nov 2026 | [`@ethersphere/bee-js`](https://www.socket.dev/blog/bee-js-compromise) shipped a wallet-file stealer for 75 minutes |
+| Mar 2026 | [axios 1.14.1](https://www.stepsecurity.io/blog/axios-compromised-on-npm-malicious-versions-drop-remote-access-trojan) was hijacked. It was live for almost three hours, and the official Stellar SDK's version range accepted it |
+| Dec 2025 | A hijacked [Trust Wallet release](https://trustwallet.com/blog/announcements/trust-wallet-browser-extension-v268-incident-community-update) took about $8.5M from its users |
+
+Stellar knows the problem too. After the npm attack of September 2025, the Stellar Development Foundation [audited every project](https://stellar.org/blog/developers/npm-supply-chain-attack-response) in its GitHub organisation.
+
+Bots already spot bad releases quickly. [Gatekeeper](https://github.com/lb2002/gatekeeper), for example, reports flagging confirmed malware about a minute after publication, and [NpmGuard](https://github.com/kryczkal/EthCannes2026) publishes AI audits of packages on chain. But a warning does not stop a transfer. **Fusebell connects proof to the money.** It needs no opinion about the code. npm's own signature is checked against what was allowed, and the accounts react by themselves.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Hijacked release] --> B[npm signs it,<br/>as it signs everything]
+  B --> C[A bot brings that<br/>signature to Stellar]
+  C --> D{Contract checks<br/>signature and rule}
+  D --> E[Bot is paid]
+  D --> F[Subscribed accounts<br/>ask for a second device]
+```
+
+1. **Lock a small bounty.** It stays yours unless there is an incident.
+2. **Say what is allowed.**
+   - *Your own package:* two of three teammates approve each release on chain, at least 15 minutes before it counts.
+   - *A package you depend on:* it must carry the signed publish record it always has. Its author does not need to join. After a claim, anyone has 30 minutes to produce that record.
+3. **Watch.** One command starts your own watcher, so protection does not depend on strangers. The bounty invites other bots to race it.
+4. **Accounts react.** Saved recipients still get paid with one device. New recipients need two.
+
+The evidence is npm's own signature, checked inside the contract. Nobody votes, no contract has an admin key, and a recorded incident cannot be erased.
+
+## See it on Stellar
+
+| What happened | Result | Transaction |
+|---|---|---|
+| Real axios 1.14.1 signature reported | bot paid, accounts locked | [`f553e8cd`](https://stellar.expert/explorer/testnet/tx/f553e8cd18964a7c708ac81244e2e8eb1fd3d92f018f8b3412f53e577ad54974) |
+| Thief's transfer, valid seconds earlier | **refused** | [`f85141bf`](https://stellar.expert/explorer/testnet/tx/f85141bf9b139590130bf69986afa6fbabb37d854ffacea330eff0ac4b906ce1) |
+| Same theft on an account without Fusebell | thief gets the money | [`bcdab4ae`](https://stellar.expert/explorer/testnet/tx/bcdab4ae6ef9db316e0ced93a9956e221b68f975f8334ce8cf82570e91269d33) |
+| Rent to a saved recipient during the lock | paid | [`ba5077ad`](https://stellar.expert/explorer/testnet/tx/ba5077adf7f3d9ae958f9f6920dbfdf11d6248a1c7781688b7821e4d99baae3c) |
+| False claim against a healthy package | cancelled, claimant loses the deposit | [`0930639f`](https://stellar.expert/explorer/testnet/tx/0930639f1547302f9c5393c1e52e466b19757480a1b1bcbaebbcb665b273d05b) |
+| Our own npm package released before its approval counted | caught by our watcher in 14 s | [`3b57ab50`](https://stellar.expert/explorer/testnet/tx/3b57ab504d7acea71be074d22c75e1377dc4a5e79c1132a2aa535465557bbd87) |
+
+| Contract | Testnet address |
+|---|---|
+| Registry | [`CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5`](https://stellar.expert/explorer/testnet/contract/CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5) |
+| Account policy | [`CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX`](https://stellar.expert/explorer/testnet/contract/CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX) |
+| Demo vault | [`CBD5C77EIFVUUSZFECD7RBRRLHCCY4RKWL3X55Q4UBBH7DIVU3Q23GQC`](https://stellar.expert/explorer/testnet/contract/CBD5C77EIFVUUSZFECD7RBRRLHCCY4RKWL3X55Q4UBBH7DIVU3Q23GQC) |
+
+The axios release was removed from npm long ago. We use only its public signature, never its code.
+
+## Try it
+
+**In the browser**
+
+1. **Replay the attack.** Two accounts, the same stolen key, the same theft. Watch both on testnet.
+2. **Break the proof.** Change one character of npm's signature. The contract refuses it.
+3. **Check a package.** See who can publish it, and how often our rule would have raised a false alarm.
+
+**In your terminal**
+
+```sh
+git clone https://github.com/taqume/fusebell
+cd fusebell && npm ci && npm run judge
+```
+
+It takes about 2 minutes and prints PASS or FAIL with an explorer link for every row above. The waiting times are shortened for the run; the rules are the same. No Docker, no Rust, no keys to set up.
+
+## Why Stellar
+
+- **Proof on chain.** Stellar verifies npm's P-256 signatures natively. One proof costs about 0.05 XLM.
+- **Accounts with rules.** The lock is a policy on a standard [OpenZeppelin smart account](https://docs.openzeppelin.com/stellar-contracts), not a new wallet.
+- **Works with today's keys.** An existing Stellar key, signed in Freighter, can be the vault's first signer. A passkey on a separate approval page is the second.
+- **No server in the middle.** The account reads the incident counter during the payment itself. Nobody has to push a lock to it.
+
+## What stops the thief
+
+| Attack | Defence |
+|---|---|
+| Thief moves before the report | Daily limit. Larger transfers wait 24 hours, and a report in that time cancels them |
+| Thief hits a dependency | An open claim asks for the second device at once, while anyone can still disprove the claim |
+| Team is tricked into approving a bad file | The approval tool rebuilds the release and shows what changed. Any registered guard can press the panic button |
+| A fresh dependency is poisoned | The release gate refuses dependencies younger than 72 hours or with an open incident |
+| The wallet screen lies about a payment | The approval page runs on its own domain, has no runtime dependencies, and decodes the payment itself |
+| Someone copies a bot's report | Reports are sealed first, then opened. A copy earns nothing |
+| Someone files a false claim | Sigstore's signed record cancels it. The deposit goes to whoever brings the record |
+| The team hides an incident | A recorded incident cannot be erased. A seal or Sigstore's time exposes a late approval |
+
+**What it covers:** Fusebell proves that a release was **not authorised**. It protects assets held in smart accounts that carry its policy. It runs on Stellar testnet. [Threat model](docs/THREAT_MODEL.md)
+
+## Tested
+
+- **2,016 of 2,016** real npm signatures pass. **8,064 of 8,064** altered copies are refused.
+- **1,066** past releases of 71 popular packages measured. On packages where the dependency rule is offered, it would have raised a false alarm on 0.5% of releases. A false alarm never freezes money: saved recipients work as usual, new ones need the second device.
+- **65 contract tests**, most of them attacks, plus 23 end-to-end tests. CI runs them on every push.
+
+`npm test` runs everything. [How we measured](docs/EVIDENCE.md)
+
+## Add it to your wallet
+
+```sh
+npx fusebell init     # rule and approvers
+npx fusebell fund     # the bounty
+npx fusebell watch    # your own watcher
+npx fusebell gate     # release check for CI
+```
+
+- **For:** teams that ship wallets and SDKs, who carry the loss today.
+- **Cost:** a refundable bounty the team chooses, and one fixed fee per incident.
+- **Open to other contracts:** a vault or lending pool can read the same incident counter with one call, `state(package, owner)`. We wrote the interface as a [draft SEP](docs/SEP.md).
+
+## Repository
+
+```
+contracts/   registry, account policy, vault, passkey verifier (Rust, Soroban)
+packages/    core library, CLI, watcher
+apps/        live demo, separate approval page
+scripts/     judge run, deploy, measurements
+docs/        design, threat model, evidence, draft SEP
+```
+
+[Design](docs/DESIGN.md) · [Deploy your own](docs/DEPLOY.md) · [All transactions](docs/EVIDENCE.md)
+
+## Built on
+
+[OpenZeppelin Stellar Contracts](https://github.com/OpenZeppelin/stellar-contracts), [npm registry signatures](https://docs.npmjs.com/about-registry-signatures) and [Sigstore](https://www.sigstore.dev). Paying for proofs has good ancestors: [Instant Karma PKI](https://www.ieee-security.org/TC/SP2017/papers/290.pdf) and [HoneyPause](https://github.com/merklejerk/honeypause). Fusebell brings the idea to npm's own signatures and to users' accounts.
+
+[MIT licence](LICENSE)
