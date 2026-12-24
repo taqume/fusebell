@@ -56,7 +56,7 @@ const VALUES = {
   "project logo -image-":
     '<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg"><img src="docs/media/logo.svg" alt="Fusebell" width="320"></picture>',
   "short looping recording -image-": existsSync(file("docs/media/replay.gif"))
-    ? "![One stolen key, two accounts: one is emptied, one refuses](docs/media/replay.gif)"
+    ? "![One stolen key, two accounts: one loses 3,000, one refuses](docs/media/replay.gif)"
     : undefined,
 };
 
