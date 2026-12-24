@@ -1,7 +1,7 @@
 // Records what happens when our own npm package gets a release that nobody approved: a hosted
 // watcher proves it, and an account that follows the package stops trusting one device.
 //   npm run evidence:own -- <version>
-// Start it first, then publish that version. It waits up to two hours and writes the result to
+// Start it first, then publish that version. It waits up to twelve hours and writes the result to
 // docs/evidence.json. It never reports the release itself.
 import { readFileSync, writeFileSync } from "node:fs";
 import {
@@ -27,7 +27,7 @@ import { create, createAccounts, explorer, send, server, xlm } from "./lib/testn
 
 const NAME = "fusebell-demo-wallet";
 const FILE = new URL("../docs/evidence.json", import.meta.url);
-const PATIENCE_MS = 2 * 3_600_000;
+const PATIENCE_MS = 12 * 3_600_000;
 const POLL_MS = 2_000;
 /** A signed transfer is valid for two minutes. This one is always ready to be sent. */
 const RENEW_THEFT_MS = 60_000;
