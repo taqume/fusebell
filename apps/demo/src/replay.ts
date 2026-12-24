@@ -56,7 +56,7 @@ const STEPS: Record<
 };
 const ORDER = Object.keys(STEPS) as Step[];
 
-const RESULT = "The thief took 3,000 from the account without Fusebell and nothing from the vault.";
+const RESULT = "The thief took 3,000 without Fusebell and nothing from the vault.";
 
 const board = get(".board");
 const list = get("#steps");
@@ -161,7 +161,7 @@ async function play(): Promise<void> {
     if (own !== playback) return;
   }
   delete board.dataset.playing;
-  note.textContent = `${RESULT} A fresh run makes new accounts in your browser and takes about a minute.`;
+  note.textContent = `${RESULT} A fresh run takes about a minute.`;
 }
 
 async function runFresh(): Promise<void> {

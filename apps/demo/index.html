@@ -42,13 +42,7 @@
           </div>
         </div>
         <div class="hero-bell" id="hero-bell">
-          <svg class="bell" viewBox="0 0 80 84" aria-hidden="true">
-          <path class="mount" d="M40 0v14" />
-          <g class="swing">
-            <circle class="clapper" cx="40" cy="69" r="7" />
-            <path class="dome" d="M40 10c-15 0-24 11-24 26 0 13-3 21-11 28h70c-8-7-11-15-11-28 0-15-9-26-24-26z" />
-          </g>
-        </svg>
+          <img class="bell" src="/art/bell.webp" alt="" width="320" height="352" />
           <div class="waves" aria-hidden="true"><i></i><i></i><i></i></div>
           <canvas aria-hidden="true"></canvas>
           <button type="button" id="ring">Ring the bell</button>
@@ -68,10 +62,12 @@
             <div class="circuit" id="plain">
               <h3>Without Fusebell <span class="outcome" id="plain-outcome"></span></h3>
               <div class="node source">
+                <img class="art" src="/art/phone.webp" alt="" width="320" height="320" />
                 <span>User's account</span><b data-balance="plain">5,000</b>
               </div>
               <div class="wire"><i class="chip">3,000</i></div>
               <div class="node thief">
+                <img class="art" src="/art/thief.webp" alt="" width="320" height="320" />
                 <span>Thief</span><b data-balance="plain-thief">0</b>
               </div>
             </div>
@@ -79,39 +75,32 @@
             <div class="circuit" id="guarded">
               <h3>With Fusebell <span class="outcome" id="guarded-outcome"></span></h3>
               <div class="node source tall">
+                <div class="art"><img class="open" src="/art/vault.webp" alt="" width="480" height="480" /><img class="locked" src="/art/vault-locked.webp" alt="" width="480" height="480" /></div>
                 <span>User's vault</span><b data-balance="vault">5,000</b>
               </div>
               <div class="wire rent"><i class="chip">200</i></div>
               <div class="node friend">
+                <img class="art" src="/art/house.webp" alt="" width="320" height="320" />
                 <span>Landlord, saved</span><b data-balance="landlord">0</b>
               </div>
               <div class="wire fused">
                 <i class="chip">3,000</i>
-                <svg class="fuse" viewBox="0 0 120 44" aria-hidden="true">
-                  <rect class="cap" x="2" y="6" width="22" height="32" rx="4" />
-                  <rect class="cap" x="96" y="6" width="22" height="32" rx="4" />
-                  <rect class="glass" x="22" y="9" width="76" height="26" />
-                  <path class="filament left" d="M22 22c12-9 22 8 33 1" />
-                  <path class="filament right" d="M65 21c11-8 21 9 33 1" />
-                  <path class="filament bridge" d="M55 23c4-2 6-2 10-2" />
-                  <circle class="burn" cx="60" cy="22" r="13" />
-                </svg>
+                <div class="fuse">
+                  <img class="whole" src="/art/fuse.webp" alt="" width="640" height="224" />
+                  <img class="blown" src="/art/fuse-blown.webp" alt="" width="640" height="224" />
+                </div>
               </div>
               <div class="node thief">
+                <img class="art" src="/art/thief.webp" alt="" width="320" height="320" />
                 <span>Thief, new</span><b data-balance="vault-thief">0</b>
               </div>
               <div class="node npm">
+                <img class="art" src="/art/bot.webp" alt="" width="320" height="320" />
                 <span>Bot with npm's signature</span><b>axios 1.14.1</b>
               </div>
               <div class="bell-line">
                 <i class="chip proof">Proof</i><i class="chip bounty">Bounty</i>
-                <svg class="bell" viewBox="0 0 80 84" aria-hidden="true">
-                <path class="mount" d="M40 0v14" />
-                <g class="swing">
-                  <circle class="clapper" cx="40" cy="69" r="7" />
-                  <path class="dome" d="M40 10c-15 0-24 11-24 26 0 13-3 21-11 28h70c-8-7-11-15-11-28 0-15-9-26-24-26z" />
-                </g>
-              </svg>
+                <img class="bell" src="/art/bell.webp" alt="" width="320" height="352" />
                 <p class="contract">Registry contract on Stellar</p>
               </div>
             </div>

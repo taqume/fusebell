@@ -52,6 +52,8 @@ for (const [width, height] of [
 test("the story and the circuits fit on a small laptop's screen", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(DEMO);
+  await page.locator(".board").scrollIntoViewIfNeeded();
+  await expect(page.locator("#run-note")).toContainText("The thief took", ANSWER);
   const [bar, board] = await page.evaluate(() =>
     [".top", ".board"].map((selector) => document.querySelector(selector).offsetHeight),
   );
@@ -67,6 +69,15 @@ test("a visitor can go to any step of the recording", async ({ page }) => {
   await page.getByRole("button", { name: "The thief has the user's key" }).click();
   await expect(balance(page, "plain")).toHaveText("5,000");
   await expect(page.locator("#steps a")).toHaveCount(1);
+});
+
+test("the replay shows every one of its pictures", async ({ page }) => {
+  await page.goto(DEMO);
+  const pictures = page.locator("main img");
+  await expect(pictures).toHaveCount(11);
+  await expect
+    .poll(() => pictures.evaluateAll((all) => all.every(({ naturalWidth }) => naturalWidth > 0)))
+    .toBe(true);
 });
 
 test("the bell answers a visitor", async ({ page }) => {
