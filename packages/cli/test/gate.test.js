@@ -15,6 +15,7 @@ import {
   nativeToScVal,
 } from "@stellar/stellar-sdk/base";
 import { acceptedExceptions, findToAccept, judgeDependencies, readLockfile } from "../src/gate.js";
+import { changedDependencies } from "../src/release.js";
 import { integrityOf, readTarball } from "../src/tarball.js";
 import { describe, missingInBaseline, unpublishedInBaseline } from "../src/team.js";
 import { clean, formatAmount, parseAmount, toJson } from "../src/text.js";
@@ -102,6 +103,21 @@ test("young, unknown and foreign dependencies stop a release", () => {
   ]);
   assert.equal(judge(new Set(["young@1.0.0:sha512-x"])).length, 5);
   assert.equal(judge(new Set(["young@1.0.0:sha512-y"])).length, 6, "another file is not accepted");
+});
+
+test("a new dependency of any kind is shown before an approval", () => {
+  const before = { dependencies: { a: "1.0.0" }, optionalDependencies: { b: "1.0.0" } };
+  const after = {
+    dependencies: { a: "1.0.0", c: "2.0.0" },
+    optionalDependencies: { b: "1.0.1" },
+    peerDependencies: { a: "1.0.0" },
+  };
+  assert.deepEqual(changedDependencies(before, after), [
+    "c@2.0.0",
+    "b@1.0.1 (optionalDependencies)",
+    "a@1.0.0 (peerDependencies)",
+  ]);
+  assert.deepEqual(changedDependencies(null, { dependencies: { a: "1.0.0" } }), ["a@1.0.0"]);
 });
 
 test("one exception covers a dependency and its bundled copy", () => {

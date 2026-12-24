@@ -116,13 +116,7 @@ async function compare(files, manifest) {
     lines.push(`  ${label}: ${items.length ? `! ${items.join(", ")}` : "none"}`);
 
   lines.push(`  compared with: ${previous?.version ?? "nothing, this is the first release"}`);
-  const before = previous?.dependencies ?? {};
-  flag(
-    "new or changed dependencies",
-    Object.entries(manifest.dependencies ?? {})
-      .filter(([dependency, range]) => before[dependency] !== range)
-      .map(([dependency, range]) => `${dependency}@${range}`),
-  );
+  flag("new or changed dependencies", changedDependencies(previous, manifest));
   flag(
     "install scripts",
     INSTALL_SCRIPTS.filter((script) => manifest.scripts?.[script]).map(
@@ -141,6 +135,17 @@ async function compare(files, manifest) {
   lines.push(`  size: ${grown}${size} bytes${oldSize ? `, was ${oldSize}` : ""}`);
   if (previous?.version === version) throw new Error(`${name}@${version} is already published`);
   return lines;
+}
+
+/** Every kind that npm installs together with the package. */
+const INSTALLED = ["dependencies", "optionalDependencies", "peerDependencies"];
+
+export function changedDependencies(previous, manifest) {
+  return INSTALLED.flatMap((kind) =>
+    Object.entries(manifest[kind] ?? {})
+      .filter(([name, range]) => previous?.[kind]?.[name] !== range)
+      .map(([name, range]) => `${name}@${range}${kind === "dependencies" ? "" : ` (${kind})`}`),
+  );
 }
 
 /** Metadata of the newest release. Its files are not downloaded. */
