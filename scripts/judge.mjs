@@ -366,16 +366,16 @@ async function replay() {
       const file = new URL("../docs/evidence.json", import.meta.url);
       const main = existsSync(file) && JSON.parse(readFileSync(file, "utf8"));
       expect(main?.ownPackage, "docs/evidence.json does not contain the incident yet");
-      const { name, owner, version, integrity, signature, transaction } = main.ownPackage;
+      const { registry, name, owner, version, integrity, signature, transaction } = main.ownPackage;
       const release = { name, version, integrity };
       const genuine = await verifyNpmSignature(npmKey, release, fromHex(signature));
       expect(genuine, "npm did not sign this release");
       const ref = { name, owner };
-      const { count } = await readRecord(server, main.registry, ref);
-      const state = (await readReleases(server, main.registry, ref, [version])).get(version);
-      expect(count > 0 && state.closed, "the main deployment has no such incident");
+      const { count } = await readRecord(server, registry, ref);
+      const state = (await readReleases(server, registry, ref, [version])).get(version);
+      expect(count > 0 && state.closed, "the registry has no such incident");
       return {
-        text: `${name} ${version} is on record in the main deployment`,
+        text: `${name} ${version} is on record, reported by our hosted watcher`,
         link: explorer.transaction(transaction),
       };
     });
@@ -397,6 +397,8 @@ async function checkEvidence() {
   const accepted = count(await Promise.all(altered.map(verify)));
   const hijacked = hijackedReleases();
   const signed = count(await Promise.all(hijacked.map(verify)));
+  // npm signed two of these releases twice.
+  const malicious = new Set(hijacked.map(({ name, version }) => `${name}@${version}`)).size;
   const recorded = recordedReleases();
   const rekor = publicKeyPoint(REKOR_KEY);
   const proven = count(await Promise.all(recorded.map((r) => verifyTimeProof(r, r.timeProof, rekor))));
@@ -404,7 +406,10 @@ async function checkEvidence() {
   const lines = [
     [genuine === releases.length, `${genuine} of ${releases.length} real npm signatures accepted`],
     [accepted === 0, `${altered.length - accepted} of ${altered.length} altered signatures refused`],
-    [signed === hijacked.length, `${signed} of ${hijacked.length} hijacked releases carry npm's signature`],
+    [
+      signed === hijacked.length,
+      `${signed} of ${hijacked.length} npm signatures on ${malicious} malicious releases accepted`,
+    ],
     [proven === recorded.length, `${proven} of ${recorded.length} publish records verified`],
   ];
   lines.forEach(([passed, text], i) => {

@@ -26,6 +26,7 @@ if (transaction.status !== "SUCCESS") throw new Error(`Transaction ${hash}: ${tr
 const at = new Date(Number(transaction.createdAt) * 1_000);
 const { sealedAt } = evidence.ownPackage?.transaction === hash ? evidence.ownPackage : {};
 evidence.ownPackage = {
+  registry: evidence.registry,
   ...ref,
   version,
   integrity: release.integrity,
