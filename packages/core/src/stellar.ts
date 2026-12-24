@@ -112,7 +112,10 @@ export function createServer({ rpcUrl }: { rpcUrl: string }, options?: Server.Op
   const server = new Server(rpcUrl, options);
   const { httpClient } = server;
   httpClient.interceptors.response.use(async (response) => {
-    const { latestLedger, sequence } = response.data?.result ?? {};
+    const { latestLedger, sequence, status } = response.data?.result ?? {};
+    // An accepted transaction must not be sent twice. A refusal by a late machine may be wrong.
+    const isSending = JSON.stringify(response.config.data).includes("sendTransaction");
+    if (isSending && status !== "ERROR") return response;
     const ledger = Number(latestLedger ?? sequence ?? Infinity);
     const floor = floors.get(server);
     if (!floor || ledger >= floor.ledger || Date.now() > floor.until) return response;
