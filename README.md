@@ -111,11 +111,14 @@ It takes about 2 minutes and prints PASS or FAIL with an explorer link for every
 
 - **2,016 of 2,016** real npm signatures pass. **8,064 of 8,064** altered copies are refused.
 - **1,066** past releases of 71 popular packages measured. On packages where the dependency rule is offered, it would have raised a false alarm on 0.5% of releases. A false alarm never freezes money: saved recipients work as usual, new ones need the second device.
-- **65 contract tests**, most of them attacks, plus 23 end-to-end tests. CI runs them on every push.
+- npm's real signatures on **20 malicious releases from known attacks**, including chalk, debug, axios, xrpl and @ensdomains/ensjs, are all accepted as proof.
+- **67 contract tests**, most of them attacks, plus 23 end-to-end tests. CI runs them on every push.
 
 `npm test` runs everything. [How we measured](docs/EVIDENCE.md)
 
 ## Add it to your wallet
+
+**Your team.** You and two teammates each create a testnet key with the [Stellar CLI](https://developers.stellar.org/docs/tools/cli). `stellar keys address me` prints its address.
 
 ```sh
 npx fusebell init     # rule and approvers
@@ -145,3 +148,4 @@ docs/        design, threat model, evidence, draft SEP
 [OpenZeppelin Stellar Contracts](https://github.com/OpenZeppelin/stellar-contracts), [npm registry signatures](https://docs.npmjs.com/about-registry-signatures) and [Sigstore](https://www.sigstore.dev). Paying for proofs has good ancestors: [Instant Karma PKI](https://www.ieee-security.org/TC/SP2017/papers/290.pdf) and [HoneyPause](https://github.com/merklejerk/honeypause). Fusebell brings the idea to npm's own signatures and to users' accounts.
 
 [MIT licence](LICENSE)
+examples/    subscribe an account, demo package

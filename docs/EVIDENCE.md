@@ -59,3 +59,9 @@ How often would the dependency rule have accused a healthy release?
 Measured on 23 December 2026 (UTC). Repeat it with `npm run build && node scripts/measure/dependency-rule.mjs`. The numbers move as packages publish.
 
 **Limits.** The rate is measured on past releases of the packages that pass the bar, so it is low partly by selection. It says nothing about packages outside the list. Hijacked releases that npm deleted are not counted.
+The same contract accepts npm's signatures on 20 malicious releases from known attacks. Two of them carry two signatures, so the [list](../contracts/registry/testdata/hijacked_releases.tsv) has 22 rows. This shows that npm signed these files and that the registry can check it. It does not show that Fusebell would have caught every attack: that takes a team or a rule that covers the package.
+
+```sh
+cargo test -p fusebell-registry every_known_hijack_pays
+```
+

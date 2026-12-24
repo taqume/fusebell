@@ -11,6 +11,7 @@ Proves unauthorised npm releases on Stellar testnet and makes subscribed smart a
 - `packages/cli`: the `fusebell` command. `npm run build` bundles core, watcher and the Stellar SDK into its `lib/`, so that it installs without dependencies. Its source imports `#core`, `#watcher` and `#stellar`.
 - `packages/watcher`: finds and proves unauthorised releases, used by the CLI and the hosted watchers
 - `apps/demo`, `apps/approve`: the site and the page that holds the passkey. They must stay on different domains.
+- `examples/subscribe`: adds the policy to an existing smart account on testnet. CI runs it.
 - `apps/cron`: Cloudflare Worker that wakes the first watcher
 - `deployment.json`, `docs/evidence.json`: addresses and transactions of the main deployment. Scripts write them, the sites read them.
 

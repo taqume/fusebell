@@ -5,6 +5,8 @@ Put a bounty on your own compromise. When an npm package is hijacked, npm's own 
 ```sh
 npx fusebell check @nx/devkit   # who can publish it, and how often releases have a publish record
 npx fusebell init               # team account, rules and bounties for your packages
+npx fusebell sign <file>        # a second member signs what a team step prepared
+npx fusebell fund 100           # pay 100 XLM into the bounty
 npx fusebell gate               # stop on dependencies that are too young or reported
 npx fusebell watch              # find and prove unauthorised releases
 npx fusebell --help
