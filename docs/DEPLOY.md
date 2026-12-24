@@ -29,6 +29,7 @@ for name in member-1 member-2 member-3 watcher-1 watcher-2; do
   stellar keys generate fusebell-$name
 done
 npm run evidence        # about 35 minutes, it waits for a real challenge window
+npm run extend          # pays 170 days of rent for the packages' records too
 ```
 
 ## Sites

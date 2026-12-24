@@ -1,8 +1,9 @@
-// Pays rent for the deployed contracts, so that testnet does not archive them.
+// Pays rent for the deployed contracts and the records of our packages, so that testnet does not
+// archive them.
 //   npm run extend
 // New code lives for a week. This raises it to about 170 days; the network allows 180.
 import { readFileSync } from "node:fs";
-import { TESTNET, fromHex, submit, toHex } from "@fusebell/core";
+import { TESTNET, fromHex, recordKeys, submit, toHex } from "@fusebell/core";
 import {
   Contract,
   Operation,
@@ -15,7 +16,9 @@ import { createAccounts, server } from "./lib/testnet.mjs";
 const LEDGERS_PER_DAY = 17_280;
 const DAYS = 170;
 
-const deployment = JSON.parse(readFileSync(new URL("../deployment.json", import.meta.url), "utf8"));
+const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
+const deployment = read("../deployment.json");
+const { registry: recordsIn, packages = [] } = read("../docs/evidence.json");
 const { registry, replayRegistry, policy, deviceVerifier, passkeyVerifier, vaultWasm } = deployment;
 const instances = [registry, replayRegistry, policy, deviceVerifier, passkeyVerifier].map(
   (address) => new Contract(address).getFootprint(),
@@ -25,8 +28,12 @@ const codes = new Set([
   vaultWasm,
   ...entries.map(({ val }) => toHex(val.contractData.val.instance.executable.wasmHash.toBytes())),
 ]);
+// A new deployment has no records until `npm run evidence` ran.
+const wanted = recordsIn === registry ? packages.flatMap((ref) => recordKeys(registry, ref)) : [];
+const records = wanted.length ? (await server.getLedgerEntries(...wanted)).entries : [];
 const keys = [
   ...instances,
+  ...records.map(({ key }) => key),
   ...[...codes].map((code) =>
     xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: fromHex(code) })),
   ),
