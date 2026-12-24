@@ -35,9 +35,10 @@ for (const [width, height] of [
     await expect(page.locator("#run-label")).toContainText("Recorded testnet run");
     await expect(page.locator(".board")).toHaveAttribute("data-steps", /settled/, ANSWER);
     await expect(balance(page, "plain")).toHaveText("2,000");
-    await expect(balance(page, "plain-thief")).toHaveText("3,000");
+    await expect(page.locator("#plain-theft")).toHaveText("Stolen");
     await expect(balance(page, "vault")).toHaveText("4,800");
-    await expect(balance(page, "vault-thief")).toHaveText("0");
+    await expect(page.locator("#guarded-theft")).toHaveText("Refused");
+    await expect(page.locator("#guarded-rent")).toHaveText("Paid");
     const links = page.locator("#steps a");
     await expect(links).toHaveCount(6);
     const targets = await links.evaluateAll((all) => all.map(({ href }) => href));
@@ -49,7 +50,7 @@ for (const [width, height] of [
   });
 }
 
-test("the story and the circuits fit on a small laptop's screen", async ({ page }) => {
+test("the story and the accounts fit on a small laptop's screen", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(DEMO);
   await page.locator(".board").scrollIntoViewIfNeeded();
@@ -74,7 +75,7 @@ test("a visitor can go to any step of the recording", async ({ page }) => {
 test("the replay shows every one of its pictures", async ({ page }) => {
   await page.goto(DEMO);
   const pictures = page.locator("main img");
-  await expect(pictures).toHaveCount(11);
+  await expect(pictures).toHaveCount(2);
   await expect
     .poll(() => pictures.evaluateAll((all) => all.every(({ naturalWidth }) => naturalWidth > 0)))
     .toBe(true);

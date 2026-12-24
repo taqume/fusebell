@@ -58,53 +58,27 @@
             <ol id="steps" class="steps" aria-label="Steps of the run"></ol>
           </div>
 
-          <div class="circuits">
-            <div class="circuit" id="plain">
-              <h3>Without Fusebell <span class="outcome" id="plain-outcome"></span></h3>
-              <div class="node source">
-                <img class="art" src="/art/phone.webp" alt="" width="320" height="320" />
-                <span>User's account</span><b data-balance="plain">5,000</b>
-              </div>
-              <div class="wire"><i class="chip">3,000</i></div>
-              <div class="node thief">
-                <img class="art" src="/art/thief.webp" alt="" width="320" height="320" />
-                <span>Thief</span><b data-balance="plain-thief">0</b>
-              </div>
-            </div>
-
-            <div class="circuit" id="guarded">
-              <h3>With Fusebell <span class="outcome" id="guarded-outcome"></span></h3>
-              <div class="node source tall">
-                <div class="art"><img class="open" src="/art/vault.webp" alt="" width="480" height="480" /><img class="locked" src="/art/vault-locked.webp" alt="" width="480" height="480" /></div>
-                <span>User's vault</span><b data-balance="vault">5,000</b>
-              </div>
-              <div class="wire rent"><i class="chip">200</i></div>
-              <div class="node friend">
-                <img class="art" src="/art/house.webp" alt="" width="320" height="320" />
-                <span>Landlord, saved</span><b data-balance="landlord">0</b>
-              </div>
-              <div class="wire fused">
-                <i class="chip">3,000</i>
-                <div class="fuse">
-                  <img class="whole" src="/art/fuse.webp" alt="" width="640" height="224" />
-                  <img class="blown" src="/art/fuse-blown.webp" alt="" width="640" height="224" />
-                </div>
-              </div>
-              <div class="node thief">
-                <img class="art" src="/art/thief.webp" alt="" width="320" height="320" />
-                <span>Thief, new</span><b data-balance="vault-thief">0</b>
-              </div>
-              <div class="node npm">
-                <img class="art" src="/art/bot.webp" alt="" width="320" height="320" />
-                <span>Bot with npm's signature</span><b>axios 1.14.1</b>
-              </div>
-              <div class="bell-line">
-                <i class="chip proof">Proof</i><i class="chip bounty">Bounty</i>
-                <img class="bell" src="/art/bell.webp" alt="" width="320" height="352" />
-                <p class="contract">Registry contract on Stellar</p>
-              </div>
-            </div>
-
+          <div class="accounts">
+            <article class="account" id="plain">
+              <h3>Without Fusebell</h3>
+              <p class="balance">User's balance <b data-balance="plain">5,000</b></p>
+              <dl>
+                <div><dt>Warning</dt><dd id="plain-warning">None</dd></div>
+                <div><dt>To pay someone new</dt><dd id="plain-devices">One device</dd></div>
+                <div><dt>Thief's transfer of 3,000</dt><dd id="plain-theft">Not sent yet</dd></div>
+              </dl>
+            </article>
+            <article class="account" id="guarded">
+              <h3>With Fusebell</h3>
+              <img class="bell" src="/art/bell.webp" alt="" width="320" height="352" />
+              <p class="balance">User's balance <b data-balance="vault">5,000</b></p>
+              <dl>
+                <div><dt>Warning</dt><dd id="guarded-warning">None yet</dd></div>
+                <div><dt>To pay someone new</dt><dd id="guarded-devices">One device</dd></div>
+                <div><dt>Thief's transfer of 3,000</dt><dd id="guarded-theft">Not sent yet</dd></div>
+                <div><dt>Rent of 200</dt><dd id="guarded-rent">Not sent yet</dd></div>
+              </dl>
+            </article>
             <div class="controls">
               <button type="button" class="push" id="fresh">
                 <span class="cap" aria-hidden="true"></span>Run it fresh on testnet

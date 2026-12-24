@@ -272,7 +272,7 @@ nav a:hover {
   color: var(--mist);
 }
 
-/* The replay: the story beside two circuits, together on one screen. */
+/* The replay: the story beside two accounts, together on one screen. */
 
 #replay {
   --focus: var(--amber);
@@ -281,8 +281,6 @@ nav a:hover {
 }
 
 .board {
-  --node: 12.5rem;
-  --piece: 4.75rem;
   display: grid;
   grid-template-columns: 21rem minmax(0, 1fr);
   align-content: center;
@@ -382,230 +380,78 @@ nav a:hover {
   }
 }
 
-.circuits {
+.accounts {
   align-self: center;
   display: grid;
-  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
 }
 
-.circuit {
+/* Both accounts have the same lines, so that only the difference stands out. */
+.account {
   position: relative;
-  display: grid;
-  grid-template-columns: var(--node) minmax(0, 1fr) var(--node);
-  align-items: center;
-  row-gap: 0.5rem;
-  padding: 1rem 1.25rem;
-  background: var(--deep);
-  border-radius: 0.75rem;
-}
-
-.circuit h3 {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.875rem;
-  grid-column: 1 / -1;
-  font-size: 1.375rem;
-}
-
-.outcome {
-  color: var(--amber);
-}
-
-/* A piece from public/art with its name and balance. The piece touches the cable. */
-.node {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template: auto auto / minmax(0, 1fr) var(--piece);
-  align-content: center;
-  gap: 0.125rem 0.625rem;
-  min-height: var(--piece);
-  line-height: 1.15;
-}
-
-.node .art {
-  grid-area: 1 / 2 / span 2;
-  align-self: center;
-  width: 100%;
-  height: auto;
-}
-
-.node span {
-  align-self: end;
-  color: var(--mist);
-}
-
-.node b {
-  align-self: start;
-  font-weight: 600;
-}
-
-.node [data-balance] {
-  font: 700 clamp(1.375rem, 3vw, 2rem) / 1 var(--condensed);
-  font-variant-numeric: tabular-nums;
-}
-
-.node:is(.thief, .friend) {
-  grid-template-columns: var(--piece) minmax(0, 1fr);
-}
-
-.node:is(.thief, .friend) .art {
-  grid-column: 1;
-}
-
-.node.tall {
-  grid-row: span 2;
-  grid-template-columns: minmax(0, 1fr) calc(var(--piece) * 1.6);
-  height: 100%;
-}
-
-.tall .art {
-  position: relative;
-  margin-right: -0.5rem;
-}
-
-.tall img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.tall .locked {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-}
-
-/* A brass cable. Its ends disappear behind the pieces. */
-.wire,
-.bell-line::before,
-.bell-line::after {
-  --tube: rgb(255 244 205 / 0.75), rgb(255 255 255 / 0) 45%, rgb(0 0 0 / 0.45);
-  background: linear-gradient(var(--tube)) var(--brass);
-  box-shadow: 0 0.25rem 0.5rem rgb(0 0 0 / 0.25);
-}
-
-.wire {
-  position: relative;
-  height: 0.5rem;
-  margin-inline: -1.25rem;
-}
-
-/* The end behind a blown fuse carries nothing. */
-.fused::after {
-  content: "";
-  position: absolute;
-  inset: 0 0 0 50%;
-  background: linear-gradient(rgb(255 255 255 / 0.12), rgb(0 0 0 / 0.5)) #24584a;
-  opacity: 0;
-}
-
-/* What moves along a cable: money, the proof, the bounty. */
-.chip {
-  position: absolute;
-  z-index: 3;
-  top: 50%;
-  left: 0;
-  padding: 0.125rem 0.875rem;
-  translate: -50% -50%;
-  font: 700 1.1875rem/1.5 var(--condensed);
+  padding: 1.75rem 1.75rem 1rem;
   color: var(--ink);
-  background: linear-gradient(#ffd672, var(--amber) 55%, #d99711);
+  background: var(--porcelain);
   border-radius: 1rem;
-  box-shadow: 0 0 1.5rem rgb(244 178 35 / 0.65);
-  opacity: 0;
 }
 
-.chip.proof {
-  color: #fff;
-  background: linear-gradient(#df4a3c, var(--alarm) 55%, #8c1911);
-  box-shadow: 0 0 1.5rem rgb(223 74 60 / 0.6);
+.account h3 {
+  font-size: 1.625rem;
 }
 
-.fuse {
-  position: absolute;
-  z-index: 1;
-  inset: 50% auto auto 50%;
-  width: min(var(--piece) * 2.1, 86%);
-  translate: -50% -50%;
+.balance {
+  margin-block: 1.5rem 1.25rem;
+  color: var(--quiet);
 }
 
-.fuse img {
+.balance b {
   display: block;
-  width: 100%;
-  height: auto;
+  font: 700 clamp(3.5rem, 6vw, 5rem) / 1 var(--condensed);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--ink);
 }
 
-.fuse .blown {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-}
-
-/* The flash of the wire that burns through. */
-.fuse::after {
-  content: "";
-  position: absolute;
-  inset: -90% 10%;
-  background: radial-gradient(closest-side, #fff6d8, rgb(244 178 35 / 0.75) 30%, rgb(244 178 35 / 0));
-  opacity: 0;
-}
-
-.bell-line {
-  position: relative;
-  align-self: stretch;
-  display: grid;
+.account dl > div {
+  display: flex;
   align-items: center;
-  justify-items: center;
-  margin-inline: -1.25rem;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.25rem;
+  padding: 0;
+  border-top: 1px solid var(--line);
 }
 
-/* The lead from the bot to the bell. */
-.bell-line::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 50%;
-  top: calc(50% - 0.25rem);
-  height: 0.5rem;
+.account dt {
+  color: var(--quiet);
 }
 
-/* The lead from the bell to the fuse. */
-.bell-line::after {
-  content: "";
-  position: absolute;
-  left: calc(50% - 0.1875rem);
-  bottom: calc(100% - 0.5rem);
-  width: 0.375rem;
-  height: 1.75rem;
-  background: linear-gradient(90deg, var(--tube)) var(--brass);
+.account dd {
+  font-weight: 600;
+  text-align: right;
 }
 
 .bell {
   position: relative;
-  z-index: 1;
   height: auto;
   transform-origin: 50% 6%;
 }
 
-.bell-line .bell {
-  width: var(--piece);
-}
-
-.contract {
+/* It hangs from the edge of the account that it guards. */
+.account .bell {
   position: absolute;
-  top: 50%;
-  left: calc(50% + var(--piece) / 2 + 0.875rem);
-  width: 7.5rem;
-  translate: 0 -50%;
-  line-height: 1.25;
+  top: 0;
+  right: 1.75rem;
+  width: 6rem;
+  filter: grayscale(1) opacity(0.45);
 }
 
 .controls {
   display: flex;
   align-items: center;
+  grid-column: 1 / -1;
   gap: 0.75rem 1.25rem;
-  margin-top: 0.25rem;
 }
 
 .controls button {
@@ -652,38 +498,29 @@ nav a:hover {
 
 /* What the ledger has confirmed so far. */
 
-.board[data-steps~="claimed"] {
-  .bell-line::before,
-  .bell-line::after {
-    background-color: var(--amber);
-    box-shadow: 0 0 1rem rgb(244 178 35 / 0.55);
-  }
+.board[data-steps~="claimed"] #guarded {
+  box-shadow: 0 0 0 0.25rem var(--amber);
 
   .bell {
-    filter: drop-shadow(0 0 0.75rem rgb(244 178 35 / 0.6));
-  }
-
-  .fuse .whole {
-    opacity: 0;
-  }
-
-  :is(.fuse .blown, .tall .locked) {
-    opacity: 1;
+    filter: none;
   }
 }
 
-.board[data-steps~="claimed"] .fused::after {
-  opacity: 1;
+.board[data-steps~="stolen"] #plain [data-balance] {
+  color: var(--alarm);
 }
 
-.board[data-steps~="stolen"] #plain .source {
-  .art {
-    filter: grayscale(1) brightness(0.7);
-  }
+.board[data-steps~="stolen"] #plain-theft,
+.board[data-steps~="refused"] #guarded-theft,
+.board[data-steps~="rent"] #guarded-rent {
+  padding: 0.125rem 0.875rem;
+  color: #fff;
+  background: var(--glaze);
+  border-radius: 1rem;
+}
 
-  [data-balance] {
-    color: #ff9c90;
-  }
+.board[data-steps~="stolen"] #plain-theft {
+  background: var(--alarm);
 }
 
 /* Our own incident, along its real time. */
@@ -1260,12 +1097,8 @@ footer p:first-child {
     transition: opacity 0.6s;
   }
 
-  .bell-line::before,
-  .bell-line::after,
-  .fused::after,
-  .fuse img,
-  .tall img,
-  .node .art,
+  .account,
+  .account .bell,
   .wax,
   .rim,
   .tiles span,
@@ -1274,6 +1107,7 @@ footer p:first-child {
       background-color 0.3s,
       opacity 0.3s,
       filter 0.3s,
+      box-shadow 0.3s,
       fill 0.3s,
       stroke 0.3s;
   }
@@ -1300,50 +1134,12 @@ footer p:first-child {
     animation-timing-function: ease-out;
   }
 
-  .board[data-now="claimed"] .bell {
-    animation-delay: 0.7s;
-  }
-
-  /* The proof has to arrive before the bell, the fuse and the vault react. */
-  .board[data-now="claimed"] :is(.fuse img, .tall img),
-  .board[data-now="claimed"] .fused::after,
-  .board[data-now="claimed"] .bell-line::after {
-    transition-delay: 0.85s;
-  }
-
-  .board[data-now="claimed"] .fuse::after {
-    animation: flash 0.7s 0.85s ease-out;
-  }
-
-  .board[data-now="refused"] .fuse::after {
-    animation: flash 0.5s 0.55s ease-out;
-  }
-
-  .board[data-now="refused"] .tall .art {
-    animation: shake 0.5s 0.55s;
-  }
-
-  .board[data-now="stolen"] #plain .thief .art,
-  .board[data-now="rent"] .friend .art,
-  .board[data-now="settled"] .npm .art {
-    animation: hop 0.6s 0.8s ease-out;
-  }
-
-  .board[data-now="stolen"] #plain .chip,
-  .board[data-now="rent"] .rent .chip {
-    animation: travel 0.9s ease-in-out;
-  }
-
-  .board[data-now="claimed"] .proof {
-    animation: prove 0.8s ease-in;
-  }
-
-  .board[data-now="settled"] .bounty {
-    animation: prove 1s ease-in-out reverse;
-  }
-
-  .board[data-now="refused"] .fused .chip {
-    animation: blocked 1.5s ease-out;
+  .board[data-now="claimed"] :is(#guarded-warning, #guarded-devices),
+  .board[data-now="stolen"] #plain-theft,
+  .board[data-now="refused"] #guarded-theft,
+  .board[data-now="rent"] #guarded-rent,
+  .board[data-now="settled"] #guarded-warning {
+    animation: press 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
   }
 
   /* How long the step on the screen stays. */
@@ -1392,34 +1188,6 @@ footer p:first-child {
   }
 }
 
-@keyframes flash {
-  20% {
-    opacity: 1;
-  }
-}
-
-@keyframes shake {
-  20%,
-  60% {
-    translate: -3px;
-  }
-  40%,
-  80% {
-    translate: 3px;
-  }
-}
-
-@keyframes hop {
-  35% {
-    translate: 0 -0.5rem;
-    rotate: -5deg;
-  }
-  70% {
-    translate: 0;
-    rotate: 3deg;
-  }
-}
-
 @keyframes spread {
   from {
     scale: 0.6;
@@ -1427,62 +1195,6 @@ footer p:first-child {
   }
   to {
     scale: 3.4;
-    opacity: 0;
-  }
-}
-
-@keyframes travel {
-  0% {
-    left: 0;
-    opacity: 1;
-  }
-  90% {
-    opacity: 1;
-  }
-  100% {
-    left: 100%;
-    opacity: 0;
-  }
-}
-
-@keyframes prove {
-  0% {
-    left: 0;
-    opacity: 1;
-  }
-  90% {
-    opacity: 1;
-  }
-  100% {
-    left: 50%;
-    opacity: 0;
-  }
-}
-
-@keyframes blocked {
-  0% {
-    left: 0;
-    opacity: 1;
-  }
-  40% {
-    left: 36%;
-    opacity: 1;
-  }
-  50% {
-    left: 30%;
-    rotate: -8deg;
-  }
-  60% {
-    left: 33%;
-    rotate: 5deg;
-  }
-  75% {
-    left: 32%;
-    rotate: 0deg;
-    opacity: 1;
-  }
-  100% {
-    left: 0;
     opacity: 0;
   }
 }
@@ -1518,14 +1230,6 @@ footer p:first-child {
   }
   to {
     box-shadow: 0 0 0 0.75rem rgb(244 178 35 / 0);
-  }
-}
-
-/* Larger pieces where the whole board still fits. */
-@media (min-width: 88rem) and (min-height: 52rem) {
-  .board {
-    --node: 14.5rem;
-    --piece: 6rem;
   }
 }
 
@@ -1644,23 +1348,6 @@ footer p:first-child {
 }
 
 @media (max-width: 34rem) {
-  .board {
-    --node: 6.25rem;
-  }
-
-  .circuit {
-    padding: 0.75rem;
-  }
-
-  /* The story above says the same, and both have to fit on one screen. */
-  .outcome {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-  }
-
   .story h2 {
     font-size: 1.75rem;
   }
@@ -1681,74 +1368,37 @@ footer p:first-child {
     padding-block: 1.25rem;
   }
 
-  .circuits,
-  .circuit {
-    gap: 0.5rem 0;
+  .accounts {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  /* The name goes below the piece and its balance. */
-  .node,
-  .node:is(.thief, .friend) {
-    grid-template: auto auto / 2.5rem minmax(0, 1fr);
-    gap: 0.125rem 0.25rem;
-    min-height: 0;
-    font-size: 0.9375rem;
+  .account {
+    padding: 1rem 1.25rem 0.25rem;
   }
 
-  .node .art {
-    grid-area: 1 / 1;
+  .balance {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-block: 0.75rem 0.25rem;
   }
 
-  .node b {
-    grid-area: 1 / 2;
-    align-self: center;
+  .balance b {
+    font-size: 2.25rem;
   }
 
-  .node span {
-    grid-area: 2 / 1 / auto / span 2;
+  /* The story above tells of the warning, and both accounts have to fit on one screen. */
+  .account dl > div:first-child {
+    display: none;
   }
 
-  .node.tall {
-    grid-template: auto auto auto / minmax(0, 1fr);
-    justify-items: start;
-
-    .art {
-      width: 5rem;
-      margin: 0;
-    }
-
-    b {
-      grid-area: 2 / 1;
-    }
-
-    span {
-      grid-area: 3 / 1;
-    }
+  .account dl > div {
+    min-height: 2.5rem;
   }
 
-  .wire,
-  .bell-line {
-    margin-inline: 0;
-  }
-
-  .fuse {
-    width: 5.5rem;
-  }
-
-  .chip {
-    padding-inline: 0.5rem;
-    font-size: 1rem;
-  }
-
-  .bell-line .bell {
-    width: 3.25rem;
-  }
-
-  .contract {
-    left: calc(50% + 1.875rem);
-    width: 5.25rem;
-    font-size: 0.9375rem;
-    line-height: 1.1;
+  .account .bell {
+    right: 1.25rem;
+    width: 2.75rem;
   }
 
   .tiles {

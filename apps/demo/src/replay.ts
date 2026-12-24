@@ -4,8 +4,20 @@ import { explain, get, make, transactionLink, wait } from "./dom.js";
 
 /** The board and the story beside it. Both show a recorded or a live run alike. */
 
-const START = { plain: 5_000, "plain-thief": 0, vault: 5_000, "vault-thief": 0, landlord: 0 };
+const START = { plain: 5_000, vault: 5_000 };
 type Account = keyof typeof START;
+
+/** The lines of the two accounts before anything has happened. */
+const LINES = {
+  "plain-warning": "None",
+  "plain-devices": "One device",
+  "plain-theft": "Not sent yet",
+  "guarded-warning": "None yet",
+  "guarded-devices": "One device",
+  "guarded-theft": "Not sent yet",
+  "guarded-rent": "Not sent yet",
+};
+type Line = keyof typeof LINES;
 
 const STEPS: Record<
   Step,
@@ -13,8 +25,8 @@ const STEPS: Record<
     title: string;
     text: string;
     look: "" | "good" | "bad";
-    /** What the board says above a circuit from this step on. */
-    outcome?: ["plain" | "guarded", string];
+    /** What the accounts say from this step on. */
+    lines?: Partial<Record<Line, string>>;
     moves?: Partial<Record<Account, number>>;
   }
 > = {
@@ -27,31 +39,33 @@ const STEPS: Record<
     title: "A bot brings npm's signature",
     text: "The contract verifies npm's real signature on the hijacked axios 1.14.1. Until the time is up, anyone may disprove the claim with a publish record.",
     look: "good",
-    outcome: ["guarded", "Bell rung: anyone new needs a second device"],
+    lines: { "guarded-warning": "npm's signature verified", "guarded-devices": "Two devices" },
   },
   stolen: {
     title: "Without Fusebell, the money is gone",
     text: "The thief sends 3,000 to a new address.",
     look: "bad",
-    outcome: ["plain", "3,000 stolen with one key"],
-    moves: { plain: 2_000, "plain-thief": 3_000 },
+    lines: { "plain-theft": "Stolen" },
+    moves: { plain: 2_000 },
   },
   refused: {
     title: "With Fusebell, the transfer is refused",
     text: "Same key, same amount, signed before the proof. The vault now wants the second device for anyone new.",
     look: "good",
-    outcome: ["guarded", "Theft refused: no second device"],
+    lines: { "guarded-theft": "Refused" },
   },
   rent: {
     title: "Rent still goes out",
     text: "The landlord is a saved recipient, so one device can pay 200.",
     look: "good",
-    moves: { vault: 4_800, landlord: 200 },
+    lines: { "guarded-rent": "Paid" },
+    moves: { vault: 4_800 },
   },
   settled: {
     title: "The bot is paid",
     text: "Nobody produced a publish record in time. The claim becomes an incident, and the bounty goes to the bot.",
     look: "good",
+    lines: { "guarded-warning": "Incident, bot paid" },
   },
 };
 const ORDER = Object.keys(STEPS) as Step[];
@@ -65,8 +79,8 @@ const note = get("#run-note");
 const freshButton = get<HTMLButtonElement>("#fresh");
 const againButton = get<HTMLButtonElement>("#again");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
-/** Time a chip needs along its wire. */
-const TRAVEL_MS = 800;
+/** The title of a step is read first, then its account changes. */
+const REACT_MS = 500;
 const COUNT_MS = 500;
 /** How long a step stays, so that its text can be read. The bar in style.css takes as long. */
 const STEP_MS = 3_400;
@@ -99,7 +113,7 @@ function setBalance(account: Account, amount: number, slowly = false): void {
 function reset(title: string, live = false): void {
   board.dataset.steps = "";
   delete board.dataset.now;
-  for (const circuit of ["plain", "guarded"]) get(`#${circuit}-outcome`).textContent = "";
+  for (const [line, text] of Object.entries(LINES)) get(`#${line}`).textContent = text;
   label.textContent = `${title}. Balances in test XLM, rounded`;
   for (const [account, amount] of Object.entries(START)) setBalance(account as Account, amount);
   list.replaceChildren(
@@ -116,10 +130,7 @@ function reset(title: string, live = false): void {
 
 /** Adds one step to the board. Only the newest one moves. */
 function show({ step, hash }: AttackEvent, moving = !calm.matches): void {
-  const { title, outcome, moves = {} } = STEPS[step];
-  board.dataset.steps += ` ${step}`;
-  board.dataset.now = step;
-  if (outcome) get(`#${outcome[0]}-outcome`).textContent = outcome[1];
+  const { title, lines = {}, moves = {} } = STEPS[step];
   for (const item of list.children) item.removeAttribute("aria-current");
   const item = get(`[data-step="${step}"]`);
   item.setAttribute("aria-current", "step");
@@ -129,11 +140,14 @@ function show({ step, hash }: AttackEvent, moving = !calm.matches): void {
   const own = playback;
   const move = () => {
     if (own !== playback) return;
+    board.dataset.steps += ` ${step}`;
+    board.dataset.now = step;
+    for (const [line, text] of Object.entries(lines)) get(`#${line}`).textContent = text;
     for (const [account, amount] of Object.entries(moves)) {
       setBalance(account as Account, amount, moving);
     }
   };
-  if (moving) setTimeout(move, TRAVEL_MS);
+  if (moving) setTimeout(move, REACT_MS);
   else move();
 }
 
