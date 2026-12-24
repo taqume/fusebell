@@ -39,7 +39,7 @@ evidence.ownPackage = {
 };
 evidence.incidents = [
   ...evidence.incidents.filter((incident) => incident.hash !== hash),
-  { package: NAME, version, at: at.toISOString(), hash },
+  { registry: evidence.registry, package: NAME, version, at: at.toISOString(), hash },
 ];
 writeFileSync(FILE, `${JSON.stringify(evidence, null, 2)}\n`);
 console.log(`Reported ${evidence.ownPackage.seconds} seconds after npm published it`);

@@ -50,6 +50,8 @@ sequenceDiagram
   end
 ```
 
+Anyone may call `settle`. If the hunter's account cannot take the money at that moment, the claim closes all the same and `collect` sends the money later, only ever to the hunter.
+
 The second rule is offered only where at least 90% of the last 50 stable releases, and at least ten, have a record. [How often it would have been wrong](EVIDENCE.md#false-alarms).
 
 ## What an account does

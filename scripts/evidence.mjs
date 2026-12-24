@@ -144,7 +144,7 @@ async function attack() {
   evidence.demoVault = vault;
   const { name, version } = hijacked;
   const { at, hash } = events.at(-1);
-  evidence.incidents = [...(evidence.incidents ?? []), { package: name, version, at, hash }];
+  evidence.incidents = [...(evidence.incidents ?? []), { registry, package: name, version, at, hash }];
   save();
 }
 

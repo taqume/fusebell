@@ -5,6 +5,8 @@ import { addressLink, facts, get, make, transactionLink } from "./dom.js";
 /** The watchers' last signs of life, proven incidents and the contracts. */
 
 interface Incident {
+  /** Contracts here never change, so an older incident may be in an older registry. */
+  registry: string;
   package: string;
   version: string;
   at: string;
@@ -100,10 +102,11 @@ export function startStatus(): void {
       make("h3", {}, "Proven incidents"),
       incidents.length
         ? facts(
-            incidents.map(({ package: name, version, at, hash }) => [
-              date(at),
-              make("span", {}, `${name} ${version}. `, transactionLink(hash)),
-            ]),
+            incidents.map(({ registry, package: name, version, at, hash }) => {
+              const where = registry === deployment.registry ? "" : ", on our earlier registry";
+              const text = `${name} ${version}${where}. `;
+              return [date(at), make("span", {}, text, transactionLink(hash))];
+            }),
           )
         : make("p", {}, "None recorded when this page was built."),
     ),

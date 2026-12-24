@@ -9,24 +9,39 @@ The main registry, with its real waiting times: 30 minutes to disprove a claim, 
 <!-- transactions -->
 | What happened | Transaction |
 |---|---|
-| Accounts ready, the theft is still valid | [`ed0d7e39`](https://stellar.expert/explorer/testnet/tx/ed0d7e39269328397773b17ba22860a21b425cd4d05c88f2fe0214c2854e88cb) |
-| npm's real signature on @nx/devkit 21.5.0 claimed | [`af3680a0`](https://stellar.expert/explorer/testnet/tx/af3680a05aa90926bf08c90aade35e0984d82e423c31b4f86616980284d7ed4e) |
+| Accounts ready, the theft is still valid | [`5db90afe`](https://stellar.expert/explorer/testnet/tx/5db90afeb93cf855698f8f710765dbd5cb80cc1f07e1168f52d9fba395686bec) |
+| npm's real signature on @nx/devkit 21.5.0 claimed | [`caa6e457`](https://stellar.expert/explorer/testnet/tx/caa6e457c7a75012ed06fb86be868889ee758c31ed32a03d32563fa0ae33abb8) |
+| Thief's transfer from the vault, refused | [`eddb4492`](https://stellar.expert/explorer/testnet/tx/eddb44924973fc7116895d7ef60ee3e156750862e6050589e66b8575bd449d53) |
+| Same theft without Fusebell, paid | [`0960d6e8`](https://stellar.expert/explorer/testnet/tx/0960d6e84f62dded9ca54008da3e7316dabfcfaa083585e43177fea215da4230) |
+| Rent to a saved recipient during the lock, paid | [`fa2713c4`](https://stellar.expert/explorer/testnet/tx/fa2713c46402efa894c3787c89ce729d2d565d46cb836762f270b576481dd899) |
+| Claim settled after 30 minutes, bot paid | [`4daea219`](https://stellar.expert/explorer/testnet/tx/4daea219be65e92684bc285f93441014d88f0b14157e76b084d4ae2bd441d474) |
+| False claim against a healthy release | [`af751cc5`](https://stellar.expert/explorer/testnet/tx/af751cc5967495958db306fffe09c7c8f5afb0382694c811309793ac90de00a0) |
+| The false claim refuted, deposit lost | [`76f50b4b`](https://stellar.expert/explorer/testnet/tx/76f50b4bd781afb8e86b7d4b55c1537707755127a1aa242cf9e31c287f6bd3be) |
+| Unapproved release of our own package reported | [`3b57ab50`](https://stellar.expert/explorer/testnet/tx/3b57ab504d7acea71be074d22c75e1377dc4a5e79c1132a2aa535465557bbd87) |
+<!-- /transactions -->
+
+`npm run evidence` made all but the last one, which is on [our earlier registry](#earlier-registry). `npm run judge` repeats them with new accounts and shorter waiting times, and prints a link for each.
+
+npm deleted the malicious `@nx/devkit` 21.5.0 within hours in August 2025. We use its public name, version, digest and signature, never its files. The team's list of known releases was made as if this one were not published yet.
+
+We chose this package because the dependency rule fits it: its last 50 stable releases all have a publish record. An earlier run [proved the hijacked axios 1.14.1](https://stellar.expert/explorer/testnet/tx/f553e8cd18964a7c708ac81244e2e8eb1fd3d92f018f8b3412f53e577ad54974). Fusebell would not offer the rule for axios today, because 88% of its last 50 releases have a record and the bar is 90%.
+
+**What this does not show.** The vaults, the thief and the bots in these transactions are ours. The npm signatures and publish records are real.
+
+### Earlier registry
+
+Contracts here cannot be changed, so a new version is a new contract. The registry was replaced on 24 December 2026, because a hunter who could not receive XLM [kept a claim open](decisions/0001-contract-rules.md#a-payment-that-fails). Everything proven on [the earlier one](https://stellar.expert/explorer/testnet/contract/CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5) is still there:
+
+| What happened | Transaction |
+|---|---|
+| @nx/devkit 21.5.0 claimed | [`af3680a0`](https://stellar.expert/explorer/testnet/tx/af3680a05aa90926bf08c90aade35e0984d82e423c31b4f86616980284d7ed4e) |
 | Thief's transfer from the vault, refused | [`09fdd5be`](https://stellar.expert/explorer/testnet/tx/09fdd5be887ec36a642365d73efceb192f62edc7cdadaf37454b83b21114e90a) |
 | Same theft without Fusebell, paid | [`d916d3ed`](https://stellar.expert/explorer/testnet/tx/d916d3ed5933486e656b80621b1e4af580dce96ab3262b1d11ad426c2af7bc06) |
 | Rent to a saved recipient during the lock, paid | [`79045f40`](https://stellar.expert/explorer/testnet/tx/79045f4081698ebdcf7c1f68fcef7c3f7f445fff7a38fc35553542abfb66b499) |
 | Claim settled after 30 minutes, bot paid | [`91aec7de`](https://stellar.expert/explorer/testnet/tx/91aec7de4b6f53034c9b51443d320351d50896d41146cd203a023f5a33db29c6) |
-| False claim against a healthy release | [`e8037d54`](https://stellar.expert/explorer/testnet/tx/e8037d54d9b9c6657b72aac8c7982b9b053d9eda589ea420af39c21ea7849aae) |
-| The false claim refuted, deposit lost | [`0930639f`](https://stellar.expert/explorer/testnet/tx/0930639f1547302f9c5393c1e52e466b19757480a1b1bcbaebbcb665b273d05b) |
+| False claim against a healthy release, and its refutation | [`e8037d54`](https://stellar.expert/explorer/testnet/tx/e8037d54d9b9c6657b72aac8c7982b9b053d9eda589ea420af39c21ea7849aae), [`0930639f`](https://stellar.expert/explorer/testnet/tx/0930639f1547302f9c5393c1e52e466b19757480a1b1bcbaebbcb665b273d05b) |
+| Hijacked axios 1.14.1 settled | [`f553e8cd`](https://stellar.expert/explorer/testnet/tx/f553e8cd18964a7c708ac81244e2e8eb1fd3d92f018f8b3412f53e577ad54974) |
 | Unapproved release of our own package reported | [`3b57ab50`](https://stellar.expert/explorer/testnet/tx/3b57ab504d7acea71be074d22c75e1377dc4a5e79c1132a2aa535465557bbd87) |
-<!-- /transactions -->
-
-`npm run evidence` made all but the last one. `npm run judge` repeats them with new accounts and shorter waiting times, and prints a link for each.
-
-npm deleted the malicious `@nx/devkit` 21.5.0 within hours in August 2025. We use its public name, version, digest and signature, never its files. The team's list of known releases was made as if this one were not published yet.
-
-We chose this package because the dependency rule fits it: its last 50 stable releases all have a publish record. An earlier run proved the hijacked axios 1.14.1 [on the same registry](https://stellar.expert/explorer/testnet/tx/f553e8cd18964a7c708ac81244e2e8eb1fd3d92f018f8b3412f53e577ad54974). Fusebell would not offer the rule for axios today, because 88% of its last 50 releases have a record and the bar is 90%.
-
-**What this does not show.** The vaults, the thief and the bots in these transactions are ours. The npm signatures and publish records are real.
 
 ## Our own package
 
@@ -47,6 +62,12 @@ cargo test -p fusebell-registry bulk -- --nocapture
 npm run judge -- --offline     # the signatures again, without Rust
 ```
 
+The same contract accepts npm's signatures on 20 malicious releases from known attacks. Two of them carry two signatures, so the [list](../contracts/registry/testdata/hijacked_releases.tsv) has 22 rows. This shows that npm signed these files and that the registry can check it. It does not show that Fusebell would have caught every attack: that takes a team or a rule that covers the package.
+
+```sh
+cargo test -p fusebell-registry every_known_hijack_pays
+```
+
 ## False alarms
 
 How often would the dependency rule have accused a healthy release?
@@ -59,9 +80,3 @@ How often would the dependency rule have accused a healthy release?
 Measured on 23 December 2026 (UTC). Repeat it with `npm run build && node scripts/measure/dependency-rule.mjs`. The numbers move as packages publish.
 
 **Limits.** The rate is measured on past releases of the packages that pass the bar, so it is low partly by selection. It says nothing about packages outside the list. Hijacked releases that npm deleted are not counted.
-The same contract accepts npm's signatures on 20 malicious releases from known attacks. Two of them carry two signatures, so the [list](../contracts/registry/testdata/hijacked_releases.tsv) has 22 rows. This shows that npm signed these files and that the registry can check it. It does not show that Fusebell would have caught every attack: that takes a team or a rule that covers the package.
-
-```sh
-cargo test -p fusebell-registry every_known_hijack_pays
-```
-

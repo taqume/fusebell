@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { fromBase64, toBase64 } from "@fusebell/core";
+import { TESTNET, createServer, fromBase64, readRecord, toBase64 } from "@fusebell/core";
 import { Keypair, Networks, hash } from "@stellar/stellar-sdk/base";
 import { APPROVE, DEMO, addPasskeyDevice, expect, test } from "./sites.js";
 
@@ -13,6 +13,9 @@ const release = JSON.parse(
     new URL("../packages/core/test/fixtures/stellar-sdk-17.5.0.json", import.meta.url),
     "utf8",
   ),
+);
+const evidence = JSON.parse(
+  readFileSync(new URL("../docs/evidence.json", import.meta.url), "utf8"),
 );
 const balance = (page, account) => page.locator(`[data-balance="${account}"]`);
 
@@ -235,7 +238,12 @@ test("the status shows what the registry says now", async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto(DEMO);
   await page.locator("#status").scrollIntoViewIfNeeded();
-  await expect(page.locator("#record-1")).toHaveText(/, [1-9]\d* incident\(s\) so far$/, ANSWER);
+  const server = createServer(TESTNET);
+  for (const [i, ref] of evidence.packages.entries()) {
+    const { count } = await readRecord(server, evidence.registry, ref);
+    const text = new RegExp(`, ${count} incident\\(s\\) so far$`);
+    await expect(page.locator(`#record-${i}`)).toHaveText(text, ANSWER);
+  }
 });
 
 test("without testnet, the page says so and the recording still plays", async ({

@@ -1,15 +1,15 @@
 {
-  "registry": "CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5",
+  "registry": "CAOF2LD2JR7S2ERFUMP3AFVHCDTM2WMHIPHNJBJOWCZI7M6RIOSUZGLH",
   "policy": "CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX",
   "transactions": {
-    "falseClaim": "e8037d54d9b9c6657b72aac8c7982b9b053d9eda589ea420af39c21ea7849aae",
-    "refuted": "0930639f1547302f9c5393c1e52e466b19757480a1b1bcbaebbcb665b273d05b",
-    "ready": "ed0d7e39269328397773b17ba22860a21b425cd4d05c88f2fe0214c2854e88cb",
-    "claimed": "af3680a05aa90926bf08c90aade35e0984d82e423c31b4f86616980284d7ed4e",
-    "rent": "79045f4081698ebdcf7c1f68fcef7c3f7f445fff7a38fc35553542abfb66b499",
-    "refused": "09fdd5be887ec36a642365d73efceb192f62edc7cdadaf37454b83b21114e90a",
-    "stolen": "d916d3ed5933486e656b80621b1e4af580dce96ab3262b1d11ad426c2af7bc06",
-    "settled": "91aec7de4b6f53034c9b51443d320351d50896d41146cd203a023f5a33db29c6"
+    "ready": "5db90afeb93cf855698f8f710765dbd5cb80cc1f07e1168f52d9fba395686bec",
+    "claimed": "caa6e457c7a75012ed06fb86be868889ee758c31ed32a03d32563fa0ae33abb8",
+    "falseClaim": "af751cc5967495958db306fffe09c7c8f5afb0382694c811309793ac90de00a0",
+    "stolen": "0960d6e84f62dded9ca54008da3e7316dabfcfaa083585e43177fea215da4230",
+    "refuted": "76f50b4bd781afb8e86b7d4b55c1537707755127a1aa242cf9e31c287f6bd3be",
+    "rent": "fa2713c46402efa894c3787c89ce729d2d565d46cb836762f270b576481dd899",
+    "refused": "eddb44924973fc7116895d7ef60ee3e156750862e6050589e66b8575bd449d53",
+    "settled": "4daea219be65e92684bc285f93441014d88f0b14157e76b084d4ae2bd441d474"
   },
   "team": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
   "watchers": [
@@ -22,25 +22,27 @@
       "address": "GD6CDESDHVPVLAOS75PYBQ7TTW7FDBQL62VP55CIDKFGUCNSJWHERANS"
     }
   ],
-  "demoVault": "CDABIYZ4FU2FSJBFH5EP5OVN7IHM3NOILC4L3GVUHBTGL4BCD6XST4M3",
   "incidents": [
     {
+      "registry": "CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5",
       "package": "axios",
       "version": "1.14.1",
       "at": "2026-12-23T23:31:13.000Z",
       "hash": "f553e8cd18964a7c708ac81244e2e8eb1fd3d92f018f8b3412f53e577ad54974"
     },
     {
+      "registry": "CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5",
       "package": "fusebell-demo-wallet",
       "version": "1.0.0",
       "at": "2026-12-24T00:11:08.000Z",
       "hash": "3b57ab504d7acea71be074d22c75e1377dc4a5e79c1132a2aa535465557bbd87"
     },
     {
+      "registry": "CAOF2LD2JR7S2ERFUMP3AFVHCDTM2WMHIPHNJBJOWCZI7M6RIOSUZGLH",
       "package": "@nx/devkit",
       "version": "21.5.0",
-      "at": "2026-12-24T17:01:19.000Z",
-      "hash": "91aec7de4b6f53034c9b51443d320351d50896d41146cd203a023f5a33db29c6"
+      "at": "2026-12-24T18:35:24.000Z",
+      "hash": "4daea219be65e92684bc285f93441014d88f0b14157e76b084d4ae2bd441d474"
     }
   ],
   "packages": [
@@ -63,11 +65,17 @@
       "refused": 8064,
       "tested": 8064
     },
-    "contractTests": 65,
+    "contractTests": 67,
     "endToEndTests": 23,
-    "judgeSeconds": 106
+    "judgeSeconds": 102
+  },
+  "links": {
+    "demo": "https://fusebell.vercel.app",
+    "video": "https://www.youtube.com/watch?v=Tc9nykdl2d8",
+    "repository": "https://github.com/taqume/fusebell"
   },
   "ownPackage": {
+    "registry": "CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5",
     "name": "fusebell-demo-wallet",
     "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
     "version": "1.0.0",
@@ -79,10 +87,23 @@
     "reportedAt": "2026-12-24T00:11:08.000Z",
     "seconds": 14
   },
-  "links": {
-    "demo": "https://fusebell.vercel.app",
-    "video": "https://www.youtube.com/watch?v=Tc9nykdl2d8",
-    "repository": "https://github.com/taqume/fusebell"
-  },
-  "recordedAt": "2026-12-24T17:01:25.335Z"
+  "earlier": [
+    {
+      "registry": "CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5",
+      "demoVault": "CDABIYZ4FU2FSJBFH5EP5OVN7IHM3NOILC4L3GVUHBTGL4BCD6XST4M3",
+      "transactions": {
+        "falseClaim": "e8037d54d9b9c6657b72aac8c7982b9b053d9eda589ea420af39c21ea7849aae",
+        "refuted": "0930639f1547302f9c5393c1e52e466b19757480a1b1bcbaebbcb665b273d05b",
+        "ready": "ed0d7e39269328397773b17ba22860a21b425cd4d05c88f2fe0214c2854e88cb",
+        "claimed": "af3680a05aa90926bf08c90aade35e0984d82e423c31b4f86616980284d7ed4e",
+        "rent": "79045f4081698ebdcf7c1f68fcef7c3f7f445fff7a38fc35553542abfb66b499",
+        "refused": "09fdd5be887ec36a642365d73efceb192f62edc7cdadaf37454b83b21114e90a",
+        "stolen": "d916d3ed5933486e656b80621b1e4af580dce96ab3262b1d11ad426c2af7bc06",
+        "settled": "91aec7de4b6f53034c9b51443d320351d50896d41146cd203a023f5a33db29c6"
+      },
+      "recordedAt": "2026-12-24T17:01:25.335Z"
+    }
+  ],
+  "demoVault": "CBX2RDIGSEEPYCG6LPYLWLNXQIZV23KHL5FI4DJJI3YYPT4LVECP2EFD",
+  "recordedAt": "2026-12-24T18:35:30.382Z"
 }

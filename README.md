@@ -9,7 +9,7 @@
 
 When a crypto wallet's code is hijacked, the first bot to prove it on Stellar earns the bounty. From that proof on, the wallet's accounts ask for a second device before paying anyone new.
 
-**[▶ Try it live](https://fusebell.vercel.app)** (no wallet, no install) · **[2-minute video](https://www.youtube.com/watch?v=Tc9nykdl2d8)** · **[Contract on testnet](https://stellar.expert/explorer/testnet/contract/CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5)**
+**[▶ Try it live](https://fusebell.vercel.app)** (no wallet, no install) · **[2-minute video](https://www.youtube.com/watch?v=Tc9nykdl2d8)** · **[Contract on testnet](https://stellar.expert/explorer/testnet/contract/CAOF2LD2JR7S2ERFUMP3AFVHCDTM2WMHIPHNJBJOWCZI7M6RIOSUZGLH)**
 
 [![One stolen key, two accounts: one loses 3,000, one refuses](docs/media/replay.gif)](https://fusebell.vercel.app/#replay)
 
@@ -53,18 +53,18 @@ The evidence is npm's own signature, checked inside the contract. Nobody votes, 
 
 | What happened | Result | Transaction |
 |---|---|---|
-| Real `@nx/devkit` 21.5.0 signature reported | bot paid, accounts locked | [`91aec7de`](https://stellar.expert/explorer/testnet/tx/91aec7de4b6f53034c9b51443d320351d50896d41146cd203a023f5a33db29c6) |
-| Thief's transfer, valid seconds earlier | **refused** | [`09fdd5be`](https://stellar.expert/explorer/testnet/tx/09fdd5be887ec36a642365d73efceb192f62edc7cdadaf37454b83b21114e90a) |
-| Same theft on an account without Fusebell | thief gets the money | [`d916d3ed`](https://stellar.expert/explorer/testnet/tx/d916d3ed5933486e656b80621b1e4af580dce96ab3262b1d11ad426c2af7bc06) |
-| Rent to a saved recipient during the lock | paid | [`79045f40`](https://stellar.expert/explorer/testnet/tx/79045f4081698ebdcf7c1f68fcef7c3f7f445fff7a38fc35553542abfb66b499) |
-| False claim against a healthy package | cancelled, claimant loses the deposit | [`0930639f`](https://stellar.expert/explorer/testnet/tx/0930639f1547302f9c5393c1e52e466b19757480a1b1bcbaebbcb665b273d05b) |
+| Real `@nx/devkit` 21.5.0 signature reported | bot paid, accounts locked | [`4daea219`](https://stellar.expert/explorer/testnet/tx/4daea219be65e92684bc285f93441014d88f0b14157e76b084d4ae2bd441d474) |
+| Thief's transfer, valid seconds earlier | **refused** | [`eddb4492`](https://stellar.expert/explorer/testnet/tx/eddb44924973fc7116895d7ef60ee3e156750862e6050589e66b8575bd449d53) |
+| Same theft on an account without Fusebell | thief gets the money | [`0960d6e8`](https://stellar.expert/explorer/testnet/tx/0960d6e84f62dded9ca54008da3e7316dabfcfaa083585e43177fea215da4230) |
+| Rent to a saved recipient during the lock | paid | [`fa2713c4`](https://stellar.expert/explorer/testnet/tx/fa2713c46402efa894c3787c89ce729d2d565d46cb836762f270b576481dd899) |
+| False claim against a healthy package | cancelled, claimant loses the deposit | [`76f50b4b`](https://stellar.expert/explorer/testnet/tx/76f50b4bd781afb8e86b7d4b55c1537707755127a1aa242cf9e31c287f6bd3be) |
 | Our own npm package released before its approval counted | caught by our watcher in 14 s | [`3b57ab50`](https://stellar.expert/explorer/testnet/tx/3b57ab504d7acea71be074d22c75e1377dc4a5e79c1132a2aa535465557bbd87) |
 
 | Contract | Testnet address |
 |---|---|
-| Registry | [`CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5`](https://stellar.expert/explorer/testnet/contract/CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5) |
+| Registry | [`CAOF2LD2JR7S2ERFUMP3AFVHCDTM2WMHIPHNJBJOWCZI7M6RIOSUZGLH`](https://stellar.expert/explorer/testnet/contract/CAOF2LD2JR7S2ERFUMP3AFVHCDTM2WMHIPHNJBJOWCZI7M6RIOSUZGLH) |
 | Account policy | [`CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX`](https://stellar.expert/explorer/testnet/contract/CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX) |
-| Demo vault | [`CDABIYZ4FU2FSJBFH5EP5OVN7IHM3NOILC4L3GVUHBTGL4BCD6XST4M3`](https://stellar.expert/explorer/testnet/contract/CDABIYZ4FU2FSJBFH5EP5OVN7IHM3NOILC4L3GVUHBTGL4BCD6XST4M3) |
+| Demo vault | [`CBX2RDIGSEEPYCG6LPYLWLNXQIZV23KHL5FI4DJJI3YYPT4LVECP2EFD`](https://stellar.expert/explorer/testnet/contract/CBX2RDIGSEEPYCG6LPYLWLNXQIZV23KHL5FI4DJJI3YYPT4LVECP2EFD) |
 
 npm removed this release within hours. We use only its public signature, never its code.
 
@@ -121,11 +121,30 @@ It takes about 2 minutes and prints PASS or FAIL with an explorer link for every
 **Your team.** You and two teammates each create a testnet key with the [Stellar CLI](https://developers.stellar.org/docs/tools/cli). `stellar keys address me` prints its address.
 
 ```sh
-npx fusebell init     # rule and approvers
-npx fusebell fund     # the bounty
-npx fusebell watch    # your own watcher
-npx fusebell gate     # release check for CI
+stellar keys generate me --network testnet --fund
+export FUSEBELL_IDENTITY=me
+
+npx fusebell init                      # choose packages, enter your teammates' addresses
+npx fusebell sign <file>               # a teammate signs the file that each team step writes
+npx fusebell fund 100                  # 100 XLM for the bounty, says if the team's account lacks any
+npx fusebell watch                     # your own watcher
+npx fusebell gate                      # release check for CI
 ```
+
+**Your users' accounts.** An existing OpenZeppelin smart account subscribes with two calls:
+
+```js
+await send([device], addSigner(account, passkey));       // a second device
+await send([device, passkey], addPolicy(account, policy, {
+  registry, token,
+  packages: [{ name: "your-wallet", owner: team }],
+  recipients: [landlord],                                // always paid with one device
+  dailyLimit: 100_0000000n,                              // 100 XLM a day to anyone new
+  queueDelay: 86_400,                                    // more than that waits 24 hours
+}));
+```
+
+[subscribe.mjs](examples/subscribe/subscribe.mjs) is the whole program. `npm run example:subscribe` runs it on testnet, and so does CI on every push.
 
 - **For:** teams that ship wallets and SDKs, who carry the loss today.
 - **Cost:** a refundable bounty the team chooses, and one fixed fee per incident.
@@ -137,6 +156,7 @@ npx fusebell gate     # release check for CI
 contracts/   registry, account policy, vault, passkey verifier (Rust, Soroban)
 packages/    core library, CLI, watcher
 apps/        live demo, separate approval page
+examples/    subscribe an account, demo package
 scripts/     judge run, deploy, measurements
 docs/        design, threat model, evidence, draft SEP
 ```
@@ -148,4 +168,3 @@ docs/        design, threat model, evidence, draft SEP
 [OpenZeppelin Stellar Contracts](https://github.com/OpenZeppelin/stellar-contracts), [npm registry signatures](https://docs.npmjs.com/about-registry-signatures) and [Sigstore](https://www.sigstore.dev). Paying for proofs has good ancestors: [Instant Karma PKI](https://www.ieee-security.org/TC/SP2017/papers/290.pdf) and [HoneyPause](https://github.com/merklejerk/honeypause). Fusebell brings the idea to npm's own signatures and to users' accounts.
 
 [MIT licence](LICENSE)
-examples/    subscribe an account, demo package
