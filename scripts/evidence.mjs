@@ -4,18 +4,14 @@
 //   npm run evidence
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import {
-  CALL_OPTIONS,
   TESTNET,
   buildBaseline,
   fromHex,
   getPackage,
   nextLedger,
   readRecord,
-  registry as registryContract,
   requestTestMoney,
   sealHash,
-  sendCall,
-  submit,
   timeProofArgument,
   transfer,
   utf8,
@@ -25,6 +21,7 @@ import { createTeam } from "../packages/cli/src/team.js";
 import { runAttack } from "../apps/demo/build/attack.js";
 import { recordedReleases } from "./lib/evidence.mjs";
 import { MEMBERS, WATCHERS, loadIdentity } from "./lib/identity.mjs";
+import { connectRegistry } from "./lib/registry.mjs";
 import { XLM, explorer, send, server, xlm } from "./lib/testnet.mjs";
 
 const WINDOW = 1_800;
@@ -60,23 +57,8 @@ const fundOnce = async (key) => {
 };
 await Promise.all([...members, ...watchers].map(fundOnce));
 
-const clientOf = (address) =>
-  new registryContract.Client({ contractId: registry, ...TESTNET, server, publicKey: address });
-const call = async (source, method, args) => {
-  const call = await clientOf(source.publicKey())[method](args, CALL_OPTIONS);
-  const receipt = await sendCall(server, call, source);
-  if (!receipt.succeeded) throw new Error(`${method} failed: ${receipt.hash}`);
-  return receipt;
-};
-/** The team's account needs two of its three members. */
-const teamCall = async (method, args) => {
-  const { built, simulation } = await clientOf(evidence.team)[method](args, CALL_OPTIONS);
-  if (simulation.error) throw new Error(simulation.error);
-  built.sign(members[0], members[1]);
-  const receipt = await submit(server, built);
-  if (!receipt.succeeded) throw new Error(`${method} failed: ${receipt.hash}`);
-  return receipt;
-};
+const { call, teamCall: callAsTeam } = connectRegistry(registry);
+const teamCall = (method, args) => callAsTeam(evidence.team, members, method, args);
 const recordOf = ({ name }) => ({ name: utf8(name), owner: evidence.team });
 const stateOf = ({ name }) => readRecord(server, registry, { name, owner: evidence.team });
 
