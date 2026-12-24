@@ -49,6 +49,6 @@ These are not solved. They follow from the design or from the world around it.
 - **npm changes its signing key:** reports signed with a new key count seven days after the team added it. The watcher warns at once and keeps the evidence.
 - **npm changes its attestation key, or Sigstore ends Rekor v1:** claims about new releases could no longer be refuted on this registry. The watcher reports `degraded`, and teams should stop using the dependency rule until a new registry exists.
 - **Refutations can be copied on their way.** A false claimant can save their own deposit like this. The claim is cancelled either way.
-- **Testnet only, and not audited.** Testnet is reset a few times a year. [Deploying again](DEPLOY.md) takes one command.
+- **Testnet only, and not audited.** Testnet is reset a few times a year. Then the contracts, the evidence and every record have to be [created again](DEPLOY.md). Copies of our transactions are kept in [transactions.json](transactions.json).
 
 If the system errs, the cost is a second device for new recipients, not lost money.

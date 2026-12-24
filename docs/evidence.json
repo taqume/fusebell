@@ -59,7 +59,8 @@
       "tested": 8064
     },
     "contractTests": 65,
-    "endToEndTests": 15
+    "endToEndTests": 16,
+    "judgeSeconds": 109
   },
   "ownPackage": {
     "name": "fusebell-demo-wallet",

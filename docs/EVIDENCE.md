@@ -1,6 +1,6 @@
 # Evidence
 
-Everything here happened on Stellar testnet and can be repeated. Raw data: [evidence.json](evidence.json), [dependency-rule.json](measurements/dependency-rule.json) and the [test data](../contracts/registry/testdata).
+Everything here happened on Stellar testnet and can be repeated. Raw data: [evidence.json](evidence.json), signed copies of all transactions in [transactions.json](transactions.json), [dependency-rule.json](measurements/dependency-rule.json) and the [test data](../contracts/registry/testdata).
 
 ## Transactions
 
