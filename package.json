@@ -20,7 +20,7 @@
     "readme:fill": "node scripts/fill-readme.mjs",
     "judge": "npm run build --silent && node scripts/judge.mjs",
     "lint": "npm run build && cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings",
-    "test": "npm run test:ts && npm run test:contracts",
+    "test": "npm run test:ts && npm run test:contracts && npm run test:e2e",
     "test:ts": "npm run build && node --test \"packages/*/test/*.test.js\" \"apps/*/test/*.test.js\"",
     "test:contracts": "cargo test --workspace",
     "build:sites": "npm run build && npm run build -w apps/approve && npm run build -w apps/demo",

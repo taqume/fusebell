@@ -19,6 +19,7 @@ Proves unauthorised npm releases on Stellar testnet and makes subscribed smart a
 | Task | Command |
 |---|---|
 | Install | `npm ci` |
+| All tests | `npm test` |
 | TypeScript tests | `npm run test:ts` |
 | Contract tests | `npm run test:contracts` |
 | Browser tests | `npm run test:e2e`. Set `BROWSER_PATH` to use an installed Chromium browser. |
