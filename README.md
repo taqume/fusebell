@@ -21,9 +21,9 @@ A wallet is built from hundreds of npm packages. Steal one publishing account, a
 
 | When | What happened |
 |---|---|
-| Nov 2026 | [`@ethersphere/bee-js`](https://www.socket.dev/blog/bee-js-compromise) shipped a wallet-file stealer for 75 minutes |
 | Mar 2026 | [axios 1.14.1](https://www.stepsecurity.io/blog/axios-compromised-on-npm-malicious-versions-drop-remote-access-trojan) was hijacked. It was live for almost three hours, and the official Stellar SDK's version range accepted it |
 | Dec 2025 | A hijacked [Trust Wallet release](https://trustwallet.com/blog/announcements/trust-wallet-browser-extension-v268-incident-community-update) took about $8.5M from its users |
+| Aug 2025 | The build tool [nx](https://nx.dev/blog/s1ngularity-postmortem) was hijacked for four hours. Its team noticed because the malicious releases lacked npm's publish record, the same gap that Fusebell proves on chain |
 
 Stellar knows the problem too. After the npm attack of September 2025, the Stellar Development Foundation [audited every project](https://stellar.org/blog/developers/npm-supply-chain-attack-response) in its GitHub organisation.
 
@@ -53,10 +53,10 @@ The evidence is npm's own signature, checked inside the contract. Nobody votes, 
 
 | What happened | Result | Transaction |
 |---|---|---|
-| Real axios 1.14.1 signature reported | bot paid, accounts locked | [`f553e8cd`](https://stellar.expert/explorer/testnet/tx/f553e8cd18964a7c708ac81244e2e8eb1fd3d92f018f8b3412f53e577ad54974) |
-| Thief's transfer, valid seconds earlier | **refused** | [`f85141bf`](https://stellar.expert/explorer/testnet/tx/f85141bf9b139590130bf69986afa6fbabb37d854ffacea330eff0ac4b906ce1) |
-| Same theft on an account without Fusebell | thief gets the money | [`bcdab4ae`](https://stellar.expert/explorer/testnet/tx/bcdab4ae6ef9db316e0ced93a9956e221b68f975f8334ce8cf82570e91269d33) |
-| Rent to a saved recipient during the lock | paid | [`ba5077ad`](https://stellar.expert/explorer/testnet/tx/ba5077adf7f3d9ae958f9f6920dbfdf11d6248a1c7781688b7821e4d99baae3c) |
+| Real `@nx/devkit` 21.5.0 signature reported | bot paid, accounts locked | [`91aec7de`](https://stellar.expert/explorer/testnet/tx/91aec7de4b6f53034c9b51443d320351d50896d41146cd203a023f5a33db29c6) |
+| Thief's transfer, valid seconds earlier | **refused** | [`09fdd5be`](https://stellar.expert/explorer/testnet/tx/09fdd5be887ec36a642365d73efceb192f62edc7cdadaf37454b83b21114e90a) |
+| Same theft on an account without Fusebell | thief gets the money | [`d916d3ed`](https://stellar.expert/explorer/testnet/tx/d916d3ed5933486e656b80621b1e4af580dce96ab3262b1d11ad426c2af7bc06) |
+| Rent to a saved recipient during the lock | paid | [`79045f40`](https://stellar.expert/explorer/testnet/tx/79045f4081698ebdcf7c1f68fcef7c3f7f445fff7a38fc35553542abfb66b499) |
 | False claim against a healthy package | cancelled, claimant loses the deposit | [`0930639f`](https://stellar.expert/explorer/testnet/tx/0930639f1547302f9c5393c1e52e466b19757480a1b1bcbaebbcb665b273d05b) |
 | Our own npm package released before its approval counted | caught by our watcher in 14 s | [`3b57ab50`](https://stellar.expert/explorer/testnet/tx/3b57ab504d7acea71be074d22c75e1377dc4a5e79c1132a2aa535465557bbd87) |
 
@@ -64,9 +64,9 @@ The evidence is npm's own signature, checked inside the contract. Nobody votes, 
 |---|---|
 | Registry | [`CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5`](https://stellar.expert/explorer/testnet/contract/CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5) |
 | Account policy | [`CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX`](https://stellar.expert/explorer/testnet/contract/CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX) |
-| Demo vault | [`CBD5C77EIFVUUSZFECD7RBRRLHCCY4RKWL3X55Q4UBBH7DIVU3Q23GQC`](https://stellar.expert/explorer/testnet/contract/CBD5C77EIFVUUSZFECD7RBRRLHCCY4RKWL3X55Q4UBBH7DIVU3Q23GQC) |
+| Demo vault | [`CDABIYZ4FU2FSJBFH5EP5OVN7IHM3NOILC4L3GVUHBTGL4BCD6XST4M3`](https://stellar.expert/explorer/testnet/contract/CDABIYZ4FU2FSJBFH5EP5OVN7IHM3NOILC4L3GVUHBTGL4BCD6XST4M3) |
 
-The axios release was removed from npm long ago. We use only its public signature, never its code.
+npm removed this release within hours. We use only its public signature, never its code.
 
 ## Try it
 

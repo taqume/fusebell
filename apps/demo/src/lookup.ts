@@ -5,7 +5,7 @@ const form = get<HTMLFormElement>("#package-form");
 const field = get<HTMLInputElement>("#package-name");
 const button = get<HTMLButtonElement>("#package-form button");
 const answer = get("#package-answer");
-const EXAMPLES = ["@stellar/stellar-sdk", "axios", "viem"];
+const EXAMPLES = ["@stellar/stellar-sdk", "@nx/devkit", "viem"];
 /** Maintainers named in full. */
 const NAMES = 8;
 /** The rule judges no package with fewer, see packages/core/src/coverage.ts. */

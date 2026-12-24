@@ -17,7 +17,7 @@ const number = (value) => value?.toLocaleString("en-US");
 
 const ROWS = [
   ["Accounts ready, the theft is still valid", tx.ready],
-  ["npm's real signature on axios 1.14.1 claimed", tx.claimed],
+  ["npm's real signature on @nx/devkit 21.5.0 claimed", tx.claimed],
   ["Thief's transfer from the vault, refused", tx.refused],
   ["Same theft without Fusebell, paid", tx.stolen],
   ["Rent to a saved recipient during the lock, paid", tx.rent],
@@ -32,7 +32,7 @@ const VALUES = {
   "REAL_LINK: demo video": links.video,
   "REAL_LINK: public repository": links.repository,
   "REAL_LINK: registry contract on stellar.expert": contract(deployment.registry),
-  "REAL_TX: axios report settled": transaction(tx.settled),
+  "REAL_TX: report settled": transaction(tx.settled),
   "REAL_TX: thief refused": transaction(tx.refused),
   "REAL_TX: unprotected account emptied": transaction(tx.stolen),
   "REAL_TX: saved recipient paid": transaction(tx.rent),

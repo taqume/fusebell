@@ -34,9 +34,9 @@ const FILE = new URL("../docs/evidence.json", import.meta.url);
 const read = (url) => JSON.parse(readFileSync(url, "utf8"));
 const deployment = read(new URL("../deployment.json", import.meta.url));
 const { before, ...release } = read(
-  new URL("../apps/demo/data/axios-1.14.1.json", import.meta.url),
+  new URL("../apps/demo/data/nx-devkit-21.5.0.json", import.meta.url),
 );
-const axios = { ...release, signature: fromHex(release.signature) };
+const hijacked = { ...release, signature: fromHex(release.signature) };
 const healthy = recordedReleases().find(({ name }) => name === "@stellar/stellar-sdk");
 
 const { registry } = deployment;
@@ -134,7 +134,7 @@ async function attack() {
     network: TESTNET,
     deployment,
     registry,
-    release: axios,
+    release: hijacked,
     before,
     window: WINDOW,
     owner: evidence.team,
@@ -142,9 +142,9 @@ async function attack() {
     onEvent: ({ step, hash }) => note(step, hash),
   });
   evidence.demoVault = vault;
-  evidence.incidents = [
-    { package: axios.name, version: axios.version, at: events.at(-1).at, hash: events.at(-1).hash },
-  ];
+  const { name, version } = hijacked;
+  const { at, hash } = events.at(-1);
+  evidence.incidents = [...(evidence.incidents ?? []), { package: name, version, at, hash }];
   save();
 }
 
@@ -166,7 +166,7 @@ evidence.watchers = watchers.map((key, i) => ({
   address: key.publicKey(),
 }));
 save();
-await watch(axios);
+await watch(hijacked);
 await watch(healthy);
 const { transactions } = evidence;
 const lie = async () => {
@@ -175,6 +175,6 @@ const lie = async () => {
 };
 await Promise.all([lie(), transactions.settled ? null : attack()]);
 // The incident is on record, so the team closes it. Its count stays.
-if ((await stateOf(axios)).open) await teamCall("clear", recordOf(axios));
+if ((await stateOf(hijacked)).open) await teamCall("clear", recordOf(hijacked));
 evidence.recordedAt ??= new Date().toISOString();
 save();

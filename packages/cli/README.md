@@ -3,10 +3,10 @@
 Put a bounty on your own compromise. When an npm package is hijacked, npm's own signature on the bad release proves it on Stellar, whoever brings it first is paid, and subscribed accounts ask for a second device.
 
 ```sh
-npx fusebell check axios     # who can publish it, and how often releases have a publish record
-npx fusebell init            # team account, rules and bounties for your packages
-npx fusebell gate            # stop on dependencies that are too young or reported
-npx fusebell watch           # find and prove unauthorised releases
+npx fusebell check @nx/devkit   # who can publish it, and how often releases have a publish record
+npx fusebell init               # team account, rules and bounties for your packages
+npx fusebell gate               # stop on dependencies that are too young or reported
+npx fusebell watch              # find and prove unauthorised releases
 npx fusebell --help
 ```
 

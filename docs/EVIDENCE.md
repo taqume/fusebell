@@ -9,12 +9,12 @@ The main registry, with its real waiting times: 30 minutes to disprove a claim, 
 <!-- transactions -->
 | What happened | Transaction |
 |---|---|
-| Accounts ready, the theft is still valid | [`cb42380a`](https://stellar.expert/explorer/testnet/tx/cb42380a3eed84a2b6e54a80de9c172a1320b2e2e117541f2ab6ac565e9a1f51) |
-| npm's real signature on axios 1.14.1 claimed | [`647e322c`](https://stellar.expert/explorer/testnet/tx/647e322c6c810bff3f703bcd71a57da738a86cf2f5f0b3ed873f2601e689f317) |
-| Thief's transfer from the vault, refused | [`f85141bf`](https://stellar.expert/explorer/testnet/tx/f85141bf9b139590130bf69986afa6fbabb37d854ffacea330eff0ac4b906ce1) |
-| Same theft without Fusebell, paid | [`bcdab4ae`](https://stellar.expert/explorer/testnet/tx/bcdab4ae6ef9db316e0ced93a9956e221b68f975f8334ce8cf82570e91269d33) |
-| Rent to a saved recipient during the lock, paid | [`ba5077ad`](https://stellar.expert/explorer/testnet/tx/ba5077adf7f3d9ae958f9f6920dbfdf11d6248a1c7781688b7821e4d99baae3c) |
-| Claim settled after 30 minutes, bot paid | [`f553e8cd`](https://stellar.expert/explorer/testnet/tx/f553e8cd18964a7c708ac81244e2e8eb1fd3d92f018f8b3412f53e577ad54974) |
+| Accounts ready, the theft is still valid | [`ed0d7e39`](https://stellar.expert/explorer/testnet/tx/ed0d7e39269328397773b17ba22860a21b425cd4d05c88f2fe0214c2854e88cb) |
+| npm's real signature on @nx/devkit 21.5.0 claimed | [`af3680a0`](https://stellar.expert/explorer/testnet/tx/af3680a05aa90926bf08c90aade35e0984d82e423c31b4f86616980284d7ed4e) |
+| Thief's transfer from the vault, refused | [`09fdd5be`](https://stellar.expert/explorer/testnet/tx/09fdd5be887ec36a642365d73efceb192f62edc7cdadaf37454b83b21114e90a) |
+| Same theft without Fusebell, paid | [`d916d3ed`](https://stellar.expert/explorer/testnet/tx/d916d3ed5933486e656b80621b1e4af580dce96ab3262b1d11ad426c2af7bc06) |
+| Rent to a saved recipient during the lock, paid | [`79045f40`](https://stellar.expert/explorer/testnet/tx/79045f4081698ebdcf7c1f68fcef7c3f7f445fff7a38fc35553542abfb66b499) |
+| Claim settled after 30 minutes, bot paid | [`91aec7de`](https://stellar.expert/explorer/testnet/tx/91aec7de4b6f53034c9b51443d320351d50896d41146cd203a023f5a33db29c6) |
 | False claim against a healthy release | [`e8037d54`](https://stellar.expert/explorer/testnet/tx/e8037d54d9b9c6657b72aac8c7982b9b053d9eda589ea420af39c21ea7849aae) |
 | The false claim refuted, deposit lost | [`0930639f`](https://stellar.expert/explorer/testnet/tx/0930639f1547302f9c5393c1e52e466b19757480a1b1bcbaebbcb665b273d05b) |
 | Unapproved release of our own package reported | [`3b57ab50`](https://stellar.expert/explorer/testnet/tx/3b57ab504d7acea71be074d22c75e1377dc4a5e79c1132a2aa535465557bbd87) |
@@ -22,7 +22,9 @@ The main registry, with its real waiting times: 30 minutes to disprove a claim, 
 
 `npm run evidence` made all but the last one. `npm run judge` repeats them with new accounts and shorter waiting times, and prints a link for each.
 
-The axios release was deleted from npm long ago. We use its public name, version, digest and signature, never its files.
+npm deleted the malicious `@nx/devkit` 21.5.0 within hours in August 2025. We use its public name, version, digest and signature, never its files. The team's list of known releases was made as if this one were not published yet.
+
+We chose this package because the dependency rule fits it: its last 50 stable releases all have a publish record. An earlier run proved the hijacked axios 1.14.1 [on the same registry](https://stellar.expert/explorer/testnet/tx/f553e8cd18964a7c708ac81244e2e8eb1fd3d92f018f8b3412f53e577ad54974). Fusebell would not offer the rule for axios today, because 88% of its last 50 releases have a record and the bar is 90%.
 
 **What this does not show.** The vaults, the thief and the bots in these transactions are ours. The npm signatures and publish records are real.
 

@@ -17,6 +17,7 @@ import {
   type RecordState,
 } from "@fusebell/core";
 import axios from "../data/axios-1.14.1.json";
+import nx from "../data/nx-devkit-21.5.0.json";
 import npmKeys from "../data/npm-keys.json";
 import deployment from "../../../deployment.json";
 import { runAttack, type AttackEvent } from "./attack.js";
@@ -34,8 +35,8 @@ export const runLiveAttack = (onEvent: (event: AttackEvent) => void) =>
     network: TESTNET,
     deployment,
     registry: deployment.replayRegistry,
-    release: { ...axios, signature: fromHex(axios.signature) },
-    before: axios.before,
+    release: { ...nx, signature: fromHex(nx.signature) },
+    before: nx.before,
     window: REPLAY_WINDOW,
     onEvent,
   });

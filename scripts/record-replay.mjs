@@ -7,7 +7,7 @@ import { explorer } from "./lib/testnet.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const deployment = read("../deployment.json");
-const { before, ...release } = read("../apps/demo/data/axios-1.14.1.json");
+const { before, ...release } = read("../apps/demo/data/nx-devkit-21.5.0.json");
 
 const run = await runAttack({
   network: TESTNET,

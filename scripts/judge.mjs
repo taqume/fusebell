@@ -98,10 +98,10 @@ async function replay() {
       `challenge window ${WINDOW} s instead of 30 min, payment queue ${QUEUE_DELAY} s instead of 24 h.\n`,
   );
   const npmKey = currentNpmKey();
-  const axios = hijackedReleases().find((r) => r.name === "axios" && r.version === "1.14.1");
+  const hijacked = hijackedReleases().find(({ name }) => name === "@nx/devkit");
   const healthy = recordedReleases().find((r) => r.name === "@stellar/stellar-sdk");
 
-  // team watches axios, other watches a healthy package. hunter is honest, liar is not.
+  // team watches the hijacked package, other watches a healthy package. hunter is honest, liar is not.
   // `user` is the key that gets stolen. `victim` is the same user without Fusebell.
   const [team, other, hunter, liar, user, victim, thief, guard] = await createAccounts(8);
   const secondDevice = Keypair.random();
@@ -175,9 +175,9 @@ async function replay() {
   await Promise.all([protectedAccount(), unprotectedAccount(), falseClaim(), ownPackage()]);
 
   async function protectedAccount() {
-    const watched = { name: axios.name, owner: team.publicKey() };
+    const watched = { name: hijacked.name, owner: team.publicKey() };
     const status = () => readRecord(server, registry.address, watched);
-    await watch(axios, team, "1.14.0");
+    await watch(hijacked, team, "21.4.1");
 
     const first = { kind: "delegated", address: user.publicKey(), sign: user };
     const second = {
@@ -203,8 +203,8 @@ async function replay() {
       return address;
     };
     const prepareRecord = async () => {
-      await call(team, "fund", { ...record(axios, team), amount: xlm(500) });
-      await call(team, "guards", { ...record(axios, team), list: [guard.publicKey()] });
+      await call(team, "fund", { ...record(hijacked, team), amount: xlm(500) });
+      await call(team, "guards", { ...record(hijacked, team), list: [guard.publicKey()] });
     };
     const [vault] = await Promise.all([createVault(), prepareRecord()]);
 
@@ -229,12 +229,12 @@ async function replay() {
     // The thief holds the user's key and announces the transfer, as the rules demand.
     const theft = { to: thief.publicKey(), amount: THEFT };
     await run(thief, queuePayment(vault, policy.address, theft), [first]);
-    const [evidence] = await Promise.all([seal(axios, team, hunter), sleep(QUEUE_DELAY + 1)]);
+    const [evidence] = await Promise.all([seal(hijacked, team, hunter), sleep(QUEUE_DELAY + 1)]);
     // Preparing runs the vault's rules, so this step fails unless the transfer is valid now.
     const stolen = await prepare(thief, pay(theft.to, theft.amount), [first]);
 
     let claimedAt;
-    await row(2, "Claim with npm's real signature on axios 1.14.1", async () => {
+    await row(2, "Claim with npm's real signature on @nx/devkit 21.5.0", async () => {
       const { hash, closedAt } = await call(hunter, "accuse", evidence);
       expect((await status()).pending === 1, "the claim is not pending");
       claimedAt = closedAt;
@@ -256,8 +256,8 @@ async function replay() {
 
     // Signed while still allowed and sent after the incident, so the refusal is on the ledger.
     const earlyRenewal = await prepare(user, renewVault(vault, policy.address), [first, second]);
-    await row(7, "Nobody refutes the axios claim within the window", async () => {
-      const settled = await settle({ ...record(axios, team), version: utf8(axios.version) });
+    await row(7, "Nobody refutes the @nx/devkit claim within the window", async () => {
+      const settled = await settle({ ...record(hijacked, team), version: utf8(hijacked.version) });
       const { count, open } = await status();
       expect(settled.returnValue === BOUNTY && count === 1 && open, "no incident or no bounty");
       return { text: "bounty paid, incident open", link: explorer.transaction(settled.hash) };
@@ -267,7 +267,7 @@ async function replay() {
       text: "refused",
     }));
     await row(10, "Unlock after the team closed the incident, two devices", async () => {
-      await call(team, "clear", record(axios, team));
+      await call(team, "clear", record(hijacked, team));
       return {
         link: await run(user, renewVault(vault, policy.address), [first, second]),
         text: "unlocked",
@@ -277,7 +277,7 @@ async function replay() {
       const payment = await prepare(user, pay(thief.publicKey(), xlm(10)), [first]);
       const { pot } = await status();
       const { hash } = await call(guard, "panic", {
-        ...record(axios, team),
+        ...record(hijacked, team),
         guard: guard.publicKey(),
       });
       expectRefused(await submit(server, payment), POLICY_ERROR.Incident);

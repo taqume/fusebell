@@ -2,14 +2,14 @@
   "registry": "CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5",
   "policy": "CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX",
   "transactions": {
-    "ready": "cb42380a3eed84a2b6e54a80de9c172a1320b2e2e117541f2ab6ac565e9a1f51",
     "falseClaim": "e8037d54d9b9c6657b72aac8c7982b9b053d9eda589ea420af39c21ea7849aae",
-    "claimed": "647e322c6c810bff3f703bcd71a57da738a86cf2f5f0b3ed873f2601e689f317",
-    "refused": "f85141bf9b139590130bf69986afa6fbabb37d854ffacea330eff0ac4b906ce1",
-    "stolen": "bcdab4ae6ef9db316e0ced93a9956e221b68f975f8334ce8cf82570e91269d33",
-    "rent": "ba5077adf7f3d9ae958f9f6920dbfdf11d6248a1c7781688b7821e4d99baae3c",
     "refuted": "0930639f1547302f9c5393c1e52e466b19757480a1b1bcbaebbcb665b273d05b",
-    "settled": "f553e8cd18964a7c708ac81244e2e8eb1fd3d92f018f8b3412f53e577ad54974"
+    "ready": "ed0d7e39269328397773b17ba22860a21b425cd4d05c88f2fe0214c2854e88cb",
+    "claimed": "af3680a05aa90926bf08c90aade35e0984d82e423c31b4f86616980284d7ed4e",
+    "rent": "79045f4081698ebdcf7c1f68fcef7c3f7f445fff7a38fc35553542abfb66b499",
+    "refused": "09fdd5be887ec36a642365d73efceb192f62edc7cdadaf37454b83b21114e90a",
+    "stolen": "d916d3ed5933486e656b80621b1e4af580dce96ab3262b1d11ad426c2af7bc06",
+    "settled": "91aec7de4b6f53034c9b51443d320351d50896d41146cd203a023f5a33db29c6"
   },
   "team": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
   "watchers": [
@@ -22,7 +22,7 @@
       "address": "GD6CDESDHVPVLAOS75PYBQ7TTW7FDBQL62VP55CIDKFGUCNSJWHERANS"
     }
   ],
-  "demoVault": "CBD5C77EIFVUUSZFECD7RBRRLHCCY4RKWL3X55Q4UBBH7DIVU3Q23GQC",
+  "demoVault": "CDABIYZ4FU2FSJBFH5EP5OVN7IHM3NOILC4L3GVUHBTGL4BCD6XST4M3",
   "incidents": [
     {
       "package": "axios",
@@ -35,9 +35,14 @@
       "version": "1.0.0",
       "at": "2026-12-24T00:11:08.000Z",
       "hash": "3b57ab504d7acea71be074d22c75e1377dc4a5e79c1132a2aa535465557bbd87"
+    },
+    {
+      "package": "@nx/devkit",
+      "version": "21.5.0",
+      "at": "2026-12-24T17:01:19.000Z",
+      "hash": "91aec7de4b6f53034c9b51443d320351d50896d41146cd203a023f5a33db29c6"
     }
   ],
-  "recordedAt": "2026-12-23T23:31:20.298Z",
   "packages": [
     {
       "name": "@stellar/stellar-sdk",
@@ -60,7 +65,7 @@
     },
     "contractTests": 65,
     "endToEndTests": 23,
-    "judgeSeconds": 109
+    "judgeSeconds": 106
   },
   "ownPackage": {
     "name": "fusebell-demo-wallet",
@@ -78,5 +83,6 @@
     "demo": "https://fusebell.vercel.app",
     "video": "https://www.youtube.com/watch?v=Tc9nykdl2d8",
     "repository": "https://github.com/taqume/fusebell"
-  }
+  },
+  "recordedAt": "2026-12-24T17:01:25.335Z"
 }
