@@ -22,6 +22,10 @@ import { AMBER, makeBell } from "./bell-model.js";
 const LOOP_Y = 1.3;
 const ROPE = 2.6;
 const GRAVITY = 14;
+/** A frame that takes longer than this is late. After a few of them the bell only moves when it is rung. */
+const LATE_MS = 50;
+const LATE_FRAMES = 4;
+const RING_MS = 6_000;
 /** The most a bell can hold, however often it is pushed. This is a swing of about 35 degrees. */
 const MAX_ENERGY = GRAVITY * (1 - Math.cos(0.62));
 
@@ -60,6 +64,7 @@ export function createBell(canvas: HTMLCanvasElement, stage: HTMLElement, still:
   let rungAt = -1e6;
   let last = 0;
   let frame = 0;
+  let late = 0;
 
   function hangOn(sway: number, tremble: number): void {
     const lean = ropeAngle + sway;
@@ -104,7 +109,15 @@ export function createBell(canvas: HTMLCanvasElement, stage: HTMLElement, still:
   }
 
   function loopFrames(now: number): void {
+    // Without a graphics card every picture blocks the page, so the bell has to rest.
+    if (late < LATE_FRAMES) late = now - last > LATE_MS ? late + 1 : Math.max(0, late - 1);
     draw(now);
+    if (late < LATE_FRAMES || now - rungAt < RING_MS) frame = requestAnimationFrame(loopFrames);
+  }
+
+  function start(): void {
+    cancelAnimationFrame(frame);
+    last = performance.now();
     frame = requestAnimationFrame(loopFrames);
   }
 
@@ -130,10 +143,8 @@ export function createBell(canvas: HTMLCanvasElement, stage: HTMLElement, still:
     });
     // Nothing is drawn while nobody can see it.
     new IntersectionObserver(([entry]) => {
-      cancelAnimationFrame(frame);
-      if (!entry?.isIntersecting) return;
-      last = performance.now();
-      frame = requestAnimationFrame(loopFrames);
+      if (entry?.isIntersecting) start();
+      else cancelAnimationFrame(frame);
     }).observe(canvas);
   }
 
@@ -146,6 +157,7 @@ export function createBell(canvas: HTMLCanvasElement, stage: HTMLElement, still:
       const fastest = Math.sqrt(2 * Math.max(0, MAX_ENERGY - height));
       speed = side * Math.min(fastest, Math.abs(speed) + 2.1);
       clapperSpeed -= side * 5;
+      if (late >= LATE_FRAMES) start();
     },
   };
 }

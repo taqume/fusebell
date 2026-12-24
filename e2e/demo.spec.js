@@ -87,6 +87,31 @@ test("the bell answers a visitor", async ({ page }) => {
   await expect(page.locator("#hero-bell")).toHaveClass(/ready/, ANSWER);
 });
 
+test("the bell rests on a computer that draws it slowly, until it is rung", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.drawn = 0;
+    const draw = WebGL2RenderingContext.prototype.drawElements;
+    WebGL2RenderingContext.prototype.drawElements = function (...args) {
+      window.drawn++;
+      return draw.apply(this, args);
+    };
+    const next = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (step) => setTimeout(() => next(step), 80);
+  });
+  await page.goto(DEMO);
+  await expect(page.locator("#hero-bell")).toHaveClass(/ready/, ANSWER);
+  const drawnInHalfASecond = () =>
+    page.evaluate(async () => {
+      const before = window.drawn;
+      await new Promise((done) => setTimeout(done, 500));
+      return window.drawn - before;
+    });
+  await expect.poll(drawnInHalfASecond, ANSWER).toBe(0);
+  await page.getByRole("button", { name: "Ring the bell" }).click();
+  expect(await page.evaluate(() => window.drawn)).toBeGreaterThan(0);
+  await expect.poll(drawnInHalfASecond).toBeGreaterThan(0);
+});
+
 test("reduced motion shows the result at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(DEMO);
