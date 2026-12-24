@@ -30,6 +30,7 @@ Nobody else has a say. There is no admin key, no vote and no server between the 
 | Team hides an incident | The count never falls. Closing an incident does not unlock an account, its user does | [tests](../contracts/registry/src/tests) |
 | Team takes the bounty back when it is needed | Seven days of notice, and never while a claim or an incident is open. Not airtight, see limits | tests |
 | Team is tricked into approving a bad file | Each member's own computer rebuilds the release from its source and shows what changed. One guard can raise panic | [release.js](../packages/cli/src/release.js), judge row 11 |
+| A release's packing scripts read a member's key during the review | They are shown first and run only after a yes. Without such scripts, the review runs no code of the release | [release.test.js](../packages/cli/test/release.test.js) |
 | Fresh poisoned dependency with a proper record | `fusebell gate` refuses releases younger than 72 hours | [gate.test.js](../packages/cli/test/gate.test.js) |
 | The wallet lies about a payment | The second device signs on a page of another domain, which has no runtime dependency, decodes the request itself and refuses what it cannot show | [approve.spec.js](../e2e/approve.spec.js) |
 | Passkey used by another site | The verifier contract compares the hash of the page's domain | [verifier tests](../contracts/verifier-passkey/src/tests.rs) |
@@ -44,6 +45,7 @@ These are not solved. They follow from the design or from the world around it.
 - **Around the end of the limit's window** two daily limits can be spent within minutes. The window lasts 24 hours from the first payment.
 - **A saved recipient** can always be paid with one device. Whoever saves a wrong address loses that protection.
 - **An authorised bad release** is not an incident. If two members approve malicious code, only the panic button is left.
+- **Packing scripts a member agreed to** run with that member's rights. A computer or container that holds only the signing key keeps other keys out of reach.
 - **Dependencies** can be watched only if their releases almost always have a publish record. Most packages do not qualify yet.
 - **A team can pay its own bounty to itself.** It can publish an unapproved release and report it, or add a signing key of its own a week before. A bounty is an offer, not a deposit held for hunters. Only the team's money is at stake, and the incident stays on record. `fusebell status` shows added keys.
 - **The first watcher forgets.** Vercel may restart it at any time, and npm deletes a signature together with its release. The second watcher stores what it saw.

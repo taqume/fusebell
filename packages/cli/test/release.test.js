@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { installCommands } from "../src/release.js";
+
+const bin = fileURLToPath(new URL("../bin/fusebell.js", import.meta.url));
+const npmAnswers = new URL("fake-npm.js", import.meta.url).href;
+const PROJECT = {
+  registry: "CAOF2LD2JR7S2ERFUMP3AFVHCDTM2WMHIPHNJBJOWCZI7M6RIOSUZGLH",
+  team: "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
+  packages: [{ name: "fusebell-test-only", rule: "own" }],
+};
+
+/** Commits a small package and builds its file. `scripts` note in `ran` that they ran. */
+function commitPackage(t, scripts) {
+  const folder = mkdtempSync(join(tmpdir(), "fusebell-test-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const source = join(folder, "source");
+  const ran = join(folder, "ran");
+  mkdirSync(source);
+  const run = (command, ...args) => execFileSync(command, args, { cwd: source, encoding: "utf8" });
+  const noting = Object.fromEntries(
+    scripts.map((name) => [name, `node -e "fs.appendFileSync('${ran}', '${name} ')"`]),
+  );
+  const manifest = { name: "fusebell-test-only", version: "1.0.0", scripts: noting };
+  writeFileSync(join(source, "package.json"), JSON.stringify(manifest));
+  writeFileSync(join(source, "index.js"), "");
+  writeFileSync(join(source, "fusebell.json"), JSON.stringify(PROJECT));
+  run("git", "init", "--quiet");
+  run("git", "add", ".");
+  run("git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "--quiet", "--message", "t");
+  run("npm", "pack", "--silent", "--ignore-scripts");
+  const approve = (...options) =>
+    spawnSync(
+      process.execPath,
+      ["--import", npmAnswers, bin, "approve", "fusebell-test-only-1.0.0.tgz", ...options],
+      {
+        cwd: source,
+        encoding: "utf8",
+        // Stops after the review, because there is no key to sign with.
+        env: { ...process.env, FUSEBELL_RPC: "https://127.0.0.1:1", FUSEBELL_IDENTITY: "" },
+      },
+    );
+  return { approve, ran };
+}
+
+test("a review shows the release's packing scripts and runs them only after a yes", (t) => {
+  const { approve, ran } = commitPackage(t, ["prepack", "prepare", "postpack", "test"]);
+  const refused = approve();
+  assert.equal(refused.status, 2);
+  assert.match(refused.stdout, /prepack: node -e/);
+  assert.match(refused.stdout, /prepare: node -e/);
+  assert.match(refused.stdout, /postpack: node -e/);
+  assert.doesNotMatch(refused.stdout, /test: node -e/);
+  assert.match(refused.stderr, /--yes/);
+  assert.equal(existsSync(ran), false, "nothing ran");
+
+  assert.match(approve("--yes").stdout, /clean build: matches commit/);
+  assert.equal(existsSync(ran), true);
+});
+
+test("a release without packing scripts is reviewed without a question", (t) => {
+  const { approve, ran } = commitPackage(t, ["test"]);
+  assert.match(approve().stdout, /clean build: matches commit/);
+  assert.equal(existsSync(ran), false);
+});
+
+test("a review names every command an installation runs", () => {
+  const files = ["package.json", "index.js"];
+  assert.deepEqual(installCommands({}, files), []);
+  assert.deepEqual(installCommands({ scripts: { postinstall: "a", test: "b" } }, files), [
+    "postinstall: a",
+  ]);
+  // npm builds a package with this file, unless the package has its own command or says no.
+  const native = [...files, "binding.gyp"];
+  assert.deepEqual(installCommands({}, native), ["install: node-gyp rebuild (binding.gyp)"]);
+  assert.deepEqual(installCommands({ scripts: { postinstall: "a" } }, native), [
+    "install: node-gyp rebuild (binding.gyp)",
+    "postinstall: a",
+  ]);
+  assert.deepEqual(installCommands({ scripts: { preinstall: "a" } }, native), ["preinstall: a"]);
+  assert.deepEqual(installCommands({ gypfile: false }, native), []);
+  assert.equal(installCommands({}, ["Binding.gyp"]).length, 1, "macOS and Windows ignore case");
+  assert.deepEqual(installCommands({}, ["docs/binding.gyp"]), []);
+});

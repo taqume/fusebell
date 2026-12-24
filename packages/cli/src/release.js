@@ -1,20 +1,25 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { NpmError, encodeName, requestNpm, utf8 } from "#core";
+import { LOCK_FILES } from "./gate.js";
 import { choosePackage, readProject } from "./project.js";
 import { integrityOf, readTarball } from "./tarball.js";
-import { packageArguments, propose } from "./team.js";
+import { confirm, packageArguments, propose } from "./team.js";
 import { print } from "./text.js";
 
 /** Scripts npm runs on the computer of everyone who installs the package. */
 const INSTALL_SCRIPTS = ["preinstall", "install", "postinstall"];
+/** Scripts npm runs while it packs. */
+const PACK_SCRIPTS = ["prepack", "prepare", "postpack"];
 /** A file that grew by more than this is worth a look. */
 const GROWTH = 1.5;
 
 /** Build scripts belong to the release under review, so they must not see the signing key. */
-const { FUSEBELL_SECRET: _secret, FUSEBELL_IDENTITY: _identity, ...BUILD_ENVIRONMENT } = process.env;
+const { FUSEBELL_SECRET: _secret, FUSEBELL_IDENTITY: _identity, ...environment } = process.env;
+/** An `.npmrc` in the release could otherwise name a program of its own as git. */
+const BUILD_ENVIRONMENT = { ...environment, npm_config_git: "git" };
 
 const run = (command, args, cwd) =>
   execFileSync(command, args, {
@@ -25,8 +30,9 @@ const run = (command, args, cwd) =>
     maxBuffer: 64 * 1024 * 1024,
   });
 
-function buildTarball(folder, destination) {
-  const output = run("npm", ["pack", "--json", "--silent", "--pack-destination", destination], folder);
+function buildTarball(folder, destination, ...options) {
+  const pack = ["pack", "--json", "--silent", "--pack-destination", destination, ...options];
+  const output = run("npm", pack, folder);
   // Build scripts may print before npm's own answer.
   const packed = Object.values(JSON.parse(output.slice(output.search(/^[[{]/m))))[0];
   return join(destination, packed.filename);
@@ -48,11 +54,11 @@ export function pack() {
 }
 
 /** Rebuilds the release from committed source, shows what changed, then asks for the approval. */
-export async function approve(path) {
+export async function approve(path, options) {
   if (!path || !existsSync(path)) throw new Error("Name the package file: fusebell approve <tgz>");
   const project = readProject();
   const integrity = integrityOf(path);
-  const { name, version } = await review(integrity);
+  const { name, version } = await review(integrity, options);
   const chosen = choosePackage(project, name);
   if (chosen.rule !== "own") throw new Error(`${name} is a dependency. Nobody can approve it here`);
   await propose(project, "approve", {
@@ -66,8 +72,8 @@ export async function approve(path) {
  * Rebuilds the release and shows what changed. Every member does this on their own computer
  * before they sign, so one tricked computer is not enough.
  */
-export async function review(integrity) {
-  const { rebuilt, commit, files } = rebuild();
+export async function review(integrity, options) {
+  const { rebuilt, commit, files } = await rebuild(options);
   if (rebuilt !== integrity) {
     throw new Error(
       `The file does not match a clean build of commit ${commit}. Not approved.\n` +
@@ -86,17 +92,29 @@ export async function review(integrity) {
 }
 
 /** Builds the last commit in an empty folder, so local files cannot slip into the release. */
-function rebuild() {
+async function rebuild({ yes } = {}) {
   const root = run("git", ["rev-parse", "--show-toplevel"]).trim();
   const commit = run("git", ["rev-parse", "HEAD"]).trim();
   const folder = mkdtempSync(join(tmpdir(), "fusebell-build-"));
   try {
     const source = join(folder, "source");
     run("git", ["clone", "--quiet", "--no-local", root, source]);
-    if (existsSync(join(source, "package-lock.json"))) {
+    const packageFolder = resolve(source, relative(root, process.cwd()));
+    const { scripts } = JSON.parse(readFileSync(join(packageFolder, "package.json"), "utf8"));
+    const building = PACK_SCRIPTS.filter((name) => scripts?.[name]);
+    if (building.length) {
+      print(
+        "To build this release, npm runs its own scripts on this computer:",
+        ...building.map((name) => `  ! ${name}: ${scripts[name]}`),
+        "They can read your files, stored keys included. Read them in the commit first, or do",
+        "this review on a computer or in a container that holds only the key you sign with.",
+      );
+      if (!yes) await confirm("Run them?", "Nothing ran. Add --yes to run them without a question");
+    }
+    if (LOCK_FILES.some((name) => existsSync(join(source, name)))) {
       run("npm", ["ci", "--ignore-scripts", "--silent"], source);
     }
-    const path = buildTarball(resolve(source, relative(root, process.cwd())), folder);
+    const path = buildTarball(packageFolder, folder, ...(building.length ? [] : ["--ignore-scripts"]));
     return {
       rebuilt: integrityOf(path),
       commit: commit.slice(0, 12),
@@ -119,9 +137,7 @@ async function compare(files, manifest) {
   flag("new or changed dependencies", changedDependencies(previous, manifest));
   flag(
     "install scripts",
-    INSTALL_SCRIPTS.filter((script) => manifest.scripts?.[script]).map(
-      (script) => `${script}: ${manifest.scripts[script]}`,
-    ),
+    installCommands(manifest, [...files.keys()]),
   );
   const tag = previous && [`v${previous.version}`, previous.version].find(isTag);
   const hosts = [...new Set([...files.values()].flatMap(findHosts))];
@@ -134,6 +150,18 @@ async function compare(files, manifest) {
   const grown = oldSize && size > oldSize * GROWTH ? "! " : "";
   lines.push(`  size: ${grown}${size} bytes${oldSize ? `, was ${oldSize}` : ""}`);
   if (previous?.version === version) throw new Error(`${name}@${version} is already published`);
+  return lines;
+}
+
+/** What npm runs for everyone who installs the package. */
+export function installCommands({ scripts = {}, gypfile }, files) {
+  const own = INSTALL_SCRIPTS.filter((name) => scripts[name]);
+  const lines = own.map((name) => `${name}: ${scripts[name]}`);
+  // Without a command of the package's own, npm builds a native module from this file.
+  const builds = files.some((file) => file.toLowerCase() === "binding.gyp") && gypfile !== false;
+  if (builds && !scripts.preinstall && !scripts.install) {
+    lines.unshift("install: node-gyp rebuild (binding.gyp)");
+  }
   return lines;
 }
 

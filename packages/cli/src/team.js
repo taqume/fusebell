@@ -84,17 +84,17 @@ export async function signFile(path, { yes } = {}) {
   );
   const { method, args, lines } = describe(transaction);
   print("This transaction", ...lines, "");
-  await verify(method, args);
-  if (!yes) await confirm("Sign it?");
+  await verify(method, args, { yes });
+  if (!yes) await confirm("Sign it?", "Not signed. Add --yes to sign without a question");
   await signAndForward(transaction, path);
 }
 
-/** A signature needs a person at the keyboard, or the explicit `--yes` of a script. */
-async function confirm(question) {
-  if (!process.stdin.isTTY) throw new Error("Not signed. Add --yes to sign without a question");
+/** Some steps need a person at the keyboard, or the explicit `--yes` of a script. */
+export async function confirm(question, withoutTerminal) {
+  if (!process.stdin.isTTY) throw new Error(withoutTerminal);
   const terminal = createInterface({ input: process.stdin, output: process.stdout });
   const answer = await terminal.question(`${question} (y/N) `).finally(() => terminal.close());
-  if (!/^y(es)?$/i.test(answer.trim())) throw new Error("Not signed");
+  if (!/^y(es)?$/i.test(answer.trim())) throw new Error("Stopped. Nothing was signed");
 }
 
 /** Sends the transaction once enough members signed. Until then it goes to a file. */
@@ -179,10 +179,10 @@ export function describe(transaction, project = readProject()) {
 }
 
 /** Checks what a member cannot see in the text, before they sign. */
-async function verify(method, args) {
+async function verify(method, args, options) {
   if (method === "approve") {
     const { review } = await import("./release.js");
-    const { name, version } = await review(decode(args[3]));
+    const { name, version } = await review(decode(args[3]), options);
     if (name !== decode(args[0]) || version !== decode(args[2])) {
       throw new Error(`This folder holds ${name}@${version}, another release than the file`);
     }

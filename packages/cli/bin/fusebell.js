@@ -29,6 +29,7 @@ Leave
   withdraw [package]      take the bounty back
 
 Your key comes from FUSEBELL_IDENTITY (a Stellar CLI identity) or FUSEBELL_SECRET.
+--yes answers the questions of approve and sign, for scripts.
 Everything runs on Stellar testnet.
 
 Exit codes: 0 fine, 1 the answer is no, 2 the command could not run`;
@@ -52,7 +53,7 @@ const COMMANDS = {
   check: [1, 1, async ([spec], { json }) => (await import("../src/check.js")).check(spec, json)],
   init: [0, 0, async (_, options) => (await import("../src/init.js")).init(options)],
   pack: [0, 0, async () => (await import("../src/release.js")).pack()],
-  approve: [1, 1, async ([file]) => (await import("../src/release.js")).approve(file)],
+  approve: [1, 1, async ([file], options) => (await import("../src/release.js")).approve(file, options)],
   sign: [1, 1, async ([file], options) => (await import("../src/team.js")).signFile(file, options)],
   gate: [0, 1, async ([file]) => (await import("../src/gate.js")).gate(file)],
   accept: [1, 1, async ([id]) => (await import("../src/gate.js")).accept(id)],
