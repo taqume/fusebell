@@ -9,9 +9,12 @@ import {
   measureCoverage,
   parseSpec,
   readHeartbeat,
+  readRecord,
   registry as registryContract,
   utf8,
   type Heartbeat,
+  type PackageRef,
+  type RecordState,
 } from "@fusebell/core";
 import axios from "../data/axios-1.14.1.json";
 import npmKeys from "../data/npm-keys.json";
@@ -87,6 +90,10 @@ export async function inspectPackage(text: string): Promise<PackageReport> {
     rule: assessDependencyRule(pkg!),
   };
 }
+
+/** What the registry says about a package at this moment. */
+export const recordState = (ref: PackageRef): Promise<RecordState | null> =>
+  readRecord(server, deployment.registry, ref);
 
 export const heartbeat = (watcher: string): Promise<Heartbeat | null> =>
   readHeartbeat(server, watcher);

@@ -44,6 +44,25 @@ async function showWatchers(): Promise<void> {
   );
 }
 
+async function showPackages(): Promise<void> {
+  const { recordState } = await import("./live.js");
+  await Promise.all(
+    evidence.packages.map(async (ref, i) => {
+      const cell = get(`#record-${i}`);
+      try {
+        const record = await recordState(ref);
+        if (!record) throw new Error(`${ref.name} has no record`);
+        const alarm = record.open ? "Incident open" : record.pending ? "Claim open" : "";
+        cell.className = alarm ? "problem" : "";
+        cell.textContent = `${alarm || "Quiet"}, ${record.count} incident(s) so far`;
+      } catch {
+        cell.className = "problem";
+        cell.textContent = "Testnet does not answer right now";
+      }
+    }),
+  );
+}
+
 export function startStatus(): void {
   const incidents = (evidence as { incidents?: Incident[] }).incidents ?? [];
   const contracts: [string, string][] = [
@@ -61,6 +80,17 @@ export function startStatus(): void {
         evidence.watchers.map(({ name }, i) => [
           name,
           make("span", { id: `watcher-${i}` }, "Asking testnet"),
+        ]),
+      ),
+    ),
+    make(
+      "div",
+      {},
+      make("h3", {}, "Watched packages"),
+      facts(
+        evidence.packages.map(({ name }, i) => [
+          name,
+          make("span", { id: `record-${i}` }, "Asking testnet"),
         ]),
       ),
     ),
@@ -88,6 +118,7 @@ export function startStatus(): void {
     if (!entry?.isIntersecting) return;
     seen.disconnect();
     void showWatchers();
+    void showPackages();
   });
   seen.observe(get("#status"));
 }

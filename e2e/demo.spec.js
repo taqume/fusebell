@@ -126,6 +126,13 @@ test("a wrong package name is told apart from a silent npm", async ({ context, p
   problems.length = 0;
 });
 
+test("the status shows what the registry says now", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto(DEMO);
+  await page.locator("#status").scrollIntoViewIfNeeded();
+  await expect(page.locator("#record-1")).toHaveText(/, [1-9]\d* incident\(s\) so far$/, ANSWER);
+});
+
 test("without testnet, the page says so and the recording still plays", async ({
   context,
   page,
