@@ -153,11 +153,23 @@ await send([device, passkey], addPolicy(account, policy, {
 
 ## Repository
 
+**A wallet made with [Smart Account Kit](https://github.com/stellar/smart-account-kit)** subscribes with the kit's own calls and the same settings:
+
+```js
+const phone = await kit.signers.addPasskey(0, "Your wallet", "Second device");
+await kit.signAndSubmitAdmin(phone.transaction);
+
+const subscribe = await kit.policies.add(0, policy, settingsScVal(settings));
+await kit.multiSigners.adminOperation(subscribe, bothPasskeys, { resolveContextRuleIds: () => [0] });
+```
+
+[main.js](examples/smart-account-kit/main.js) is the whole program. `npm run example:kit` opens it in your browser, and CI runs it with test passkeys.
+
 ```
 contracts/   registry, account policy, vault, passkey verifier (Rust, Soroban)
 packages/    core library, CLI, watcher
 apps/        live demo, separate approval page
-examples/    subscribe an account, demo package
+examples/    subscribe an account or a Smart Account Kit wallet, demo package
 scripts/     judge run, deploy, measurements
 docs/        design, threat model, evidence, draft SEP
 ```

@@ -23,10 +23,17 @@ const TYPES = {
   ".woff": "font/woff",
 };
 
-async function serve(context, origin, app) {
-  const folder = fileURLToPath(new URL(`../apps/${app}/`, import.meta.url));
-  const { headers } = JSON.parse(readFileSync(join(folder, "vercel.json"), "utf8"));
+async function serveSite(context, origin, app) {
+  const { headers } = JSON.parse(
+    readFileSync(new URL(`../apps/${app}/vercel.json`, import.meta.url), "utf8"),
+  );
   const common = Object.fromEntries(headers[0].headers.map(({ key, value }) => [key, value]));
+  await serveBuild(context, origin, `apps/${app}`, common);
+}
+
+/** Serves what `vite build` wrote for one folder of this repository. */
+export async function serveBuild(context, origin, project, common = {}) {
+  const folder = fileURLToPath(new URL(`../${project}/`, import.meta.url));
   await context.route(`${origin}/**`, async (route) => {
     const { pathname } = new URL(route.request().url());
     const file = pathname === "/" ? "/index.html" : pathname;
@@ -42,8 +49,8 @@ async function serve(context, origin, app) {
 /** Adds the two sites and fails a test whose pages log an error. */
 export const test = base.extend({
   context: async ({ context }, use) => {
-    await serve(context, DEMO, "demo");
-    await serve(context, APPROVE, "approve");
+    await serveSite(context, DEMO, "demo");
+    await serveSite(context, APPROVE, "approve");
     await use(context);
   },
   /** Error messages of all pages. A test about a failure may empty it. */

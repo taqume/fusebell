@@ -8,7 +8,8 @@
   },
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/*",
+    "examples/smart-account-kit"
   ],
   "scripts": {
     "build": "tsc --build packages/watcher apps/approve/tsconfig.node.json apps/demo/tsconfig.node.json && node scripts/bundle-cli.mjs",
@@ -20,11 +21,12 @@
     "readme:fill": "node scripts/fill-readme.mjs",
     "judge": "npm run build --silent && node scripts/judge.mjs",
     "example:subscribe": "npm run build --silent && node examples/subscribe/subscribe.mjs",
+    "example:kit": "npm run build --silent && npm run dev -w examples/smart-account-kit -- --open",
     "lint": "npm run build && cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings",
     "test": "npm run test:ts && npm run test:contracts && npm run test:e2e",
     "test:ts": "npm run build && node --test \"packages/*/test/*.test.js\" \"apps/*/test/*.test.js\"",
     "test:contracts": "cargo test --workspace",
-    "build:sites": "npm run build && npm run build -w apps/approve && npm run build -w apps/demo",
+    "build:sites": "npm run build && npm run build -w apps/approve && npm run build -w apps/demo && npm run build -w examples/smart-account-kit",
     "test:e2e": "npm run build:sites --silent && playwright test"
   },
   "devDependencies": {

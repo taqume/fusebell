@@ -12,6 +12,7 @@ Proves unauthorised npm releases on Stellar testnet and makes subscribed smart a
 - `packages/watcher`: finds and proves unauthorised releases, used by the CLI and the hosted watchers
 - `apps/demo`, `apps/approve`: the site and the page that holds the passkey. They must stay on different domains.
 - `examples/subscribe`: adds the policy to an existing smart account on testnet. CI runs it.
+- `examples/smart-account-kit`: the same for a wallet made with Smart Account Kit, in a browser. `e2e/smart-account-kit.spec.js` runs it.
 - `apps/cron`: Cloudflare Worker that wakes the first watcher
 - `deployment.json`, `docs/evidence.json`: addresses and transactions of the main deployment. Scripts write them, the sites read them.
 

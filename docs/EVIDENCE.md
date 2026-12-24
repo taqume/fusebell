@@ -80,6 +80,20 @@ Nobody started the watcher by hand. It wakes once a minute. The clock starts whe
 
 It was the second catch. On the [earlier registry](#earlier-registry), version 1.0.0 was published before its approval counted, and the same watcher reported it after 14 seconds.
 
+## A Smart Account Kit wallet
+
+[Smart Account Kit](https://github.com/stellar/smart-account-kit) 0.11.1 made [this wallet](https://stellar.expert/explorer/testnet/contract/CADMGLTNKZ4AKJXC7O2QI55KT3GXPIGJ4NKBCM7UG5IWJCW6AHWDR5HK) on 24 December 2026 (UTC) in a browser. Its account contract and passkey verifier are the ones the kit recommends for testnet. Only the policy is ours. A browser's test authenticator held both passkeys.
+
+| What happened | Transaction |
+|---|---|
+| Second passkey added | [`b4f7e71e`](https://stellar.expert/explorer/testnet/tx/b4f7e71e2177db87707c892c53bb68a808fbe68f53d85fe3d0da53dd19234c44) |
+| Fusebell policy added | [`b9936b7c`](https://stellar.expert/explorer/testnet/tx/b9936b7c7d549daa756894d8e14d81ea3d355dc066257f67f3235bd08f255865) |
+| 10 XLM to someone new, one passkey | [`d6ba71e3`](https://stellar.expert/explorer/testnet/tx/d6ba71e3b4514a8aff6ad2f396e7c692a0e877e714f814223a572126d01ad0d7) |
+| 500 XLM to the same address, one passkey | Refused before sending: `NotQueued` |
+| The same payment, both passkeys | [`07e4a28b`](https://stellar.expert/explorer/testnet/tx/07e4a28bb7d58eb138f0af7f10447cdc91eac4a6891fee5d632c98ad7eaeec6b) |
+
+`npm run example:kit` repeats it with your own passkeys.
+
 ## Cost
 
 This proof took three transactions: 0.0007 XLM to seal it, 0.0347 to claim and 0.0155 to settle, together 0.05 XLM. The bot sent the first two. Anyone may send the last one, and here another account did. The bot got its deposit back and 50 XLM as the bounty.

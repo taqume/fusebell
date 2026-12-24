@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Fusebell in a Smart Account Kit wallet</title>
+    <style>
+      body {
+        max-width: 42rem;
+        margin: 3rem auto;
+        padding: 0 1.25rem;
+        font: 1rem/1.6 system-ui, sans-serif;
+      }
+      button {
+        padding: 0.6rem 1.2rem;
+        font: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Fusebell in a Smart Account Kit wallet</h1>
+    <p>
+      Creates a wallet on Stellar testnet with two passkeys, subscribes it to Fusebell and pays from
+      it. Your browser asks for a passkey a few times.
+    </p>
+    <button id="run">Run</button>
+    <ol id="steps" aria-live="polite"></ol>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

@@ -26,7 +26,7 @@ export function recipientId(recipient: string): Uint8Array {
 }
 
 /** The settings an account gives the policy when it subscribes. */
-function settingsScVal(settings: VaultSettings): xdr.ScVal {
+export function settingsScVal(settings: VaultSettings): xdr.ScVal {
   const packages = settings.packages.map(({ name, owner }) =>
     scvStruct({ name: nativeToScVal(new TextEncoder().encode(name)), owner: address(owner) }),
   );
