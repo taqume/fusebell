@@ -17,7 +17,7 @@ The main registry, with its real waiting times: 30 minutes to disprove a claim, 
 | Claim settled after 30 minutes, bot paid | [`f553e8cd`](https://stellar.expert/explorer/testnet/tx/f553e8cd18964a7c708ac81244e2e8eb1fd3d92f018f8b3412f53e577ad54974) |
 | False claim against a healthy release | [`e8037d54`](https://stellar.expert/explorer/testnet/tx/e8037d54d9b9c6657b72aac8c7982b9b053d9eda589ea420af39c21ea7849aae) |
 | The false claim refuted, deposit lost | [`0930639f`](https://stellar.expert/explorer/testnet/tx/0930639f1547302f9c5393c1e52e466b19757480a1b1bcbaebbcb665b273d05b) |
-| Unapproved release of our own package reported | not yet |
+| Unapproved release of our own package reported | [`3b57ab50`](https://stellar.expert/explorer/testnet/tx/3b57ab504d7acea71be074d22c75e1377dc4a5e79c1132a2aa535465557bbd87) |
 <!-- /transactions -->
 
 `npm run evidence` made all but the last one. `npm run judge` repeats them with new accounts and shorter waiting times, and prints a link for each.
@@ -25,6 +25,12 @@ The main registry, with its real waiting times: 30 minutes to disprove a claim, 
 The axios release was deleted from npm long ago. We use its public name, version, digest and signature, never its files.
 
 **What this does not show.** The vaults, the thief and the bots in these transactions are ours. The npm signatures and publish records are real.
+
+## Our own package
+
+[`fusebell-demo-wallet`](https://www.npmjs.com/package/fusebell-demo-wallet) belongs to our team account on Stellar. Two members approved version 1.0.0 at 00:05:13 UTC on 24 December 2026. An approval counts after 15 minutes. The release was published by mistake before that.
+
+npm lists it since 00:10:53. The hosted watcher sealed npm's signature at 00:10:58 and reported it at 00:11:08, 14 seconds after npm's own time. Nobody had started it by hand. It wakes once a minute, so other releases can take a minute longer.
 
 ## Cost
 

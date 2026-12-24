@@ -1,7 +1,7 @@
 {
   "name": "fusebell-demo-wallet",
-  "version": "1.0.0",
-  "description": "Harmless demo package of Fusebell. One of its releases is unapproved on purpose.",
+  "version": "1.0.1",
+  "description": "Harmless demo package of Fusebell. Fusebell caught one of its releases.",
   "license": "MIT",
   "repository": {
     "type": "git",
