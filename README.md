@@ -112,6 +112,7 @@ It takes about 2 minutes and prints PASS or FAIL with an explorer link for every
 - **2,016 of 2,016** real npm signatures pass. **8,064 of 8,064** altered copies are refused.
 - **1,066** past releases of 71 popular packages measured. On packages where the dependency rule is offered, it would have raised a false alarm on 0.5% of releases. A false alarm never freezes money: saved recipients work as usual, new ones need the second device.
 - npm's real signatures on **20 malicious releases from known attacks**, including chalk, debug, axios, xrpl and @ensdomains/ensjs, are all accepted as proof.
+- Someone outside the team, invited by us, built a vault on the live site with their own Varial (formerly Freighter) key and passkey, and [paid with both](https://stellar.expert/explorer/testnet/tx/99f2a48b382ef52681c01f40d7b66bb91fe11b46e7e5de2356f8a1b5abe6d203).
 - **67 contract tests**, most of them attacks, plus 23 end-to-end tests. CI runs them on every push.
 
 `npm test` runs everything. [How we measured](docs/EVIDENCE.md)
