@@ -197,7 +197,7 @@
         </div>
       </section>
 
-      <section id="vault" aria-labelledby="vault-title" data-stage="0">
+      <section id="vault" aria-labelledby="vault-title">
         <div class="wide split">
           <div class="vault-intro">
             <h2 id="vault-title">Your own vault</h2>
@@ -206,27 +206,15 @@
               that works only on a separate approval page. You spend test money that this page brings
               along.
             </p>
-            <svg class="lock" viewBox="0 0 400 230" aria-hidden="true">
-              <path class="lead one" d="M92 60H200V90" />
-              <path class="lead two" d="M308 60H200V90" />
-              <g class="device one">
-                <rect x="24" y="20" width="96" height="64" rx="8" />
-                <path d="M12 94h120" />
-                <circle cx="72" cy="52" r="11" />
-              </g>
-              <g class="device two">
-                <rect x="286" y="8" width="54" height="92" rx="11" />
-                <circle cx="313" cy="54" r="11" />
-              </g>
-              <g class="door">
-                <rect x="130" y="90" width="140" height="124" rx="14" />
-                <circle cx="200" cy="152" r="38" />
-                <g class="wheel">
-                  <path d="M200 124v56M172 152h56M180 132l40 40M220 132l-40 40" />
-                  <circle cx="200" cy="152" r="12" />
-                </g>
-              </g>
-            </svg>
+            <div class="account" id="own">
+              <p class="balance">Balance in test XLM <b id="own-balance">0</b></p>
+              <dl>
+                <div><dt>First device</dt><dd id="own-first">Not connected</dd></div>
+                <div><dt>Second device</dt><dd id="own-second">Not created</dd></div>
+                <div><dt>To someone new, one device</dt><dd id="own-limit">No vault yet</dd></div>
+                <div><dt>Payment of 500</dt><dd id="own-payment">Not sent yet</dd></div>
+              </dl>
+            </div>
           </div>
           <ol id="vault-steps" class="vault-steps"></ol>
         </div>

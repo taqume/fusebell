@@ -102,7 +102,7 @@ test("a part of the page appears when a visitor scrolls to it, and its clock sta
   await page.mouse.wheel(0, 300);
   await expect(moment).toHaveCSS("opacity", "1");
   await expect(page.locator("#clock")).not.toHaveText("00.0");
-  await page.keyboard.press("End");
+  await page.locator("#status-title").scrollIntoViewIfNeeded();
   await expect(page.locator("#status-title")).toHaveCSS("opacity", "1");
 });
 
@@ -301,6 +301,8 @@ test("a vault with Freighter and a passkey pays someone new only with both", asy
   const step = (title) =>
     page.locator("#vault-steps li").filter({ has: page.getByRole("heading", { name: title }) });
   const press = (name) => page.getByRole("button", { name }).click();
+  const account = page.locator("#own");
+  await expect(account.locator("dd")).toHaveText(["Not connected", "Not created", "No vault yet", "Not sent yet"]);
 
   await press("Connect Freighter");
   await expect(step("Connect Freighter")).toContainText("First device: G", ANSWER);
@@ -314,12 +316,17 @@ test("a vault with Freighter and a passkey pays someone new only with both", asy
 
   await press("Build vault");
   await expect(step("Build the vault")).toContainText("Your vault: C", { timeout: 60_000 });
+  await expect(account.locator("dd")).toHaveText(["Freighter", "Passkey", "100 a day", "Not sent yet"]);
+  await expect(account.locator("b")).toHaveText("2,000");
 
   const payments = step("Pay 500 test XLM");
   await press("To the saved recipient, one device");
   await expect(payments).toContainText("Paid 500", { timeout: 40_000 });
+  await expect(account.locator("b")).toHaveText("1,500");
   await press("To someone new, one device");
   await expect(payments).toContainText("The vault refuses", { timeout: 40_000 });
+  await expect(account.locator("dd").last()).toHaveText("Refused");
+  await expect(account.locator("b")).toHaveText("1,500");
 
   const [signing] = await Promise.all([
     context.waitForEvent("page"),
@@ -333,4 +340,6 @@ test("a vault with Freighter and a passkey pays someone new only with both", asy
   await expect(signing.getByRole("heading")).toHaveText("Pay 500 test XLM", { timeout: 40_000 });
   await signing.getByRole("button", { name: "Approve with passkey" }).click();
   await expect(payments).toContainText("Paid 500", { timeout: 40_000 });
+  await expect(account.locator("b")).toHaveText("1,000");
+  await expect(account.locator("dd").last()).toHaveText("Paid");
 });

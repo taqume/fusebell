@@ -23,9 +23,22 @@ interface Action {
 
 const buttons: HTMLButtonElement[][] = [];
 
+/** Fills in a line of the vault's account. */
+function show(line: "first" | "second" | "limit" | "payment" | "balance", text: string): void {
+  // A new element, so that a second payment is seen to arrive as well.
+  const old = get(`#own-${line}`);
+  const value = make(old.localName as "b" | "dd", { id: old.id, className: "known" }, text);
+  old.replaceWith(value);
+}
+
+let balance = 0;
+
+function showBalance(amount: number): void {
+  balance = amount;
+  show("balance", balance.toLocaleString("en-US"));
+}
+
 function unlock(step: number): void {
-  // The drawing lights one more part for each finished step.
-  get("#vault").dataset.stage = String(step);
   for (const button of buttons[step] ?? []) button.disabled = false;
 }
 
@@ -82,6 +95,7 @@ export function startVault(): void {
         label: "Connect Freighter",
         run: async () => {
           owner = await (await load()).connectFreighter();
+          show("first", "Freighter");
           return ["First device: ", addressLink(owner)];
         },
         done: () => unlock(1),
@@ -96,6 +110,7 @@ export function startVault(): void {
         label: "Create passkey",
         run: async () => {
           passkey = await openApproval().create();
+          show("second", "Passkey");
           return ["Second device: a passkey on the approval page."];
         },
         done: () => unlock(2),
@@ -110,6 +125,8 @@ export function startVault(): void {
         label: "Build vault",
         run: async () => {
           vault = await (await load()).buildVault(owner, passkey!, WATCHED);
+          showBalance(2_000);
+          show("limit", "100 a day");
           return ["Your vault: ", addressLink(vault.address)];
         },
         done: () => {
@@ -125,7 +142,12 @@ export function startVault(): void {
       const live = await load();
       const to = saved ? vault!.saved : await live.newRecipient();
       const hash = await live.pay(vault!, to, approval);
+      showBalance(balance - 500);
+      show("payment", "Paid");
       return ["Paid 500 test XLM. ", transactionLink(hash)];
+    } catch (error) {
+      if ((error as Error).message.startsWith("The vault refuses")) show("payment", "Refused");
+      throw error;
     } finally {
       approval?.close();
     }

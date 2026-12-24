@@ -529,7 +529,8 @@ nav a:hover {
 
 .board[data-steps~="stolen"] #plain-theft,
 .board[data-steps~="refused"] #guarded-theft,
-.board[data-steps~="rent"] #guarded-rent {
+.board[data-steps~="rent"] #guarded-rent,
+#own-payment.known {
   padding: 0.125rem 0.875rem;
   color: #fff;
   background: var(--glaze);
@@ -925,7 +926,7 @@ dd {
   color: var(--alarm);
 }
 
-/* The vault: its drawing lights up with every finished step. */
+/* The visitor's vault. Each finished step fills in its line of the account. */
 
 #vault {
   background: #dfe8e4;
@@ -937,56 +938,22 @@ dd {
   top: calc(var(--bar) + 2rem);
 }
 
-.lock {
-  width: min(100%, 27rem);
+#own {
+  max-width: 32rem;
   margin-top: 2rem;
-  fill: none;
-  stroke: var(--quiet);
-  stroke-width: 5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  background: var(--plate);
 }
 
-.lock .lead {
-  stroke: #a9bcb4;
+#own .balance {
+  margin-top: 0;
 }
 
-.lock .door rect {
-  fill: var(--plate);
+#own :is(b, dd):not(.known) {
+  color: #6b7f77;
 }
 
-#vault:not([data-stage="0"]) .device.one {
-  stroke: var(--glaze);
-
-  circle {
-    fill: var(--amber);
-  }
-}
-
-#vault:is([data-stage="2"], [data-stage="3"]) .device.two {
-  stroke: var(--glaze);
-
-  circle {
-    fill: var(--amber);
-  }
-}
-
-#vault[data-stage="3"] {
-  .lead {
-    stroke: var(--amber);
-  }
-
-  .door {
-    stroke: var(--glaze);
-  }
-
-  .wheel {
-    rotate: 135deg;
-  }
-}
-
-.wheel {
-  transform-origin: 200px 152px;
+#own dd:not(.known) {
+  font-weight: 400;
 }
 
 .vault-steps {
@@ -1126,8 +1093,7 @@ footer p:first-child {
   .account .bell,
   .wax,
   .rim,
-  .tiles span,
-  .lock * {
+  .tiles span {
     transition:
       background-color 0.3s,
       opacity 0.3s,
@@ -1137,11 +1103,12 @@ footer p:first-child {
       stroke 0.3s;
   }
 
-  .half,
-  .wheel {
-    transition:
-      transform 0.45s cubic-bezier(0.2, 1.6, 0.4, 1),
-      rotate 1.2s ease-in-out;
+  .half {
+    transition: transform 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+
+  #own .known {
+    animation: arrive 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 
   .tiles span:active {
@@ -1445,7 +1412,7 @@ footer p:first-child {
   }
 
   /* The story above tells of the warning, and both accounts have to fit on one screen. */
-  .account dl > div:first-child {
+  .board .account dl > div:first-child {
     display: none;
   }
 
