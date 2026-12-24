@@ -784,46 +784,40 @@ textarea {
 }
 
 .seal {
-  width: min(100%, 24rem);
-  overflow: visible;
+  position: relative;
+  width: min(100%, 26rem);
+  filter: drop-shadow(0 0.625rem 0.625rem rgb(6 42 33 / 30%));
 }
 
-.wax {
-  fill: var(--alarm);
+.seal img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
-.rim {
-  fill: none;
-  stroke: #7f1813;
-  stroke-width: 2.5;
+/* The halves lie under the whole seal and show only when it breaks. */
+.half {
+  position: absolute;
+  inset: 0;
 }
 
-.seal text {
-  font: 700 23px var(--condensed);
-  fill: #ffe9e4;
+.answer:not([data-state="refused"]) .half,
+.answer[data-state="refused"] .whole {
+  visibility: hidden;
 }
 
-.answer:is([data-state="idle"], [data-state="asking"], [data-state="unknown"]) {
-  .wax {
-    fill: #93a69e;
-  }
-
-  .rim {
-    stroke: #74887f;
-  }
-
-  .seal text {
-    fill: #dfe8e4;
-  }
+/* Without an answer from the contract the wax has no colour. */
+.answer:is([data-state="idle"], [data-state="asking"], [data-state="unknown"]) .whole {
+  filter: grayscale(1) sepia(0.35) hue-rotate(95deg) brightness(1.75) contrast(0.42);
 }
 
 .answer[data-state="refused"] {
   .left-half {
-    transform: translate(-5px, 3px) rotate(-9deg);
+    transform: translate(-4%, 3%) rotate(-9deg);
   }
 
   .right-half {
-    transform: translate(5px, 1px) rotate(8deg);
+    transform: translate(4%, 1%) rotate(8deg);
   }
 }
 
@@ -1091,16 +1085,13 @@ footer p:first-child {
 
   .account,
   .account .bell,
-  .wax,
-  .rim,
+  .seal .whole,
   .tiles span {
     transition:
       background-color 0.3s,
       opacity 0.3s,
       filter 0.3s,
-      box-shadow 0.3s,
-      fill 0.3s,
-      stroke 0.3s;
+      box-shadow 0.3s;
   }
 
   .half {

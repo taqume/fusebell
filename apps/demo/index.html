@@ -144,20 +144,11 @@
             </details>
           </div>
           <div class="answer" data-state="idle" id="proof-answer">
-            <svg class="seal" viewBox="-60 -56 120 112" aria-hidden="true">
-              <clipPath id="left"><path d="M-60-56H6L-5-24 7-6-8 14 4 34-3 56H-60z" /></clipPath>
-              <clipPath id="right"><path d="M60-56H6L-5-24 7-6-8 14 4 34-3 56H60z" /></clipPath>
-              <g class="half left-half" clip-path="url(#left)">
-                <path class="wax" d="M0-42C12-46 18-36 28-32 40-28 40-14 43-4 46 8 38 16 32 26 26 38 14 38 4 42-8 46-16 38-26 33-38 28-38 14-42 4-46-8-36-16-32-26-26-38-12-38 0-42Z" />
-                <circle class="rim" r="28" />
-                <text y="8" text-anchor="middle">npm</text>
-              </g>
-              <g class="half right-half" clip-path="url(#right)">
-                <path class="wax" d="M0-42C12-46 18-36 28-32 40-28 40-14 43-4 46 8 38 16 32 26 26 38 14 38 4 42-8 46-16 38-26 33-38 28-38 14-42 4-46-8-36-16-32-26-26-38-12-38 0-42Z" />
-                <circle class="rim" r="28" />
-                <text y="8" text-anchor="middle">npm</text>
-              </g>
-            </svg>
+            <div class="seal" aria-hidden="true">
+              <img class="whole" src="/art/seal.webp" alt="" width="480" height="448" loading="lazy" />
+              <img class="half left-half" src="/art/seal-left.webp" alt="" loading="lazy" />
+              <img class="half right-half" src="/art/seal-right.webp" alt="" loading="lazy" />
+            </div>
             <div role="status">
               <p class="verdict">The contract has not been asked yet</p>
               <p class="detail"></p>

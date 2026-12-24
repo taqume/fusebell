@@ -106,10 +106,12 @@ test("a part of the page appears when a visitor scrolls to it, and its clock sta
   await expect(page.locator("#status-title")).toHaveCSS("opacity", "1");
 });
 
-test("the replay shows every one of its pictures", async ({ page }) => {
+test("the page shows every one of its pictures", async ({ page }) => {
   await page.goto(DEMO);
   const pictures = page.locator("main img");
-  await expect(pictures).toHaveCount(2);
+  await expect(pictures).toHaveCount(5);
+  // The seal's pictures load when a visitor comes near.
+  await page.locator("#proof").scrollIntoViewIfNeeded();
   await expect
     .poll(() => pictures.evaluateAll((all) => all.every(({ naturalWidth }) => naturalWidth > 0)))
     .toBe(true);
