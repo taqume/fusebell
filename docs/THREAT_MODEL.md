@@ -45,6 +45,7 @@ Where the protection ends, and what holds there.
 - **Around the end of the limit's window** two daily limits can be spent within minutes. The window lasts 24 hours from the first payment.
 - **A saved recipient** can always be paid with one device. Whoever saves a wrong address loses that protection.
 - **An authorised bad release** is not an incident. If two members approve malicious code, only the panic button is left.
+- **Version names** can have up to 128 characters in a report. The longest of our 2,016 real ones has 46. For a longer one, a guard raises panic.
 - **Packing scripts a member agreed to** run with that member's rights. A computer or container that holds only the signing key keeps other keys out of reach.
 - **Dependencies** can be watched only if their releases almost always have a publish record. 27 of the 71 packages we measured qualify.
 - **A team can pay its own bounty to itself.** It can publish an unapproved release and report it, or add a signing key of its own a week before. A bounty is an offer, not a deposit held for hunters. Only the team's money is at stake, and the incident stays on record. `fusebell status` shows added keys.
