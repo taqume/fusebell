@@ -35,6 +35,6 @@ Proves unauthorised npm releases on Stellar testnet and makes subscribed smart a
 - After a contract change, rebuild and commit the wasm with its checksums.
 - `fusebell check` output and exit codes are public. Keep them compatible with 0.0.1.
 - Scripts in this repository run the CLI with `node packages/cli/bin/fusebell.js`, not `npx`.
-- Never publish `fusebell` from an agent. Versions 0.0.1, 1.0.0 and 1.0.1 are on npm. Pushing a `v*` tag starts `publish.yml`, so do not push one either.
+- Never publish `fusebell` from an agent. Versions 0.0.1, 1.0.0, 1.0.1 and 1.0.2 are on npm. Pushing a `v*` tag starts `publish.yml`, so do not push one either.
 - Create RPC servers with `createServer` from core and pass them to contract clients. It rejects answers from an older ledger.
 - Measure reaction time from the `time` field of npm's package document.
