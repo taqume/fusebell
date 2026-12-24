@@ -65,3 +65,22 @@ cd apps/cron && npx wrangler secret put GITHUB_TOKEN
 ```sh
 FUSEBELL_IDENTITY=<your Stellar CLI identity> npx fusebell watch
 ```
+
+## Releases of the CLI
+
+[publish.yml](../.github/workflows/publish.yml) sends a new version to npm when a tag such as `v1.0.2` is pushed. It uses npm's [trusted publishing](https://docs.npmjs.com/trusted-publishers), so there is no token to steal, and npm adds a publish record. The version is only [staged](https://docs.npmjs.com/staged-publishing). It goes live after a maintainer approves it with 2FA.
+
+Set it up once, on npmjs.com under *fusebell → Settings*:
+
+1. **Trusted publisher.** Choose GitHub Actions and enter the owner `taqume`, the repository `fusebell` and the workflow `publish.yml`. Leave the environment empty, and do not allow `npm publish`. npm drops the entry if nothing is published through it within two days, so add it just before a release.
+2. **Publishing access.** After the first release this way, choose *Require two-factor authentication and disallow tokens*.
+
+For each release:
+
+```sh
+npm version 1.0.2 --workspace packages/cli --no-git-tag-version
+git commit -am "chore: release the CLI as 1.0.2"
+git tag v1.0.2 && git push origin main v1.0.2
+```
+
+Then review the version under *Staged Packages* on npmjs.com and approve it.
