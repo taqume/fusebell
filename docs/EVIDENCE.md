@@ -2,6 +2,23 @@
 
 Everything here happened on Stellar testnet and can be repeated. Raw data: [evidence.json](evidence.json), signed copies of all transactions in [transactions.json](transactions.json), [dependency-rule.json](measurements/dependency-rule.json) and the [test data](../contracts/registry/testdata).
 
+## Everything in use, and one thing it did
+
+| Contract | Address | What happened there |
+|---|---|---|
+| Registry | [`CAOF2LD2…`](https://stellar.expert/explorer/testnet/contract/CAOF2LD2JR7S2ERFUMP3AFVHCDTM2WMHIPHNJBJOWCZI7M6RIOSUZGLH) | The @nx/devkit claim was settled and the bot paid, [`4daea219`](https://stellar.expert/explorer/testnet/tx/4daea219be65e92684bc285f93441014d88f0b14157e76b084d4ae2bd441d474) |
+| Registry for the site's replay | [`CAQWRXEG…`](https://stellar.expert/explorer/testnet/contract/CAQWRXEG7HH532JRYZGZTWTTLNOSZUEMYMR3PRJJTGXI7SJSVDUJ4RZQ) | The run the site plays when it opens ended with the bounty, [`d3236960`](https://stellar.expert/explorer/testnet/tx/d32369602188acd533fedfa2fd12ca98ee6f15541ab2f7e9c9066cbddd347dc6) |
+| Account policy | [`CCXZMRZN…`](https://stellar.expert/explorer/testnet/contract/CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX) | It refused the thief's transfer, [`eddb4492`](https://stellar.expert/explorer/testnet/tx/eddb44924973fc7116895d7ef60ee3e156750862e6050589e66b8575bd449d53) |
+| Vault | [`CBX2RDIG…`](https://stellar.expert/explorer/testnet/contract/CBX2RDIGSEEPYCG6LPYLWLNXQIZV23KHL5FI4DJJI3YYPT4LVECP2EFD) | It paid the rent during the lock, [`fa2713c4`](https://stellar.expert/explorer/testnet/tx/fa2713c46402efa894c3787c89ce729d2d565d46cb836762f270b576481dd899) |
+| Passkey verifier | [`CDO6Y7DW…`](https://stellar.expert/explorer/testnet/contract/CDO6Y7DWXC2KIZCRFQWFDK36C4JQLSTYTWBNIDIVFXKZLCNH34VOMO5P) | A Stellar key and a passkey paid 500 test XLM to someone new on the live site, [`dadd6264`](https://stellar.expert/explorer/testnet/tx/dadd6264dd745b6370f742e265c29ee23ab0b6af952cb21a8915c16be890d683). A browser's test authenticator held the passkey |
+| Ed25519 verifier | [`CBJBYKKE…`](https://stellar.expert/explorer/testnet/contract/CBJBYKKEIRACEQPK6L4YJQSRKE43CJ4KZIMTEXRWXHFG5JORBVMN4UFS) | [subscribe.mjs](../examples/subscribe/subscribe.mjs) gave an existing account a second device and paid with both, [`28c90d35`](https://stellar.expert/explorer/testnet/tx/28c90d35558ee5fa3bff6b62a24a8797f9b5c3e973e87fcc30191d60ab55e01b) |
+
+| Package | Role | What happened to it |
+|---|---|---|
+| [`fusebell`](https://www.npmjs.com/package/fusebell) | The CLI | Published from [publish.yml](../.github/workflows/publish.yml) with npm's publish record. `npx fusebell check fusebell` shows it |
+| [`fusebell-demo-wallet`](https://www.npmjs.com/package/fusebell-demo-wallet) | Our own package, two of three members approve it | [Linked to the team's account](https://stellar.expert/explorer/testnet/tx/81beb3c3a1fd40783200b460eb1cd015d7f4240e64d0f2b4db20982d255cdc54) with npm's signature, [200 XLM bounty](https://stellar.expert/explorer/testnet/tx/51debd8fae0274546e5bea2ba878130933c37c21e91a9b86f4974df27a1c2e7e), [version 1.0.3 approved](https://stellar.expert/explorer/testnet/tx/29270f195fd6021039947e2b62f784e971034eb212388a1ee96993626c3c9d7d) |
+| [`@stellar/stellar-sdk`](https://www.npmjs.com/package/@stellar/stellar-sdk) | A dependency we watch | A false claim against 17.5.0 was refuted with its real publish record, [`76f50b4b`](https://stellar.expert/explorer/testnet/tx/76f50b4bd781afb8e86b7d4b55c1537707755127a1aa242cf9e31c287f6bd3be) |
+
 ## Transactions
 
 The main registry, with its real waiting times: 30 minutes to disprove a claim, 24 hours for a queued payment.
