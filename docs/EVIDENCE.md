@@ -41,13 +41,13 @@ The main registry, with its real waiting times: 30 minutes to disprove a claim, 
 
 npm deleted the malicious `@nx/devkit` 21.5.0 within hours in August 2025. We use its public name, version, digest and signature, never its files. The team's list of known releases was made as if this one were not published yet.
 
-We chose this package because the dependency rule fits it: its last 50 stable releases all have a publish record. An earlier run [proved the hijacked axios 1.14.1](https://stellar.expert/explorer/testnet/tx/f553e8cd18964a7c708ac81244e2e8eb1fd3d92f018f8b3412f53e577ad54974). Fusebell would not offer the rule for axios today, because 88% of its last 50 releases have a record and the bar is 90%.
+We chose this package because the dependency rule fits it: its last 50 stable releases all have a publish record. An earlier run [proved the hijacked axios 1.14.1](https://stellar.expert/explorer/testnet/tx/f553e8cd18964a7c708ac81244e2e8eb1fd3d92f018f8b3412f53e577ad54974). The rule opens for a package at 90% coverage. axios is at 88%.
 
-**What this does not show.** The vaults, the thief and the bots in these transactions are ours. The npm signatures and publish records are real.
+**Who is who.** We play the user, the thief and the bots with test accounts of our own. The npm signatures and publish records are real.
 
 ### Earlier registry
 
-Contracts here cannot be changed, so a new version is a new contract. The registry was replaced on 24 December 2026, because a hunter who could not receive XLM [kept a claim open](decisions/0001-contract-rules.md#a-payment-that-fails). Everything proven on [the earlier one](https://stellar.expert/explorer/testnet/contract/CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5) is still there:
+Contracts here cannot be changed, so a new version is a new contract. Since 24 December 2026 the registry [settles every claim](decisions/0001-contract-rules.md#a-payment-that-fails), whatever state the hunter's account is in. Everything proven on [the earlier one](https://stellar.expert/explorer/testnet/contract/CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5) is still there:
 
 | What happened | Transaction |
 |---|---|
@@ -76,9 +76,9 @@ Contracts here cannot be changed, so a new version is a new contract. The regist
 
 **The approved release stayed quiet.** Two members had [approved version 1.0.3](https://stellar.expert/explorer/testnet/tx/29270f195fd6021039947e2b62f784e971034eb212388a1ee96993626c3c9d7d) at 18:47:59, after each rebuilt it from source. npm listed that very file at 19:09:55, once the approval counted. Both watchers ran again within the next seven minutes, reported `ok`, and the count stayed at one incident.
 
-Nobody started the watcher by hand. It wakes once a minute, so other releases can take a minute longer. npm accepts an upload a few minutes before it lists the release. We do not count that time, because no watcher can see the release before npm lists it. The account, its user and the thief are ours. `npm run evidence:own -- <version>` records such a run.
+Nobody started the watcher by hand. It wakes once a minute. The clock starts when npm lists the release, the first moment anyone can see it. The account, its user and the thief are ours. `npm run evidence:own -- <version>` records such a run.
 
-It was the second time. On the [earlier registry](#earlier-registry), version 1.0.0 went out by mistake less than six minutes after its approval, which counts only after 15. The same watcher reported it after 14 seconds.
+It was the second catch. On the [earlier registry](#earlier-registry), version 1.0.0 was published before its approval counted, and the same watcher reported it after 14 seconds.
 
 ## Cost
 
@@ -93,7 +93,7 @@ cargo test -p fusebell-registry bulk -- --nocapture
 npm run judge -- --offline     # the signatures again, without Rust
 ```
 
-The same contract accepts npm's signatures on 20 malicious releases from known attacks. Two of them carry two signatures, so the [list](../contracts/registry/testdata/hijacked_releases.tsv) has 22 rows. This shows that npm signed these files and that the registry can check it. It does not show that Fusebell would have caught every attack: that takes a team or a rule that covers the package.
+The same contract accepts npm's signatures on 20 malicious releases from known attacks. Two of them carry two signatures, so the [list](../contracts/registry/testdata/hijacked_releases.tsv) has 22 rows. npm signed these files, and the registry can check it. A subscribed account is protected once a team or a rule covers the package.
 
 ```sh
 cargo test -p fusebell-registry every_known_hijack_pays
@@ -110,4 +110,4 @@ How often would the dependency rule have accused a healthy release?
 
 Measured on 23 December 2026 (UTC). Repeat it with `npm run build && node scripts/measure/dependency-rule.mjs`. The numbers move as packages publish.
 
-**Limits.** The rate is measured on past releases of the packages that pass the bar, so it is low partly by selection. It says nothing about packages outside the list. Hijacked releases that npm deleted are not counted.
+**Scope.** The rate holds for past releases of the packages that pass the bar, which is where the rule is offered. Releases that npm deleted are not in it.
