@@ -141,7 +141,7 @@ impl Setup {
         Self::deploy(e.clone(), hex(NPM_KEY))
     }
 
-    fn deploy(e: Env, npm_key: [u8; 65]) -> Self {
+    pub fn deploy(e: Env, npm_key: [u8; 65]) -> Self {
         e.mock_all_auths();
         e.ledger().set_timestamp(1_000_000);
         // Large baselines cost more to build than a single transaction allows in tests.
@@ -281,13 +281,24 @@ impl Setup {
     pub fn accuse(&self, s: &Signed, owner: &Address, salt: u8) -> Result<(), Failure> {
         self.seal(s, owner, &self.hunter, salt);
         self.advance(5);
+        self.accuse_as(s, owner, &self.hunter, salt)
+    }
+
+    /// Opens a seal that is already there.
+    pub fn accuse_as(
+        &self,
+        s: &Signed,
+        owner: &Address,
+        hunter: &Address,
+        salt: u8,
+    ) -> Result<(), Failure> {
         let result = self.client().try_accuse(
             &self.b(s.name),
             owner,
             &self.b(s.version),
             &self.b(s.integrity),
             &BytesN::from_array(&self.e, &s.signature),
-            &self.hunter,
+            hunter,
             &BytesN::from_array(&self.e, &[salt; 32]),
             &0,
         );
