@@ -55,6 +55,8 @@ export function judgeDependencies(dependencies, { releases, accepted, now }) {
       reasons.push(`${id} is not on npm`);
       continue;
     }
+    // The members who accepted npm's file accepted this version, wherever it lies.
+    if (bundled && accepted.has(`${id}:${release.integrity}`)) continue;
     if (!bundled && (!integrity || integrity !== release.integrity)) {
       reasons.push(`${id}: package-lock.json does not name the file npm lists`);
       continue;
@@ -168,13 +170,22 @@ async function judgeRelease({ registry, team, packages }, file) {
   return wait > 0 ? `${id}: the approval counts in ${wait} seconds` : [];
 }
 
+/** The one file an exception is about. Bundled copies have no digest and follow it. */
+export function findToAccept(dependencies, id) {
+  const matches = dependencies.filter(
+    ({ name, version, bundled }) => `${name}@${version}` === id && !bundled,
+  );
+  if (matches.length > 1) throw new Error(`package-lock.json holds different copies of ${id}`);
+  if (!matches[0]?.integrity) {
+    throw new Error(`${id} is not in package-lock.json, or has no integrity`);
+  }
+  return matches[0];
+}
+
 /** Adds the caller's signature to an exception for one exact file. */
 export async function accept(id) {
   const project = readProject();
-  const matches = dependenciesHere().filter(({ name, version }) => `${name}@${version}` === id);
-  const [found] = matches;
-  if (matches.length > 1) throw new Error(`package-lock.json holds different copies of ${id}`);
-  if (!found?.integrity) throw new Error(`${id} is not in package-lock.json, or has no integrity`);
+  const found = findToAccept(dependenciesHere(), id);
   const key = loadKey();
   const { signers } = await readSigners(project.team);
   if (!signers.some(({ address }) => address === key.publicKey())) {

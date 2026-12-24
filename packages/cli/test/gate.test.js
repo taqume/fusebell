@@ -14,9 +14,9 @@ import {
   TransactionBuilder,
   nativeToScVal,
 } from "@stellar/stellar-sdk/base";
-import { acceptedExceptions, judgeDependencies, readLockfile } from "../src/gate.js";
+import { acceptedExceptions, findToAccept, judgeDependencies, readLockfile } from "../src/gate.js";
 import { integrityOf, readTarball } from "../src/tarball.js";
-import { describe, unpublishedInBaseline } from "../src/team.js";
+import { describe, missingInBaseline, unpublishedInBaseline } from "../src/team.js";
 import { clean, formatAmount, parseAmount, toJson } from "../src/text.js";
 
 const NOW = Date.parse("2026-12-24T12:00:00Z");
@@ -104,6 +104,20 @@ test("young, unknown and foreign dependencies stop a release", () => {
   assert.equal(judge(new Set(["young@1.0.0:sha512-y"])).length, 6, "another file is not accepted");
 });
 
+test("one exception covers a dependency and its bundled copy", () => {
+  const young = dependency("young");
+  const copy = dependency("young", { integrity: null, bundled: true });
+  assert.equal(findToAccept([copy, young], "young@1.0.0"), young);
+  assert.throws(() => findToAccept([copy], "young@1.0.0"), /no integrity/);
+  const other = dependency("young", { integrity: "sha512-y" });
+  assert.throws(() => findToAccept([young, other], "young@1.0.0"), /different copies/);
+  const releases = new Map([["young@1.0.0", { publishedAt: new Date(NOW), integrity: "sha512-x" }]]);
+  const judge = (accepted) =>
+    judgeDependencies([young, copy], { releases, accepted: new Set(accepted), now: NOW });
+  assert.equal(judge([]).length, 2);
+  assert.deepEqual(judge(["young@1.0.0:sha512-x"]), []);
+});
+
 test("an exception needs valid signatures of two members", () => {
   const [a, b, stranger] = Array.from({ length: 3 }, () => Keypair.random());
   const members = [a, b].map((key) => key.publicKey());
@@ -123,6 +137,7 @@ test("a baseline with a version npm does not show is noticed", () => {
   const baseline = buildBaseline(["1.0.0", "1.0.1", "9.9.9"]);
   assert.equal(unpublishedInBaseline(baseline, ["1.0.0", "1.0.1", "1.0.2"]), 1);
   assert.equal(unpublishedInBaseline(baseline, ["1.0.0", "1.0.1", "9.9.9"]), 0);
+  assert.deepEqual(missingInBaseline(baseline, ["1.0.0", "1.0.2"]), ["1.0.2"]);
 });
 
 test("a member signs only a plain team call that is shown in full", () => {

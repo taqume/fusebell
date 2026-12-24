@@ -15,13 +15,15 @@ export async function status() {
       print(name, "  no record on Stellar yet");
       continue;
     }
-    const { open, pending, count, pot, fee } = record;
+    const { open, pending, count, pot, fee, extraKeys } = record;
     const state = open ? "INCIDENT OPEN" : pending ? `${pending} open claim(s)` : "quiet";
     print(
       name,
       `  rule        ${rule === "own" ? "own package" : "dependency"}`,
       `  state       ${state}, ${count} incident(s) so far`,
       `  bounty      ${formatAmount(pot)}, pays ${formatAmount(fee)} per incident`,
+      // Its holder can report to themselves, so hunters should know.
+      ...(extraKeys.length ? [`  ! the team added ${extraKeys.length} signing key(s)`] : []),
     );
   }
   for (const watcher of project.watchers) {

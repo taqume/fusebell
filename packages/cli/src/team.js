@@ -193,6 +193,13 @@ async function verify(method, args) {
     if (unknown) {
       throw new Error(`${unknown} version(s) in the list of old releases are not on npm. Not signed`);
     }
+    const missing = missingInBaseline(baseline, allVersions);
+    print(
+      missing.length
+        ? `! npm lists releases that count as new, and anyone may report them: ${missing.join(", ")}`
+        : "The list of old releases holds every version on npm",
+      "",
+    );
   }
 }
 
@@ -202,10 +209,16 @@ async function verify(method, args) {
  */
 export function unpublishedInBaseline(baseline, versions) {
   const known = new Set(versions.map((version) => toHex(versionDigest(version))));
-  return toHex(baseline)
-    .match(/.{32}/g)
-    .filter((digest) => !known.has(digest)).length;
+  return digestsIn(baseline).filter((digest) => !known.has(digest)).length;
 }
+
+/** Versions npm shows that the list leaves out. */
+export function missingInBaseline(baseline, versions) {
+  const listed = new Set(digestsIn(baseline));
+  return versions.filter((version) => !listed.has(toHex(versionDigest(version))));
+}
+
+const digestsIn = (baseline) => toHex(baseline).match(/.{32}/g) ?? [];
 
 /** Turns a simulation error into one readable line. */
 export function explain(error) {
