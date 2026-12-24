@@ -25,7 +25,7 @@ Proves unauthorised npm releases on Stellar testnet and makes subscribed smart a
 | TypeScript tests | `npm run test:ts` |
 | Contract tests | `npm run test:contracts` |
 | Browser tests | `npm run test:e2e`. Set `BROWSER_PATH` to use an installed Chromium browser. |
-| All claims on testnet | `npm run judge` |
+| The attack and the README's results on testnet | `npm run judge` |
 | Format and lint | `npm run lint` |
 | Rebuild wasm | `stellar contract build --out-dir contracts/wasm`, then `shasum -a 256 *.wasm > SHA256SUMS` in that folder. Needs Stellar CLI 30.1.0 or later. |
 

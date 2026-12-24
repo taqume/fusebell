@@ -1,4 +1,4 @@
-// Replays every claim of the README on Stellar testnet with fresh accounts.
+// Repeats the attack on Stellar testnet with fresh accounts and checks the README's results.
 //   npm run judge               about two minutes
 //   npm run judge -- --offline  checks the stored evidence only
 import { randomBytes } from "node:crypto";

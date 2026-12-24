@@ -15,7 +15,7 @@ Until that proof arrives, a thief with one device can send new recipients no mor
 
 [![One stolen key, two accounts: one loses 3,000, one refuses](docs/media/replay.gif)](https://fusebell.vercel.app/#replay)
 
-`npm run judge` checks every claim below on Stellar testnet, with fresh accounts for the attack. All it needs is Node 22.12 or later and an internet connection.
+`npm run judge` repeats the attack on Stellar testnet with fresh accounts and checks every result in [the table below](#see-it-on-stellar). All it needs is Node 22.12 or later and an internet connection.
 
 ## The problem
 
