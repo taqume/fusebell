@@ -1,4 +1,5 @@
 import "./style.css";
+import { startArrivals } from "./arrive.js";
 import { startHero } from "./hero.js";
 import { startLookup } from "./lookup.js";
 import { startMoment } from "./moment.js";
@@ -14,3 +15,4 @@ startProof();
 startLookup();
 startVault();
 startStatus();
+startArrivals();

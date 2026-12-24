@@ -235,7 +235,7 @@ export function startReplay(): void {
       seen.disconnect();
       if (playback === 0) void play();
     },
-    { threshold: 0.4 },
+    { threshold: 0.5 },
   );
-  seen.observe(board);
+  seen.observe(get(".accounts"));
 }

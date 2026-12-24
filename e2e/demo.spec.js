@@ -93,6 +93,19 @@ test("the light beside the steps never stops or turns back, and the titles stay"
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
 });
 
+test("a part of the page appears when a visitor scrolls to it, and its clock starts then", async ({ page }) => {
+  await page.goto(DEMO);
+  const moment = page.locator(".moment > .track");
+  await expect(moment).toHaveCSS("opacity", "0");
+  await expect(page.locator("#clock")).toHaveText("00.0");
+  await moment.scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 300);
+  await expect(moment).toHaveCSS("opacity", "1");
+  await expect(page.locator("#clock")).not.toHaveText("00.0");
+  await page.keyboard.press("End");
+  await expect(page.locator("#status-title")).toHaveCSS("opacity", "1");
+});
+
 test("the replay shows every one of its pictures", async ({ page }) => {
   await page.goto(DEMO);
   const pictures = page.locator("main img");

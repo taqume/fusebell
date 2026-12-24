@@ -1114,6 +1114,14 @@ footer p:first-child {
     transition: opacity 0.6s;
   }
 
+  .waiting {
+    opacity: 0;
+  }
+
+  .arriving {
+    animation: arrive 0.8s calc(var(--order) * 0.12s) cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+
   .account,
   .account .bell,
   .wax,
@@ -1209,6 +1217,13 @@ footer p:first-child {
 
   .push:active .cap {
     translate: 0 2px;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 2.5rem;
   }
 }
 

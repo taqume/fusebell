@@ -59,7 +59,7 @@
       "tested": 8064
     },
     "contractTests": 65,
-    "endToEndTests": 22,
+    "endToEndTests": 23,
     "judgeSeconds": 109
   },
   "ownPackage": {
