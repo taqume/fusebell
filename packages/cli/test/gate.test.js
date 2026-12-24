@@ -197,6 +197,10 @@ test("a member signs only a plain team call that is shown in full", () => {
       .build();
   const show = (options) => describe(build(options), { registry, team });
   assert.match(show().lines.join("\n"), /leave on C.*wallet.*network fee {7}up to 0\.00001 XLM/s);
+  const integer = (value, type) => nativeToScVal(value, { type });
+  const rule = [...args, bytes(""), integer(500_000_000n, "i128"), integer(1_800n, "u64")];
+  const shown = show({ method: "watch", args: rule }).lines.join("\n");
+  assert.match(shown, /fee +50 XLM\n  challenge window +1800 seconds/);
   assert.throws(() => show({ method: "add_key" }), /not a Fusebell team transaction/);
   assert.throws(() => show({ method: "toString" }), /not a Fusebell team transaction/);
   assert.throws(() => show({ args: [...args, bytes("x")] }), /not a Fusebell team transaction/);

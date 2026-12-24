@@ -183,6 +183,14 @@ const CALLS = {
   guards: ["package", "owner", "guards"],
 };
 
+const inXlm = (units) => `${formatAmount(units)} XLM`;
+/** Arguments that need a unit. */
+const SHOWN = {
+  fee: inXlm,
+  amount: inXlm,
+  "challenge window": (seconds) => `${seconds} seconds`,
+};
+
 export function describe(transaction, project = readProject()) {
   // A fee bump has no operations of its own.
   const [operation, ...others] = transaction.operations ?? [];
@@ -206,8 +214,8 @@ export function describe(transaction, project = readProject()) {
     `  calls             ${method} on ${contract}`,
     ...labels.flatMap((label, i) => {
       if (!label) return [];
-      const money = label === "fee" || label === "amount";
-      return `  ${label.padEnd(17)} ${money ? `${formatAmount(values[i])} XLM` : decode(values[i])}`;
+      const text = SHOWN[label]?.(values[i]) ?? decode(values[i]);
+      return `  ${label.padEnd(17)} ${text}`;
     }),
     `  network fee       up to ${formatAmount(fee)} XLM`,
   ];
