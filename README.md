@@ -89,7 +89,7 @@ It takes about 2 minutes and prints PASS or FAIL with an explorer link for every
 
 - **Proof on chain.** Stellar verifies npm's P-256 signatures natively. One proof costs about 0.05 XLM.
 - **Accounts with rules.** The lock is a policy on a standard [OpenZeppelin smart account](https://docs.openzeppelin.com/stellar-contracts), not a new wallet.
-- **Works with today's keys.** An existing Stellar key, signed in Freighter, can be the vault's first signer. A passkey on a separate approval page is the second.
+- **Works with today's keys.** An existing Stellar key, signed in Varial (formerly Freighter), can be the vault's first signer. A passkey on a separate approval page is the second.
 - **No server in the middle.** The account reads the incident counter during the payment itself. Nobody has to push a lock to it.
 
 ## What stops the thief

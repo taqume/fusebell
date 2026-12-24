@@ -11,7 +11,7 @@ flowchart TB
   T[Team account, 2 of 3] -- "claim, watch, approve, clear" --> R
   V[Vault] -- "may I pay this?" --> P[Policy contract]
   P -- "state(package, owner)" --> R
-  D1[First device: Freighter] --> V
+  D1[First device: Varial] --> V
   D2[Second device: passkey] --> A[Approval page] --> V
 ```
 

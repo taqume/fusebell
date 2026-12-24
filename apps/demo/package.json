@@ -12,8 +12,8 @@
   },
   "dependencies": {
     "@fusebell/core": "0.1.0",
-    "@stellar/freighter-api": "6.0.2",
     "@stellar/stellar-sdk": "17.5.0",
+    "@stellar/varial-sdk": "7.0.0",
     "three": "0.187.0"
   },
   "devDependencies": {

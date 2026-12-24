@@ -3,7 +3,7 @@ import { openApproval, type NewPasskey } from "./approval.js";
 import { addressLink, explain, get, make, transactionLink } from "./dom.js";
 import type { Vault } from "./vault-live.js";
 
-/** Guides through a vault with the visitor's own Freighter key and passkey. */
+/** Guides through a vault with the visitor's own Varial key and passkey. */
 
 /** A healthy package of the main registry. The vault reads its record during every payment. */
 const WATCHED = { name: "@stellar/stellar-sdk", owner: evidence.team };
@@ -88,14 +88,14 @@ function addStep(title: string, text: string, actions: Action[]): void {
 
 export function startVault(): void {
   addStep(
-    "Connect Freighter",
-    "Your existing Stellar key becomes the first device. It only signs, no money leaves your account. Set Freighter to Test Net.",
+    "Connect Varial",
+    "Your existing Stellar key becomes the first device. It only signs, no money leaves your account. Set Varial to Test Net.",
     [
       {
-        label: "Connect Freighter",
+        label: "Connect Varial",
         run: async () => {
-          owner = await (await load()).connectFreighter();
-          show("first", "Freighter");
+          owner = await (await load()).connectVarial();
+          show("first", "Varial");
           return ["First device: ", addressLink(owner)];
         },
         done: () => unlock(1),

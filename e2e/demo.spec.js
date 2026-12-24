@@ -263,9 +263,9 @@ test("without testnet, the page says so and the recording still plays", async ({
   problems.length = 0;
 });
 
-/** Answers like the Freighter extension, with a key of this test. */
-async function installFreighter(context, key) {
-  await context.exposeFunction("signLikeFreighter", (entry) =>
+/** Answers like the Varial extension with a key of this test. Its messages keep the old name. */
+async function installVarial(context, key) {
+  await context.exposeFunction("signLikeVarial", (entry) =>
     toBase64(key.sign(hash(fromBase64(entry)))),
   );
   await context.addInitScript(
@@ -280,7 +280,7 @@ async function installFreighter(context, key) {
         const answer =
           data.type === "SUBMIT_AUTH_ENTRY"
             ? {
-                signedAuthEntry: await window.signLikeFreighter(data.entryXdr),
+                signedAuthEntry: await window.signLikeVarial(data.entryXdr),
                 signerAddress: address,
               }
             : answers[data.type];
@@ -295,12 +295,12 @@ async function installFreighter(context, key) {
   );
 }
 
-test("a vault with Freighter and a passkey pays someone new only with both", async ({
+test("a vault with Varial and a passkey pays someone new only with both", async ({
   context,
   page,
 }) => {
   test.setTimeout(LIVE);
-  await installFreighter(context, Keypair.random());
+  await installVarial(context, Keypair.random());
   // The test needs a moment to carry the passkey from one approval window to the next.
   await context.addInitScript((origin) => {
     if (location.origin !== origin) return;
@@ -314,8 +314,8 @@ test("a vault with Freighter and a passkey pays someone new only with both", asy
   const account = page.locator("#own");
   await expect(account.locator("dd")).toHaveText(["Not connected", "Not created", "No vault yet", "Not sent yet"]);
 
-  await press("Connect Freighter");
-  await expect(step("Connect Freighter")).toContainText("First device: G", ANSWER);
+  await press("Connect Varial");
+  await expect(step("Connect Varial")).toContainText("First device: G", ANSWER);
 
   const [creation] = await Promise.all([context.waitForEvent("page"), press("Create passkey")]);
   const { session, authenticatorId } = await addPasskeyDevice(creation);
@@ -326,7 +326,7 @@ test("a vault with Freighter and a passkey pays someone new only with both", asy
 
   await press("Build vault");
   await expect(step("Build the vault")).toContainText("Your vault: C", { timeout: 60_000 });
-  await expect(account.locator("dd")).toHaveText(["Freighter", "Passkey", "100 a day", "Not sent yet"]);
+  await expect(account.locator("dd")).toHaveText(["Varial", "Passkey", "100 a day", "Not sent yet"]);
   await expect(account.locator("b")).toHaveText("2,000");
 
   const payments = step("Pay 500 test XLM");

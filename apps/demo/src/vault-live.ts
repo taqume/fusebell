@@ -15,7 +15,7 @@ import {
   type ExternalSigner,
   type PackageRef,
 } from "@fusebell/core";
-import { getNetwork, isConnected, requestAccess, signAuthEntry } from "@stellar/freighter-api";
+import { getNetwork, isConnected, requestAccess, signAuthEntry } from "@stellar/varial-sdk";
 import { Address, Keypair, Operation, type xdr } from "@stellar/stellar-sdk/base";
 import deployment from "../../../deployment.json";
 import type { ApprovalWindow, NewPasskey } from "./approval.js";
@@ -40,20 +40,20 @@ export interface Vault {
   payer: Keypair;
 }
 
-export async function connectFreighter(): Promise<string> {
+export async function connectVarial(): Promise<string> {
   if (!(await isConnected()).isConnected) {
-    throw new Error("Freighter is not installed in this browser. Get it at freighter.app.");
+    throw new Error("Varial is not installed in this browser. Get it at varialwallet.com.");
   }
   const { address, error } = await requestAccess();
-  if (error || !address) throw new Error("Freighter did not share an address.");
+  if (error || !address) throw new Error("Varial did not share an address.");
   const { networkPassphrase } = await getNetwork();
   if (networkPassphrase !== TESTNET.networkPassphrase) {
-    throw new Error("Switch Freighter to Test Net, then connect again.");
+    throw new Error("Switch Varial to Test Net, then connect again.");
   }
   return address;
 }
 
-const freighter = (address: string): DelegatedSigner => ({
+const varial = (address: string): DelegatedSigner => ({
   kind: "delegated",
   address,
   sign: async (preimage) => {
@@ -61,7 +61,7 @@ const freighter = (address: string): DelegatedSigner => ({
       networkPassphrase: TESTNET.networkPassphrase,
       address,
     });
-    if (error || !signedAuthEntry) throw new Error("Freighter did not sign.");
+    if (error || !signedAuthEntry) throw new Error("Varial did not sign.");
     return { signature: fromBase64(signedAuthEntry), publicKey: address };
   },
 });
@@ -89,7 +89,7 @@ export async function buildVault(
   const payer = Keypair.random();
   const saved = Keypair.random().publicKey();
   const accounts = [payer.publicKey(), saved];
-  // Stellar accepts signatures only from accounts that exist. A new Freighter key has none yet.
+  // Stellar accepts signatures only from accounts that exist. A new Varial key has none yet.
   if (!(await server.getAccount(owner).catch(() => null))) accounts.push(owner);
   await Promise.all(accounts.map((account) => requestTestMoney(server, account)));
   const send = async (operation: xdr.Operation) => {
@@ -97,7 +97,7 @@ export async function buildVault(
     if (!receipt.succeeded) throw new Error(`Transaction ${receipt.hash} failed.`);
     return receipt;
   };
-  const first = freighter(owner);
+  const first = varial(owner);
   const settings = {
     registry: deployment.registry,
     packages: [watched],

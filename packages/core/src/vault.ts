@@ -13,7 +13,7 @@ import { compareBytes } from "./bytes.js";
 /** Rule 0 is the vault's only context rule. */
 export const MAIN_RULE = 0;
 
-/** An existing Stellar account. It signs a nested authorization entry, for example in Freighter. */
+/** An existing Stellar account. It signs a nested authorization entry, for example in Varial. */
 export interface DelegatedSigner {
   kind: "delegated";
   address: string;
