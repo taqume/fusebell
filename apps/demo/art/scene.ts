@@ -261,9 +261,10 @@ const PIECES: Record<string, { make: () => Group; width: number; height: number;
   bell: { make: bell, width: 320, height: 352, fits: 2.55, y: 0.1 },
 };
 
-export async function renderAll(): Promise<Record<string, string>> {
+export async function renderAll(scale = 1): Promise<Record<string, string>> {
   await document.fonts.load('700 86px "Barlow Semi Condensed"');
   const renderer = new WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(scale);
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   const room = new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.03).texture;
