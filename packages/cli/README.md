@@ -12,4 +12,6 @@ npx fusebell --help
 
 `check` and `--help` need no key. Everything else reads yours from `FUSEBELL_IDENTITY`, a Stellar CLI identity, or from `FUSEBELL_SECRET`, never from the command line.
 
+It installs no other package. The Stellar SDK and its helpers are bundled, with [their licences](lib/THIRD_PARTY_LICENSES.txt).
+
 Runs on Stellar testnet and has not been audited. [Source, design and threat model](https://github.com/taqume/fusebell)

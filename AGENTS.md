@@ -8,7 +8,7 @@ Proves unauthorised npm releases on Stellar testnet and makes subscribed smart a
 - `contracts/policy`, `vault`, `verifier-*`: OpenZeppelin account parts. They stay on soroban-sdk 28 because `stellar-accounts` 0.8.0 needs it.
 - `contracts/wasm`: committed builds with `SHA256SUMS`. Scripts deploy these files.
 - `packages/core`: npm, Sigstore and vault signing helpers (TypeScript, also runs in browsers)
-- `packages/cli`: the `fusebell` command. `npm run build` copies core and watcher into its `lib/`, so that it can be published alone.
+- `packages/cli`: the `fusebell` command. `npm run build` bundles core, watcher and the Stellar SDK into its `lib/`, so that it installs without dependencies. Its source imports `#core`, `#watcher` and `#stellar`.
 - `packages/watcher`: finds and proves unauthorised releases, used by the CLI and the hosted watchers
 - `apps/demo`, `apps/approve`: the site and the page that holds the passkey. They must stay on different domains.
 - `apps/cron`: Cloudflare Worker that wakes the first watcher

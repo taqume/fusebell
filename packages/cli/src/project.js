@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { TESTNET, createServer } from "#core";
-import { Keypair, StrKey } from "@stellar/stellar-sdk/base";
+import { Keypair, StrKey } from "#stellar";
 
 export const PROJECT_FILE = "fusebell.json";
 

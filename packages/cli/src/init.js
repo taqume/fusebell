@@ -10,7 +10,7 @@ import {
   utf8,
   waitForRelease,
 } from "#core";
-import { StrKey } from "@stellar/stellar-sdk/base";
+import { StrKey } from "#stellar";
 import { DEFAULT_REGISTRY, PROJECT_FILE, loadKey, readProject, server, writeProject } from "./project.js";
 import { createTeam, packageArguments, propose } from "./team.js";
 import { formatAmount, parseAmount, print } from "./text.js";

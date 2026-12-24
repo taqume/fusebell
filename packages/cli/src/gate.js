@@ -9,7 +9,7 @@ import {
   toBase64,
   utf8,
 } from "#core";
-import { Keypair } from "@stellar/stellar-sdk/base";
+import { Keypair } from "#stellar";
 import { loadKey, readProject, server, writeProject } from "./project.js";
 import { integrityOf, readTarball } from "./tarball.js";
 import { readSigners } from "./team.js";

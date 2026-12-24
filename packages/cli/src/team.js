@@ -8,7 +8,7 @@ import {
   StrKey,
   TransactionBuilder,
   scValToNative,
-} from "@stellar/stellar-sdk/base";
+} from "#stellar";
 import { PROJECT_FILE, loadKey, network, readProject, server } from "./project.js";
 import { formatAmount, print, transactionLink } from "./text.js";
 

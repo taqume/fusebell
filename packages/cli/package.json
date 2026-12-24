@@ -27,6 +27,7 @@
   ],
   "imports": {
     "#core": "./lib/core.js",
+    "#stellar": "./lib/stellar.js",
     "#watcher": "./lib/watcher.js"
   },
   "engines": {
@@ -35,7 +36,7 @@
   "scripts": {
     "prepack": "npm run build --prefix ../.."
   },
-  "dependencies": {
+  "devDependencies": {
     "@stellar/stellar-sdk": "17.5.0"
   }
 }
