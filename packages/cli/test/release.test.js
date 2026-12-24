@@ -39,6 +39,8 @@ function commitPackage(t, scripts) {
   run("git", "add", ".");
   run("git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "--quiet", "--message", "t");
   run("npm", "pack", "--silent", "--ignore-scripts");
+  // npm 10 runs `prepare` even so. Only what the review runs counts.
+  rmSync(ran, { force: true });
   const approve = (...options) =>
     spawnSync(
       process.execPath,
