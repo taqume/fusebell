@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { installCommands } from "../src/release.js";
+import { findHosts, installCommands, namesHost } from "../src/release.js";
 
 const bin = fileURLToPath(new URL("../bin/fusebell.js", import.meta.url));
 const npmAnswers = new URL("fake-npm.js", import.meta.url).href;
@@ -93,4 +93,30 @@ test("a review names every command an installation runs", () => {
   assert.deepEqual(installCommands({ gypfile: false }, native), []);
   assert.equal(installCommands({}, ["Binding.gyp"]).length, 1, "macOS and Windows ignore case");
   assert.deepEqual(installCommands({}, ["docs/binding.gyp"]), []);
+});
+
+test("a new address is not hidden by a longer one that contains it", (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "fusebell-test-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const run = (...args) => execFileSync("git", args, { cwd: folder });
+  writeFileSync(join(folder, "a.js"), 'const HOST = "API.example.com"; // see https://stellar.expert.');
+  run("init", "--quiet");
+  run("add", ".");
+  run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "--quiet", "--message", "t");
+  run("tag", "v1");
+  const known = (host) => namesHost("v1", host, folder);
+  assert.ok(known("api.example.com"), "a host may stand without its scheme");
+  assert.ok(known("stellar.expert"), "a full stop may follow");
+  for (const host of ["r.expert", "example.com", "api.example.co", "stellarxexpert"]) {
+    assert.ok(!known(host), host);
+  }
+});
+
+test("a review finds the host that an address really leads to", () => {
+  const hosts = (text) => findHosts(Buffer.from(text));
+  assert.deepEqual(hosts('"https://API.example.com:8080/x","wss://b.example"'), ["api.example.com", "b.example"]);
+  assert.ok(hosts("https://stellar.expert@evil.example/x").includes("evil.example"), "a user name");
+  assert.ok(hosts('"https://a.example","me@b.example"').includes("a.example"));
+  assert.deepEqual(hosts("https://st\u0435llar.expert/x"), ["st\u0435llar.expert"], "a Cyrillic letter");
+  assert.deepEqual(hosts(String.raw`"https:\/\/evil.example\/x"`), ["evil.example"], "escaped slashes");
 });

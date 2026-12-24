@@ -143,7 +143,7 @@ async function compare(files, manifest) {
   const hosts = [...new Set([...files.values()].flatMap(findHosts))];
   flag(
     tag ? "new network addresses" : "network addresses",
-    tag ? hosts.filter((host) => !isInTag(tag, host)) : hosts,
+    tag ? hosts.filter((host) => !namesHost(tag, host)) : hosts,
   );
   const size = [...files.values()].reduce((sum, content) => sum + content.length, 0);
   const oldSize = previous?.dist.unpackedSize;
@@ -187,18 +187,28 @@ async function latestRelease(name) {
   }
 }
 
-function findHosts(content) {
-  const matches = content.toString("latin1").matchAll(/\b(?:https?|wss?):\/\/([\w.-]+)/gi);
-  return Array.from(matches, ([, host]) => host.toLowerCase());
+/** Every host an address may lead to. In `https://a.example@b.example` that is the second one. */
+export function findHosts(content) {
+  const addresses = content
+    .toString()
+    .matchAll(/\b(?:https?|wss?):[\\/]{2,}(?=([^\s\\/?#]*))/gi);
+  return Array.from(addresses, ([, authority]) => authority.split("@"))
+    .flat()
+    .flatMap((part) => part.match(/^[\p{L}\p{M}\p{N}_.-]+/u) ?? [])
+    .map((host) => host.toLowerCase());
 }
 
-const succeeds = (...args) => {
+const succeeds = (args, cwd) => {
   try {
-    execFileSync("git", args, { stdio: "ignore" });
+    execFileSync("git", args, { cwd, stdio: "ignore" });
     return true;
   } catch {
     return false;
   }
 };
-const isTag = (tag) => succeeds("rev-parse", "--verify", "--quiet", `refs/tags/${tag}`);
-const isInTag = (tag, text) => succeeds("grep", "-qiF", "-e", text, tag);
+const isTag = (tag) => succeeds(["rev-parse", "--verify", "--quiet", `refs/tags/${tag}`]);
+/** Whether a release's source names this very host. `r.expert` is not `stellar.expert`. */
+export function namesHost(tag, host, cwd) {
+  const exact = `(^|[^[:alnum:]_.-])${host.replaceAll(".", "[.]")}([.]?$|[.]?[^[:alnum:]_.-])`;
+  return succeeds(["grep", "-qiE", "-e", exact, tag], cwd);
+}
