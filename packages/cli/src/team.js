@@ -66,6 +66,7 @@ export async function propose(project, method, args) {
   const client = new registry.Client({
     contractId: project.registry,
     ...network,
+    server,
     publicKey: project.team,
     errorTypes: registry.Errors,
   });

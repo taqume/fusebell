@@ -3,6 +3,7 @@ import {
   TESTNET,
   encodeAssertion,
   fromBase64,
+  fromHex,
   invoke,
   policy as policyContract,
   prepareVaultCall,
@@ -108,7 +109,7 @@ export async function buildVault(
   const { returnValue } = await send(
     Operation.createCustomContract({
       address: Address.fromString(payer.publicKey()),
-      wasmHash: Uint8Array.from(deployment.vaultWasm.match(/../g)!, (byte) => parseInt(byte, 16)),
+      wasmHash: fromHex(deployment.vaultWasm),
       constructorArgs: vaultArguments({
         signers: [first, passkeySigner(passkey)],
         policy: deployment.policy,

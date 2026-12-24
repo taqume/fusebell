@@ -81,6 +81,7 @@ export async function panic(name) {
   const client = new registry.Client({
     contractId: project.registry,
     ...network,
+    server,
     publicKey: guard.publicKey(),
   });
   const record = packageArguments(project, choosePackage(project, name));

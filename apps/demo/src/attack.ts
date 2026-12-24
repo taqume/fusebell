@@ -3,6 +3,7 @@ import {
   CallRefused,
   buildBaseline,
   createServer,
+  fromHex,
   invoke,
   nextLedger,
   policy as policyContract,
@@ -163,7 +164,7 @@ export async function runAttack(options: AttackOptions): Promise<AttackResult> {
       user,
       Operation.createCustomContract({
         address: Address.fromString(user.publicKey()),
-        wasmHash: Uint8Array.from(deployment.vaultWasm.match(/../g)!, (byte) => parseInt(byte, 16)),
+        wasmHash: fromHex(deployment.vaultWasm),
         constructorArgs: vaultArguments({ signers: [first, second], policy, settings }),
         salt: crypto.getRandomValues(new Uint8Array(32)),
       }),

@@ -42,7 +42,7 @@ const WRONG_SIGNATURE = /Error\(Crypto/;
 
 /** Asks the registry contract. Returns null if it accepts the signature, else its refusal. */
 export async function askContract(signature: string): Promise<string | null> {
-  const client = new registryContract.Client({ contractId: deployment.registry, ...TESTNET });
+  const client = new registryContract.Client({ contractId: deployment.registry, ...TESTNET, server });
   const { simulation } = await client.verify({
     name: utf8(axios.name),
     version: utf8(axios.version),
