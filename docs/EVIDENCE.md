@@ -15,7 +15,7 @@ Everything here happened on Stellar testnet and can be repeated. Raw data: [evid
 
 | Package | Role | What happened to it |
 |---|---|---|
-| [`fusebell`](https://www.npmjs.com/package/fusebell) | The CLI | Version 1.0.3 was published from [publish.yml](../.github/workflows/publish.yml) with npm's publish record. `npx fusebell check fusebell` shows it |
+| [`fusebell`](https://www.npmjs.com/package/fusebell) | The CLI | Version 1.0.4 was published from [publish.yml](../.github/workflows/publish.yml) with npm's publish record. `npx fusebell check fusebell` shows it |
 | [`fusebell-demo-wallet`](https://www.npmjs.com/package/fusebell-demo-wallet) | Our own package, two of three members approve it | [Linked to the team's account](https://stellar.expert/explorer/testnet/tx/81beb3c3a1fd40783200b460eb1cd015d7f4240e64d0f2b4db20982d255cdc54) with npm's signature, [200 XLM bounty](https://stellar.expert/explorer/testnet/tx/51debd8fae0274546e5bea2ba878130933c37c21e91a9b86f4974df27a1c2e7e), [version 1.0.3 approved](https://stellar.expert/explorer/testnet/tx/29270f195fd6021039947e2b62f784e971034eb212388a1ee96993626c3c9d7d) |
 | [`@stellar/stellar-sdk`](https://www.npmjs.com/package/@stellar/stellar-sdk) | A dependency we watch | A false claim against 17.5.0 was refuted with its real publish record, [`76f50b4b`](https://stellar.expert/explorer/testnet/tx/76f50b4bd781afb8e86b7d4b55c1537707755127a1aa242cf9e31c287f6bd3be) |
 
