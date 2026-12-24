@@ -71,5 +71,9 @@
     "publishedAt": "2026-12-24T00:10:53.509Z",
     "reportedAt": "2026-12-24T00:11:08.000Z",
     "seconds": 14
+  },
+  "links": {
+    "demo": "https://fusebell.vercel.app",
+    "repository": "https://github.com/taqume/fusebell"
   }
 }
