@@ -338,6 +338,10 @@ nav a:hover {
   border: 0;
 }
 
+.steps button:hover {
+  background: none;
+}
+
 .steps button:not(:disabled):hover {
   color: #fff;
 }
