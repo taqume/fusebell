@@ -14,7 +14,13 @@ import {
   TransactionBuilder,
   nativeToScVal,
 } from "@stellar/stellar-sdk/base";
-import { acceptedExceptions, findToAccept, judgeDependencies, readLockfile } from "../src/gate.js";
+import {
+  acceptedExceptions,
+  findToAccept,
+  judgeDependencies,
+  readLockfile,
+  readLockfiles,
+} from "../src/gate.js";
 import { changedDependencies } from "../src/release.js";
 import { integrityOf, readTarball } from "../src/tarball.js";
 import { describe, missingInBaseline, unpublishedInBaseline } from "../src/team.js";
@@ -70,6 +76,22 @@ test("the lock file yields every registry package, nested ones included", () => 
   assert.deepEqual(copies.map((copy) => copy.outside), [true, false], "no copy hides another");
 });
 
+test("npm-shrinkwrap.json counts too, whichever of the two npm installs from", () => {
+  // npm 11 and older prefer npm-shrinkwrap.json, npm 12 reads package-lock.json only.
+  const folder = mkdtempSync(join(tmpdir(), "fusebell-locks-"));
+  const names = () => readLockfiles(folder).map(({ name }) => name);
+  const write = (file, ...packages) => {
+    const entry = { version: "1.0.0", integrity: "sha512-x", resolved: "https://registry.npmjs.org/x" };
+    const entries = packages.map((name) => [`node_modules/${name}`, entry]);
+    writeFileSync(join(folder, file), JSON.stringify({ packages: Object.fromEntries(entries) }));
+  };
+  assert.throws(names, /No package-lock.json/);
+  write("npm-shrinkwrap.json", "shared", "hidden");
+  assert.deepEqual(names(), ["shared", "hidden"]);
+  write("package-lock.json", "shared", "other");
+  assert.deepEqual(names(), ["shared", "hidden", "other"]);
+});
+
 test("young, unknown and foreign dependencies stop a release", () => {
   const release = (hours, integrity = "sha512-x") => ({
     publishedAt: hours === null ? null : new Date(NOW - hours * 3_600_000),
@@ -94,8 +116,8 @@ test("young, unknown and foreign dependencies stop a release", () => {
   ];
   const judge = (accepted) => judgeDependencies(dependencies, { releases, accepted, now: NOW });
   assert.deepEqual(judge(new Set()), [
-    "swapped@1.0.0: package-lock.json does not name the file npm lists",
-    "old@1.0.0: package-lock.json does not name the file npm lists",
+    "swapped@1.0.0: the lock file does not name the file npm lists",
+    "old@1.0.0: the lock file does not name the file npm lists",
     "undated@1.0.0 is 0 hours old, 72 are required",
     "young@1.0.0 is 71 hours old, 72 are required",
     "gone@1.0.0 is not on npm",

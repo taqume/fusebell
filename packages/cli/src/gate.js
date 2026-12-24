@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   NpmError,
   fromBase64,
@@ -19,11 +20,16 @@ import { print } from "./text.js";
 const MIN_AGE_HOURS = 72;
 const REQUESTS_AT_ONCE = 16;
 const EXCEPTION_APPROVALS = 2;
+/**
+ * npm 11 and older install from the first one if it exists, npm 12 knows the second one only. The
+ * version that installs may be another than here, so both have to pass.
+ */
+export const LOCK_FILES = ["npm-shrinkwrap.json", "package-lock.json"];
 
 /** Every package in the lock file, including indirect ones. */
 export function readLockfile(text) {
   const { packages } = JSON.parse(text);
-  if (!packages) throw new Error("package-lock.json is too old. Run npm install with npm 7 or later");
+  if (!packages) throw new Error("The lock file is too old. Run npm install with npm 7 or later");
   const found = new Map();
   for (const [path, entry] of Object.entries(packages)) {
     // The project itself, workspaces and links to them come from this repository.
@@ -38,6 +44,14 @@ export function readLockfile(text) {
     found.set(JSON.stringify(dependency), dependency);
   }
   return [...found.values()];
+}
+
+/** The packages of every lock file in this folder. */
+export function readLockfiles(folder = ".") {
+  const files = LOCK_FILES.map((name) => join(folder, name)).filter(existsSync);
+  if (!files.length) throw new Error("No package-lock.json in this folder");
+  const found = files.flatMap((file) => readLockfile(readFileSync(file, "utf8")));
+  return [...new Map(found.map((entry) => [JSON.stringify(entry), entry])).values()];
 }
 
 /** Reasons to stop, or an empty list. `releases` maps `name@version` to what npm lists. */
@@ -58,7 +72,7 @@ export function judgeDependencies(dependencies, { releases, accepted, now }) {
     // The members who accepted npm's file accepted this version, wherever it lies.
     if (bundled && accepted.has(`${id}:${release.integrity}`)) continue;
     if (!bundled && (!integrity || integrity !== release.integrity)) {
-      reasons.push(`${id}: package-lock.json does not name the file npm lists`);
+      reasons.push(`${id}: the lock file does not name the file npm lists`);
       continue;
     }
     const hours = release.publishedAt ? (now - release.publishedAt.getTime()) / 3_600_000 : 0;
@@ -105,18 +119,13 @@ async function readReleasesOnNpm(dependencies) {
   return releases;
 }
 
-const dependenciesHere = () => {
-  if (!existsSync("package-lock.json")) throw new Error("No package-lock.json in this folder");
-  return readLockfile(readFileSync("package-lock.json", "utf8"));
-};
-
 /**
  * Exits with 1 if a dependency should wait. With a package file it also checks that two members
  * approved this very file.
  */
 export async function gate(file) {
   const project = readProject();
-  const dependencies = dependenciesHere();
+  const dependencies = readLockfiles();
   const [releases, { signers }] = await Promise.all([
     readReleasesOnNpm(dependencies),
     readSigners(project.team),
@@ -175,9 +184,9 @@ export function findToAccept(dependencies, id) {
   const matches = dependencies.filter(
     ({ name, version, bundled }) => `${name}@${version}` === id && !bundled,
   );
-  if (matches.length > 1) throw new Error(`package-lock.json holds different copies of ${id}`);
+  if (matches.length > 1) throw new Error(`The lock file holds different copies of ${id}`);
   if (!matches[0]?.integrity) {
-    throw new Error(`${id} is not in package-lock.json, or has no integrity`);
+    throw new Error(`${id} is not in the lock file, or has no integrity`);
   }
   return matches[0];
 }
@@ -185,7 +194,7 @@ export function findToAccept(dependencies, id) {
 /** Adds the caller's signature to an exception for one exact file. */
 export async function accept(id) {
   const project = readProject();
-  const found = findToAccept(dependenciesHere(), id);
+  const found = findToAccept(readLockfiles(), id);
   const key = loadKey();
   const { signers } = await readSigners(project.team);
   if (!signers.some(({ address }) => address === key.publicKey())) {
