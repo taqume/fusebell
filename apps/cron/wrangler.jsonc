@@ -3,6 +3,9 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "triggers": { "crons": ["* * * * *"] },
-  "vars": { "TICK_URL": "https://fusebell.vercel.app/api/tick" },
+  "vars": {
+    "TICK_URL": "https://fusebell.vercel.app/api/tick",
+    "WATCH_URL": "https://api.github.com/repos/taqume/fusebell/actions/workflows/watch.yml/dispatches"
+  },
   "observability": { "enabled": true }
 }

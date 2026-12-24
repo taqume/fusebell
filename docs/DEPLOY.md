@@ -54,7 +54,11 @@ npx wrangler deploy
 npx wrangler secret put TICK_SECRET     # the same text as in Vercel
 ```
 
-**Second watcher.** Add the repository secret `WATCHER_SECRET` with the key of `fusebell-watcher-2`. [watch.yml](../.github/workflows/watch.yml) then runs every five minutes.
+**Second watcher.** Add the repository secret `WATCHER_SECRET` with the key of `fusebell-watcher-2`. [watch.yml](../.github/workflows/watch.yml) has a schedule, but GitHub skips most of it. So the Cloudflare Worker starts it every five minutes. Create a fine-grained GitHub token for this repository only, with the permission *Actions: read and write*, and set your repository in `WATCH_URL`:
+
+```sh
+cd apps/cron && npx wrangler secret put GITHUB_TOKEN
+```
 
 **Your own.** In a folder with a `fusebell.json`:
 
