@@ -20,7 +20,7 @@ fn own_record(s: &Setup, name: &str) -> Address {
 #[test]
 fn every_known_hijack_pays() {
     let releases = hijacked();
-    assert_eq!(releases.len(), 18);
+    assert_eq!(releases.len(), 22);
     for bad in releases {
         let s = Setup::real();
         let owner = own_record(&s, bad.name);
