@@ -17,6 +17,8 @@ import { recordId, versionDigest } from "./evidence.js";
 
 /** Keys the RPC accepts in one request. */
 const MAX_KEYS = 200;
+/** Seconds between a team's `leave` and its `withdraw`. */
+export const WITHDRAWAL_NOTICE = 7 * 86_400;
 /** Data entry under which a watcher keeps its heartbeat. */
 const HEARTBEAT = "fusebell";
 const HEARTBEAT_LENGTH = 64;
@@ -46,6 +48,8 @@ export interface RecordState {
   paid: boolean;
   /** Claims still inside their window. */
   pending: number;
+  /** When the team announced to withdraw the bounty, in Unix seconds, or null. */
+  leaving: number | null;
   /** npm keys the owner added. Each counts from `since`, in Unix seconds. */
   extraKeys: { key: Uint8Array; since: number }[];
   /** Tells whether a version existed before the record. */
@@ -58,6 +62,9 @@ export interface ReleaseState {
   approval: { at: number; integrity: string } | null;
   claim: { at: number; integrity: string; hunter: string; deposit: bigint } | null;
 }
+
+/** Everything the registry stores about a record itself. */
+const RECORD_ENTRIES = ["Rule", "Status", "Pot", "Baseline", "ExtraKeys", "Leaving"];
 
 const text = (data: Uint8Array) => new TextDecoder().decode(data);
 const variant = (name: string, ...values: xdr.ScVal[]) =>
@@ -76,6 +83,12 @@ function contractDataKey(
       durability,
     }),
   );
+}
+
+/** Ledger keys of a record, for paying its rent. Those without an entry do not exist yet. */
+export function recordKeys(registry: string, { name, owner }: PackageRef): xdr.LedgerKey[] {
+  const id = bytes(recordId(name, owner));
+  return RECORD_ENTRIES.map((key) => contractDataKey(registry, variant(key, id)));
 }
 
 /** Reads contract data entries. The result has the order of `keys`, with undefined for gaps. */
@@ -129,13 +142,18 @@ export async function readRecord(
   { name, owner }: PackageRef,
 ): Promise<RecordState | null> {
   const id = bytes(recordId(name, owner));
-  const keys = ["Rule", "Status", "Pot", "Baseline", "ExtraKeys"].map((key) => variant(key, id));
-  const [rule, status, pot, baseline, extraKeys] = (await readEntries(server, registry, keys)) as [
+  const keys = RECORD_ENTRIES.map((key) => variant(key, id));
+  const [rule, status, pot, baseline, extraKeys, leaving] = (await readEntries(
+    server,
+    registry,
+    keys,
+  )) as [
     { fee: bigint; mode: ["Own"] | ["Dependency", bigint] } | undefined,
     { count: number; open: boolean; paid: boolean; pending: number } | undefined,
     bigint | undefined,
     Uint8Array | undefined,
     { key: Uint8Array; since: bigint }[] | undefined,
+    bigint | undefined,
   ];
   if (!rule) return null;
   if (!status || !baseline) throw new Error(`The record of ${name} is incomplete or archived`);
@@ -153,6 +171,7 @@ export async function readRecord(
     open: status.open,
     paid: status.paid,
     pending: status.pending,
+    leaving: leaving === undefined ? null : Number(leaving),
     extraKeys: (extraKeys ?? []).map(({ key, since }) => ({ key, since: Number(since) })),
     inBaseline: (version) => digests.has(toHex(versionDigest(version))),
   };

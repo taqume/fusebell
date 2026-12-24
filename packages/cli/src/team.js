@@ -1,8 +1,17 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
-import { getPackage, registry, submit, toHex, utf8, versionDigest } from "#core";
+import {
+  getPackage,
+  refusingContract,
+  registry,
+  submit,
+  toHex,
+  utf8,
+  versionDigest,
+} from "#core";
 import {
   Address,
+  Asset,
   Keypair,
   Operation,
   StrKey,
@@ -14,10 +23,17 @@ import { formatAmount, print, transactionLink } from "./text.js";
 
 /** Transactions of the team's account, which needs two of three signatures. */
 
+/** One XLM, left for network fees when a bounty is paid in. */
+const FEE_MARGIN = 10_000_000n;
 /** Time the second member has to sign. */
 const DAY = 86_400;
 /** Ten XLM. Registering a package with 1,557 releases took 2.1. */
 const MAX_FEE = 100_000_000n;
+/** Half an XLM, which the network keeps locked for every entry of an account. */
+const RESERVE = 5_000_000n;
+/** The token of every bounty, and what it answers if a balance is too low. */
+const XLM = Asset.native().contractId(network.networkPassphrase);
+const BALANCE_ERROR = "10";
 
 /** Creates an account that only its members control: two of three signatures, no master key. */
 export async function createTeam(payer, members) {
@@ -61,6 +77,26 @@ export async function readSigners(account) {
   return { signers, needed: Math.max(medium, 1) };
 }
 
+/** What an account can pay, in stroops: its balance without the reserve and open offers. */
+export function spendable({ balance, numSubEntries, ext }) {
+  const { liabilities, ext: more } = ext.type === "v1" ? ext.v1 : {};
+  const { numSponsoring = 0, numSponsored = 0 } = more?.type === "v2" ? more.v2 : {};
+  const entries = BigInt(2 + numSubEntries + numSponsoring - numSponsored);
+  const free = balance - entries * RESERVE - (liabilities?.selling ?? 0n);
+  return free > 0n ? free : 0n;
+}
+
+/** What the team's account lacks for paying `amount` and the network fee, in stroops. */
+export async function missingFunds(team, amount) {
+  const missing = amount + FEE_MARGIN - spendable(await server.getAccountEntry(team));
+  return missing > 0n ? missing : 0n;
+}
+
+/** How a member sends XLM to the team's account. */
+export const depositCommand = (team, units) =>
+  "  stellar tx new payment --network testnet --source <your identity> \\\n" +
+  `    --destination ${team} --amount ${units}`;
+
 /** Prepares a registry call from the team's account and adds the caller's signature. */
 export async function propose(project, method, args) {
   const client = new registry.Client({
@@ -71,7 +107,7 @@ export async function propose(project, method, args) {
     errorTypes: registry.Errors,
   });
   const call = await client[method](args, { timeoutInSeconds: DAY, fee: "1000000" });
-  if (call.simulation.error) throw new Error(explain(call.simulation.error));
+  if (call.simulation.error) throw new Error(explain(call.simulation, project.registry));
   await signAndForward(call.built, `${method}.fusebell-tx`);
 }
 
@@ -171,7 +207,7 @@ export function describe(transaction, project = readProject()) {
     ...labels.flatMap((label, i) => {
       if (!label) return [];
       const money = label === "fee" || label === "amount";
-      return `  ${label.padEnd(17)} ${money ? formatAmount(values[i]) : decode(values[i])}`;
+      return `  ${label.padEnd(17)} ${money ? `${formatAmount(values[i])} XLM` : decode(values[i])}`;
     }),
     `  network fee       up to ${formatAmount(fee)} XLM`,
   ];
@@ -221,11 +257,14 @@ export function missingInBaseline(baseline, versions) {
 
 const digestsIn = (baseline) => toHex(baseline).match(/.{32}/g) ?? [];
 
-/** Turns a simulation error into one readable line. */
-export function explain(error) {
+/** Turns a failed simulation into one readable line. Contracts reuse each other's numbers. */
+export function explain({ error, events }, registryAddress) {
   const code = /Error\(Contract, #(\d+)\)/.exec(error)?.[1];
-  const name = code && registry.Errors[code]?.message;
-  return name ? `The registry refused: ${name}` : error.split("\n", 1)[0];
+  const contract = refusingContract(events);
+  if (!code || !contract) return error.split("\n", 1)[0];
+  if (contract === XLM && code === BALANCE_ERROR) return "The account has too little XLM for this";
+  const name = contract === registryAddress && registry.Errors[code]?.message;
+  return name ? `The registry refused: ${name}` : `${contract} refused with error ${code}`;
 }
 
 export const packageArguments = ({ team }, { name }) => ({ name: utf8(name), owner: team });

@@ -1,7 +1,14 @@
-import { CALL_OPTIONS, readHeartbeat, readRecord, registry, sendCall } from "#core";
+import {
+  CALL_OPTIONS,
+  WITHDRAWAL_NOTICE,
+  readHeartbeat,
+  readRecord,
+  registry,
+  sendCall,
+} from "#core";
 import { connect, folderStore, tick } from "#watcher";
 import { choosePackage, loadKey, network, readProject, server } from "./project.js";
-import { explain, packageArguments, propose } from "./team.js";
+import { depositCommand, explain, missingFunds, packageArguments, propose } from "./team.js";
 import { clean, formatAmount, parseAmount, print, toJson, transactionLink } from "./text.js";
 
 const EVIDENCE_FOLDER = ".fusebell/evidence";
@@ -9,28 +16,34 @@ const ROUND_SECONDS = 10;
 
 export async function status() {
   const project = readProject();
-  for (const { name, rule } of project.packages) {
-    const record = await readRecord(server, project.registry, { name, owner: project.team });
-    if (!record) {
-      print(name, "  no record on Stellar yet");
-      continue;
-    }
-    const { open, pending, count, pot, fee, extraKeys } = record;
-    const state = open ? "INCIDENT OPEN" : pending ? `${pending} open claim(s)` : "quiet";
-    print(
-      name,
-      `  rule        ${rule === "own" ? "own package" : "dependency"}`,
-      `  state       ${state}, ${count} incident(s) so far`,
-      `  bounty      ${formatAmount(pot)}, pays ${formatAmount(fee)} per incident`,
-      // Its holder can report to themselves, so hunters should know.
-      ...(extraKeys.length ? [`  ! the team added ${extraKeys.length} signing key(s)`] : []),
-    );
+  for (const chosen of project.packages) {
+    const ref = { name: chosen.name, owner: project.team };
+    print(...describeRecord(chosen, await readRecord(server, project.registry, ref)));
   }
   for (const watcher of project.watchers) {
     const beat = await readHeartbeat(server, watcher);
     const age = beat && Math.round((Date.now() - beat.at) / 1_000);
-    print(`watcher ${watcher}`, beat ? `  ${beat.status}, ${age} s ago` : "  no sign of life");
+    print(`watcher ${watcher}`, beat ? `  ${beat.status}, ${age} seconds ago` : "  no sign of life");
   }
+}
+
+const isoTime = (seconds) => new Date(seconds * 1_000).toISOString();
+
+export function describeRecord({ name, rule }, record) {
+  if (!record) return [name, "  no record on Stellar yet"];
+  const { window, open, pending, count, pot, fee, extraKeys, leaving } = record;
+  const state = open ? "INCIDENT OPEN" : pending ? `${pending} open claim(s)` : "quiet";
+  const dependency = `dependency, ${window} seconds to show a publish record`;
+  const withdrawal = leaving && isoTime(leaving + WITHDRAWAL_NOTICE);
+  return [
+    name,
+    `  rule        ${rule === "own" ? "own package" : dependency}`,
+    `  state       ${state}, ${count} incident(s) so far`,
+    `  bounty      ${formatAmount(pot)} XLM, pays ${formatAmount(fee)} XLM per incident`,
+    ...(leaving ? [`  leaving     announced ${isoTime(leaving)}, withdrawal from ${withdrawal}`] : []),
+    // Its holder can report to themselves, so hunters should know.
+    ...(extraKeys.length ? [`  ! the team added ${extraKeys.length} signing key(s)`] : []),
+  ];
 }
 
 /** Runs the watcher in this terminal, every ten seconds or once. */
@@ -74,22 +87,31 @@ function report({ at, findings, problems }, known) {
   say("health", problems.length ? `degraded: ${problems.map(clean).join("; ")}` : "ok");
 }
 
-/** One listed guard is enough, so this call does not wait for a second signature. */
+/** Sends a call that needs no second signature and returns the link to its transaction. */
+async function callAlone({ registry: contractId }, key, method, args) {
+  const publicKey = key.publicKey();
+  const client = new registry.Client({ contractId, ...network, server, publicKey });
+  const call = await client[method](args, CALL_OPTIONS);
+  if (call.simulation.error) throw new Error(explain(call.simulation, contractId));
+  const { succeeded, hash } = await sendCall(server, call, key);
+  if (!succeeded) throw new Error(`The transaction failed: ${transactionLink(hash)}`);
+  return transactionLink(hash);
+}
+
+/** One listed guard is enough. */
 export async function panic(name) {
   const project = readProject();
   const guard = loadKey();
-  const client = new registry.Client({
-    contractId: project.registry,
-    ...network,
-    server,
-    publicKey: guard.publicKey(),
-  });
   const record = packageArguments(project, choosePackage(project, name));
-  const call = await client.panic({ ...record, guard: guard.publicKey() }, CALL_OPTIONS);
-  if (call.simulation.error) throw new Error(explain(call.simulation.error));
-  const { succeeded, hash } = await sendCall(server, call, guard);
-  if (!succeeded) throw new Error(`The transaction failed: ${transactionLink(hash)}`);
-  print(`Subscribed accounts are locked: ${transactionLink(hash)}`);
+  const link = await callAlone(project, guard, "panic", { ...record, guard: guard.publicKey() });
+  print(`Subscribed accounts are locked: ${link}`);
+}
+
+/** Fetches a bounty that could not be paid when it was won. */
+export async function collect() {
+  const hunter = loadKey();
+  const link = await callAlone(readProject(), hunter, "collect", { hunter: hunter.publicKey() });
+  print(`Your bounty is paid: ${link}`);
 }
 
 /** `clear`, `leave` and `withdraw`: team calls without further arguments. */
@@ -102,6 +124,13 @@ export async function fund(amount, name) {
   const project = readProject();
   const units = parseAmount(amount);
   const chosen = choosePackage(project, name);
+  const missing = await missingFunds(project.team, units);
+  if (missing) {
+    throw new Error(
+      `The team's account lacks ${formatAmount(missing)} XLM for this. Any member can send it:\n` +
+        depositCommand(project.team, missing),
+    );
+  }
   await propose(project, "fund", { ...packageArguments(project, chosen), amount: units });
 }
 

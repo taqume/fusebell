@@ -12,7 +12,7 @@ import {
 } from "#core";
 import { StrKey } from "#stellar";
 import { DEFAULT_REGISTRY, PROJECT_FILE, loadKey, readProject, server, writeProject } from "./project.js";
-import { createTeam, packageArguments, propose } from "./team.js";
+import { createTeam, depositCommand, missingFunds, packageArguments, propose } from "./team.js";
 import { formatAmount, parseAmount, print } from "./text.js";
 
 const WORKFLOW = ".github/workflows/fusebell.yml";
@@ -110,10 +110,16 @@ async function ask(options) {
 }
 
 async function registerNext(project, fee) {
+  /** What the bounties lack for one incident of every package. */
+  let unfunded = 0n;
   for (const chosen of project.packages) {
     const { name, rule } = chosen;
-    if (await readRecord(server, project.registry, { name, owner: project.team })) continue;
-    print(`Registering ${name}, ${formatAmount(fee)} per incident`);
+    const record = await readRecord(server, project.registry, { name, owner: project.team });
+    if (record) {
+      if (record.pot < record.fee) unfunded += record.fee - record.pot;
+      continue;
+    }
+    print(`Registering ${name}, ${formatAmount(fee)} XLM per incident`);
     if (rule === "own") await claim(project, chosen, fee);
     else await watchDependency(project, chosen, fee);
     print("", "Then run: fusebell init    to continue");
@@ -125,6 +131,15 @@ async function registerNext(project, fee) {
     "  fusebell guards <package> <G...>    name people who may raise panic alone",
     "  fusebell watch                      start your own watcher",
   );
+  if (!unfunded) return;
+  const missing = await missingFunds(project.team, unfunded);
+  print("", `One incident of every package takes ${formatAmount(unfunded)} XLM more than the bounties hold.`);
+  if (missing) {
+    print(
+      `The team's account lacks ${formatAmount(missing)} XLM to pay that in. Any member can send it:`,
+      ...depositCommand(project.team, missing).split("\n"),
+    );
+  }
 }
 
 /** One published version links the package to the team's account. Only npm can sign it. */

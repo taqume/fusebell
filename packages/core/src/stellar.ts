@@ -1,4 +1,5 @@
 import {
+  Address,
   Operation,
   SorobanDataBuilder,
   TransactionBuilder,
@@ -75,6 +76,16 @@ export function contractErrors(events: xdr.DiagnosticEvent[], message = ""): num
   }
   for (const [, code] of message.matchAll(/Error\(Contract, #(\d+)\)/g)) codes.add(Number(code));
   return [...codes];
+}
+
+/** The contract whose error made a call fail. Those above it only repeat the code. */
+export function refusingContract(events: xdr.DiagnosticEvent[]): string | null {
+  const first = events.find(({ event }) => {
+    const [topic] = event.body.v0.topics;
+    return topic?.type === "scvSymbol" && String(topic.sym) === "error";
+  });
+  const id = first?.event.contractId;
+  return id ? Address.contract(id.toBytes()).toString() : null;
 }
 
 function collectErrors(value: xdr.ScVal, codes: Set<number>): void {
