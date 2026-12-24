@@ -29,7 +29,7 @@ const RING_MS = 6_000;
 /** The most a bell can hold, however often it is pushed. This is a swing of about 35 degrees. */
 const MAX_ENERGY = GRAVITY * (1 - Math.cos(0.62));
 
-export function createBell(canvas: HTMLCanvasElement, stage: HTMLElement, still: boolean) {
+export function createBell(canvas: HTMLCanvasElement, stage: HTMLElement) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
@@ -96,10 +96,10 @@ export function createBell(canvas: HTMLCanvasElement, stage: HTMLElement, still:
     }
     turn += (wanted - turn) * Math.min(1, step * 4);
     const since = Math.max(0, now - rungAt) / 1_000;
-    const sway = still ? 0 : Math.sin(now / 1_400) * 0.012;
+    const sway = Math.sin(now / 1_400) * 0.012;
     hangOn(sway, Math.sin(since * 26) * 0.09 * Math.exp(-since * 2.4));
     hanger.rotation.set(0.06, 0, angle + sway);
-    body.rotation.y = turn + (still ? 0 : now / 14_000);
+    body.rotation.y = turn + now / 14_000;
     clapper.rotation.set(0, -body.rotation.y, 0);
     clapper.children.forEach((part) => (part.position.x = part.position.y * Math.sin(-clapperAngle)));
     const heat = Math.exp(-since * 1.3);
@@ -131,26 +131,22 @@ export function createBell(canvas: HTMLCanvasElement, stage: HTMLElement, still:
     camera.position.set(0, 0.05, Math.max(6.7, 7.4 / Math.min(1, camera.aspect)));
     camera.lookAt(0, 0.2, 0);
     camera.updateProjectionMatrix();
-    if (still) draw(performance.now());
   }
   new ResizeObserver(resize).observe(canvas);
   resize();
 
-  if (!still) {
-    stage.addEventListener("pointermove", ({ clientX }) => {
-      const { left, width } = stage.getBoundingClientRect();
-      wanted = ((clientX - left) / width - 0.5) * 1.6;
-    });
-    // Nothing is drawn while nobody can see it.
-    new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) start();
-      else cancelAnimationFrame(frame);
-    }).observe(canvas);
-  }
+  stage.addEventListener("pointermove", ({ clientX }) => {
+    const { left, width } = stage.getBoundingClientRect();
+    wanted = ((clientX - left) / width - 0.5) * 1.6;
+  });
+  // Nothing is drawn while nobody can see it.
+  new IntersectionObserver(([entry]) => {
+    if (entry?.isIntersecting) start();
+    else cancelAnimationFrame(frame);
+  }).observe(canvas);
 
   return {
     ring(): void {
-      if (still) return;
       rungAt = performance.now();
       const side = Math.sign(speed) || 1;
       const height = GRAVITY * (1 - Math.cos(angle));

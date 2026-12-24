@@ -152,6 +152,8 @@ test("reduced motion shows the result at once", async ({ page }) => {
   await page.goto(DEMO);
   await page.locator(".board").scrollIntoViewIfNeeded();
   await expect(page.locator(".board")).toHaveAttribute("data-steps", /settled/, { timeout: 1_000 });
+  // The picture of the bell is enough, its model would block a slow computer for a second.
+  await expect(page.locator("#hero-bell")).not.toHaveClass(/ready/);
 });
 
 test("a fresh run on testnet ends like the recording", async ({ page }) => {

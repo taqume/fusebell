@@ -48,16 +48,17 @@ export function startHero(): void {
   get("#ring").addEventListener("click", ring);
   canvas.addEventListener("click", ring);
 
-  // It is an ornament, so it waits until the page is usable. Without WebGL the flat bell stays.
+  // It is an ornament, so it waits until the page is usable. Its picture stays without WebGL, and for
+  // visitors who want less motion.
   const load = () =>
     import("./bell.js")
       .then(({ createBell }) => {
-        const bell = createBell(canvas, stage, calm);
+        const bell = createBell(canvas, stage);
         swing = bell.ring;
         stage.classList.add("ready");
       })
       .catch(() => {});
-  if (document.createElement("canvas").getContext("webgl2")) setTimeout(() => void load(), 200);
+  if (!calm && document.createElement("canvas").getContext("webgl2")) setTimeout(() => void load(), 200);
 
   const copied = get("#copied");
   get("#copy").addEventListener("click", async () => {
