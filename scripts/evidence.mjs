@@ -153,6 +153,13 @@ if (!evidence.team) {
   const deposit = { from: members[0].publicKey(), to: evidence.team, amount: xlm(2_000) };
   await send(members[0], transfer(XLM, deposit));
 }
+// The gate and the demo package read these addresses from their own files.
+for (const path of ["../fusebell.json", "../examples/demo-wallet/fusebell.json"]) {
+  const url = new URL(path, import.meta.url);
+  const project = { ...read(url), registry, team: evidence.team };
+  project.watchers = watchers.map((key) => key.publicKey());
+  writeFileSync(url, `${JSON.stringify(project, null, 2)}\n`);
+}
 evidence.packages ??= [{ name: healthy.name, owner: evidence.team }];
 evidence.watchers = watchers.map((key, i) => ({
   name: ["Vercel, every minute", "GitHub Actions, every five minutes"][i],
