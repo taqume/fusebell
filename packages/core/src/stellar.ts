@@ -1,5 +1,6 @@
 import {
   Operation,
+  SorobanDataBuilder,
   TransactionBuilder,
   scValToNative,
   type Keypair,
@@ -175,6 +176,35 @@ export async function invoke(
   return submit(server, ready);
 }
 
+/** Pays for a written byte several times over. The network returns what it does not charge. */
+const WRITTEN_BYTE_FEE = 5n;
+
+/**
+ * Leaves room for entries that the simulation reports as deleted. When a contract survives a
+ * failed payment, the payer's balance is among them, although it stays and the network counts it.
+ */
+export function leaveWriteRoom(
+  transaction: Transaction,
+  changes: readonly Api.LedgerEntryChange[] = [],
+): Transaction {
+  const envelope = transaction.toEnvelope();
+  const ext = envelope.type === "envelopeTypeTx" ? envelope.v1.tx.ext : undefined;
+  const deleted = changes.filter(({ before, after }) => before && !after);
+  const bytes = deleted.reduce((sum, { before }) => sum + before!.toXDR().length, 0);
+  if (!ext || !("sorobanData" in ext) || bytes === 0) return transaction;
+  const { resources, resourceFee } = ext.sorobanData;
+  const sorobanData = new SorobanDataBuilder(ext.sorobanData)
+    .setResources(resources.instructions, resources.diskReadBytes, resources.writeBytes + bytes)
+    .setResourceFee(resourceFee + BigInt(bytes) * WRITTEN_BYTE_FEE)
+    .build();
+  const inclusionFee = BigInt(transaction.fee) - resourceFee;
+  return TransactionBuilder.cloneFrom(transaction, {
+    fee: inclusionFee.toString(),
+    networkPassphrase: transaction.networkPassphrase,
+    sorobanData,
+  }).build();
+}
+
 /** Signs and sends a call made with a generated contract client. */
 export async function sendCall<T>(
   server: Server,
@@ -182,7 +212,8 @@ export async function sendCall<T>(
   source: Keypair,
 ): Promise<Receipt> {
   assertSimulated(call.simulation!);
-  const transaction = call.built!;
+  const { stateChanges } = call.simulation as Api.SimulateTransactionSuccessResponse;
+  const transaction = leaveWriteRoom(call.built!, stateChanges);
   transaction.sign(source);
   return submit(server, transaction);
 }

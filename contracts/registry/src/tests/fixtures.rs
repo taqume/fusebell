@@ -1,7 +1,7 @@
 use super::std::{format, string::String, vec::Vec as StdVec};
 use p256::ecdsa::{signature::Signer, Signature, SigningKey};
 use soroban_sdk::{
-    testutils::{Address as _, Ledger},
+    testutils::{Address as _, IssuerFlags, Ledger},
     token::{StellarAssetClient, TokenClient},
     xdr::ToXdr,
     Address, Bytes, BytesN, Env,
@@ -147,7 +147,9 @@ impl Setup {
         // Large baselines cost more to build than a single transaction allows in tests.
         e.cost_estimate().budget().reset_unlimited();
         let issuer = Address::generate(&e);
-        let token = e.register_stellar_asset_contract_v2(issuer).address();
+        let asset = e.register_stellar_asset_contract_v2(issuer);
+        asset.issuer().set_flag(IssuerFlags::RevocableFlag);
+        let token = asset.address();
         let args = (
             BytesN::from_array(&e, &npm_key),
             BytesN::from_array(&e, &hex::<65>(REKOR_KEY)),
@@ -177,6 +179,11 @@ impl Setup {
 
     pub fn mint(&self, to: &Address, amount: i128) {
         StellarAssetClient::new(&self.e, &self.token).mint(to, &amount);
+    }
+
+    /// A frozen account cannot receive anything, like one whose balance is full.
+    pub fn freeze(&self, account: &Address, frozen: bool) {
+        StellarAssetClient::new(&self.e, &self.token).set_authorized(account, &!frozen);
     }
 
     pub fn balance(&self, of: &Address) -> i128 {

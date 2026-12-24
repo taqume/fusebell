@@ -437,7 +437,8 @@ impl Registry {
     }
 
     /// Confirms a claim nobody refuted within the window. Anyone may call it. Returns the bounty
-    /// paid on top of the returned deposit.
+    /// paid on top of the returned deposit. A hunter who cannot receive money must not keep the
+    /// claim open, so theirs is set aside for `collect`.
     pub fn settle(e: Env, name: Bytes, owner: Address, version: Bytes) -> Result<i128, Error> {
         let id = evidence::record_id(&e, &name, &owner);
         let claim = storage::claim(&e, &id, &version).ok_or(Error::ClaimNotFound)?;
@@ -450,16 +451,36 @@ impl Registry {
         }
 
         let status = close_claim(&e, &id, &version)?;
-        let paid = open_incident(&e, &id, &rule, status);
-        pay(&e, &claim.hunter, paid + claim.deposit);
+        let bounty = open_incident(&e, &id, &rule, status);
+        let total = bounty + claim.deposit;
+        let (paid, owed) = if send(&e, &claim.hunter, total) {
+            (bounty, 0)
+        } else {
+            let waiting = storage::owed(&e, &claim.hunter);
+            storage::set_owed(&e, &claim.hunter, waiting + total);
+            (0, total)
+        };
         events::Settled {
             id,
             version,
             hunter: claim.hunter,
             paid,
+            owed,
         }
         .publish(&e);
         Ok(paid)
+    }
+
+    /// Sends a hunter what `settle` could not. Anyone may call it, the money has one receiver.
+    pub fn collect(e: Env, hunter: Address) -> Result<i128, Error> {
+        let amount = storage::owed(&e, &hunter);
+        if amount == 0 {
+            return Err(Error::NothingOwed);
+        }
+        storage::set_owed(&e, &hunter, 0);
+        pay(&e, &hunter, amount);
+        events::Collected { hunter, amount }.publish(&e);
+        Ok(amount)
     }
 
     // ---- Reads ----
@@ -506,6 +527,11 @@ impl Registry {
 
     pub fn claim_of(e: Env, name: Bytes, owner: Address, version: Bytes) -> Option<Claim> {
         storage::claim(&e, &evidence::record_id(&e, &name, &owner), &version)
+    }
+
+    /// What waits for `collect`.
+    pub fn owed(e: Env, hunter: Address) -> i128 {
+        storage::owed(&e, &hunter)
     }
 
     pub fn config(e: Env) -> Config {
@@ -577,6 +603,14 @@ fn check_amount(amount: i128) -> Result<(), Error> {
 
 fn token(e: &Env) -> token::TokenClient<'_> {
     token::TokenClient::new(e, &storage::config(e).token)
+}
+
+/// Like `pay`, but reports a failure instead of undoing the whole call. Whoever calls the contract
+/// can cause such a failure, for example from deep inside other contracts, so it must never cost
+/// the receiver anything. Missing resources or footprint entries still undo everything.
+fn send(e: &Env, to: &Address, amount: i128) -> bool {
+    let sent = token(e).try_transfer(&e.current_contract_address(), to, &amount);
+    matches!(sent, Ok(Ok(())))
 }
 
 fn pay(e: &Env, to: &Address, amount: i128) {

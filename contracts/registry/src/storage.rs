@@ -31,6 +31,7 @@ enum Key {
     Release(Id, Bytes),
     Claim(Id, Bytes),
     Seal(BytesN<32>),
+    Owed(Address),
 }
 
 fn read<T: TryFromVal<Env, Val>>(e: &Env, key: &Key) -> Option<T> {
@@ -148,6 +149,20 @@ pub fn remove_claim(e: &Env, id: &Id, version: &Bytes) {
     e.storage()
         .persistent()
         .remove(&Key::Claim(id.clone(), version.clone()));
+}
+
+/// Money that could not be sent to `hunter`.
+pub fn owed(e: &Env, hunter: &Address) -> i128 {
+    read(e, &Key::Owed(hunter.clone())).unwrap_or(0)
+}
+
+pub fn set_owed(e: &Env, hunter: &Address, amount: i128) {
+    let key = Key::Owed(hunter.clone());
+    if amount > 0 {
+        write(e, &key, &amount);
+    } else {
+        e.storage().persistent().remove(&key);
+    }
 }
 
 /// Keeps the first seal: sealing the same hash again must not change its time. Returns whether

@@ -68,7 +68,17 @@ pub struct Settled {
     pub id: BytesN<32>,
     pub version: Bytes,
     pub hunter: Address,
+    /// Bounty that reached the hunter.
     pub paid: i128,
+    /// Bounty and deposit that wait for `collect`, because the hunter could not receive them.
+    pub owed: i128,
+}
+
+#[contractevent]
+pub struct Collected {
+    #[topic]
+    pub hunter: Address,
+    pub amount: i128,
 }
 
 #[contractevent]

@@ -25,6 +25,7 @@ Nobody else has a say. There is no admin key, no vote and no server between the 
 | False claim | The signed publish record cancels it and moves the deposit to whoever shows it. The same release cannot be accused again | judge row 6 |
 | Copied report | The hunter's address is inside the seal | own_package.rs |
 | Seal used up in a stranger's record | The record's owner is inside the seal | own_package.rs |
+| Hunter's account refuses the payment to keep a claim open | The claim is settled anyway. The money waits for the hunter | [treasury.rs](../contracts/registry/src/tests/treasury.rs) |
 | Altered signature | The network's own P-256 check refuses it | judge row 8, 2,016 altered signatures |
 | Team hides an incident | The count never falls. Closing an incident does not unlock an account, its user does | [tests](../contracts/registry/src/tests) |
 | Team takes the bounty back when it is needed | Seven days of notice, and never while a claim or an incident is open. Not airtight, see limits | tests |

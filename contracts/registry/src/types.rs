@@ -34,6 +34,7 @@ pub enum Error {
     NoIncident = 22,
     NotGuard = 23,
     NoticeRequired = 24,
+    NothingOwed = 25,
 }
 
 /// Fixed at deployment. There is no admin and no upgrade path.

@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
 import { createServer as createHttpServer } from "node:http";
 import { test } from "node:test";
-import { createServer, neverOlderThan } from "@fusebell/core";
-import { Account, Keypair, Networks, Operation, TransactionBuilder } from "@stellar/stellar-sdk/base";
+import { createServer, leaveWriteRoom, neverOlderThan } from "@fusebell/core";
+import {
+  Account,
+  Contract,
+  Keypair,
+  Networks,
+  Operation,
+  SorobanDataBuilder,
+  TransactionBuilder,
+} from "@stellar/stellar-sdk/base";
 
 /** An RPC address behind which several machines answer, some of them one ledger late. */
 async function fakeRpc(t, ledgers, extra = () => ({})) {
@@ -55,4 +63,28 @@ test("a machine that is behind may refuse a transaction that is valid", async (t
   neverOlderThan(server, 100);
   assert.equal((await server.sendTransaction(transaction)).status, "PENDING");
   assert.equal(calls(), 2);
+});
+
+test("an entry the simulation calls deleted gets room to stay", () => {
+  // A balance that a failed payment did not touch is reported like this, but the network counts it.
+  const contract = new Contract("CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC");
+  const call = new TransactionBuilder(new Account(Keypair.random().publicKey(), "1"), {
+    fee: "100",
+    networkPassphrase: Networks.TESTNET,
+    sorobanData: new SorobanDataBuilder().setResources(1_000, 0, 676).setResourceFee(5_000).build(),
+  })
+    .addOperation(contract.call("settle"))
+    .setTimeout(60)
+    .build();
+  const balance = { toXDR: () => new Uint8Array(224) };
+  const dataOf = (transaction) => transaction.toEnvelope().v1.tx.ext.sorobanData;
+
+  const roomy = leaveWriteRoom(call, [
+    { before: balance, after: null },
+    { before: balance, after: balance },
+  ]);
+  assert.equal(dataOf(roomy).resources.writeBytes, 676 + 224);
+  assert.ok(dataOf(roomy).resourceFee > 5_000n);
+  assert.equal(BigInt(roomy.fee) - dataOf(roomy).resourceFee, 100n);
+  assert.equal(leaveWriteRoom(call, [{ before: balance, after: balance }]), call);
 });
