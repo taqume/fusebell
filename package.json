@@ -19,6 +19,7 @@
     "evidence:own": "npm run build --silent && node scripts/record-own.mjs",
     "readme:fill": "node scripts/fill-readme.mjs",
     "judge": "npm run build --silent && node scripts/judge.mjs",
+    "example:subscribe": "npm run build --silent && node examples/subscribe/subscribe.mjs",
     "lint": "npm run build && cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings",
     "test": "npm run test:ts && npm run test:contracts && npm run test:e2e",
     "test:ts": "npm run build && node --test \"packages/*/test/*.test.js\" \"apps/*/test/*.test.js\"",

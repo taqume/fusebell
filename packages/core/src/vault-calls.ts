@@ -25,17 +25,12 @@ export function recipientId(recipient: string): Uint8Array {
   return hash(addressXdr(recipient));
 }
 
-/** Constructor arguments of a vault with two or more signers and one policy. */
-export function vaultArguments(vault: {
-  signers: SignerId[];
-  policy: string;
-  settings: VaultSettings;
-}): xdr.ScVal[] {
-  const { signers, policy, settings } = vault;
+/** The settings an account gives the policy when it subscribes. */
+function settingsScVal(settings: VaultSettings): xdr.ScVal {
   const packages = settings.packages.map(({ name, owner }) =>
     scvStruct({ name: nativeToScVal(new TextEncoder().encode(name)), owner: address(owner) }),
   );
-  const params = scvStruct({
+  return scvStruct({
     registry: address(settings.registry),
     packages: xdr.ScVal.scvVec(packages),
     token: address(settings.token),
@@ -43,10 +38,37 @@ export function vaultArguments(vault: {
     daily_limit: i128(settings.dailyLimit),
     queue_delay: nativeToScVal(settings.queueDelay, { type: "u64" }),
   });
+}
+
+/** Constructor arguments of a vault with two or more signers and one policy. */
+export function vaultArguments(vault: {
+  signers: SignerId[];
+  policy: string;
+  settings: VaultSettings;
+}): xdr.ScVal[] {
+  const { signers, policy, settings } = vault;
   return [
     xdr.ScVal.scvVec([...signers].sort(compareSigners).map(signerScVal)),
-    xdr.ScVal.scvMap([new xdr.ScMapEntry({ key: address(policy), val: params })]),
+    xdr.ScVal.scvMap([
+      new xdr.ScMapEntry({ key: address(policy), val: settingsScVal(settings) }),
+    ]),
   ];
+}
+
+const rule = nativeToScVal(MAIN_RULE, { type: "u32" });
+
+/** Gives an existing OpenZeppelin smart account another device. */
+export function addSigner(account: string, signer: SignerId): xdr.Operation {
+  return new Contract(account).call("add_signer", rule, signerScVal(signer));
+}
+
+/** Subscribes an existing OpenZeppelin smart account. It needs two signers by then. */
+export function addPolicy(
+  account: string,
+  policy: string,
+  settings: VaultSettings,
+): xdr.Operation {
+  return new Contract(account).call("add_policy", rule, address(policy), settingsScVal(settings));
 }
 
 export function transfer(
@@ -63,7 +85,7 @@ function callPolicy(vault: string, policy: string, fn: string, args: xdr.ScVal[]
     "execute",
     address(policy),
     xdr.ScVal.scvSymbol(fn),
-    xdr.ScVal.scvVec([address(vault), nativeToScVal(MAIN_RULE, { type: "u32" }), ...args]),
+    xdr.ScVal.scvVec([address(vault), rule, ...args]),
   );
 }
 
