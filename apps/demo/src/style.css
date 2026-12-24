@@ -299,6 +299,12 @@ nav a:hover {
 }
 
 .steps {
+  /* Every title and every open text has the same height, so that nothing else moves. */
+  --title: 2.75rem;
+  --text: 5.5rem;
+  position: relative;
+  isolation: isolate;
+  min-height: calc(var(--title) * 6 + var(--text));
   margin-top: 1.25rem;
   padding: 0;
   list-style: none;
@@ -306,22 +312,34 @@ nav a:hover {
 
 .steps li {
   position: relative;
-  padding-left: 1.5rem;
+  padding-left: 1.75rem;
 }
 
 /* The lead that joins the steps, and a lamp for each of them. */
-.steps li::before {
+.steps li:not(:last-child)::before,
+.steps::after {
   content: "";
   position: absolute;
-  inset: 0 auto 0 0.3125rem;
+  top: calc(var(--title) / 2);
+  left: 0.3125rem;
   width: 0.25rem;
+  height: 100%;
   background: var(--deep);
+}
+
+/* The steps before the open one are closed, so its lamp always ends up where the light is. */
+.steps::after {
+  height: calc(var(--title) * 5);
+  background: var(--amber);
+  transform-origin: top;
+  scale: 1 var(--fill, 0);
 }
 
 .steps li::after {
   content: "";
   position: absolute;
-  top: 0.875rem;
+  z-index: 1;
+  top: calc(var(--title) / 2 - 0.4375rem);
   left: 0;
   width: 0.875rem;
   height: 0.875rem;
@@ -329,11 +347,25 @@ nav a:hover {
   background: var(--deep);
 }
 
+.steps li:has(~ [aria-current])::after {
+  background: var(--amber);
+  scale: 0.7;
+}
+
+.steps [aria-current]::after {
+  background: var(--amber);
+  box-shadow: 0 0 0 0.3125rem rgb(244 178 35 / 0.35);
+  scale: 1.15;
+}
+
 .steps button {
   width: 100%;
-  min-height: 2.625rem;
-  padding: 0.25rem 0;
+  min-height: 0;
+  height: var(--title);
+  padding: 0;
+  font: 600 1.1875rem/1 var(--condensed);
   text-align: left;
+  white-space: nowrap;
   color: var(--mist);
   background: none;
   border: 0;
@@ -343,7 +375,7 @@ nav a:hover {
   background: none;
 }
 
-.steps button:not(:disabled):hover {
+.steps :is([aria-current] button, button:not(:disabled):hover) {
   color: #fff;
 }
 
@@ -353,31 +385,16 @@ nav a:hover {
 }
 
 .steps p {
-  display: none;
-  padding-bottom: 0.75rem;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
 }
 
-.steps [aria-current] {
-  button {
-    font-family: var(--condensed);
-    font-size: 1.5rem;
-    line-height: 1.1;
-    color: #fff;
-  }
-
-  p {
-    display: block;
-  }
-
-  &::after {
-    background: var(--amber);
-    box-shadow: 0 0 0 0.25rem rgb(244 178 35 / 0.3);
-  }
-
-  &.bad::after {
-    background: #ff7a6b;
-    box-shadow: 0 0 0 0.25rem rgb(255 122 107 / 0.3);
-  }
+.steps [aria-current] p {
+  height: var(--text);
+  opacity: 1;
+  visibility: visible;
 }
 
 .accounts {
@@ -1142,10 +1159,35 @@ footer p:first-child {
     animation: press 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
   }
 
-  /* How long the step on the screen stays. */
-  .board[data-playing] .steps [aria-current]:not(:last-child)::before {
-    background: linear-gradient(var(--amber), var(--amber)) top / 100% 0 no-repeat var(--deep);
-    animation: burn 3.4s linear;
+  .steps p {
+    transition:
+      height 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.35s,
+      visibility 0.5s;
+  }
+
+  .steps button {
+    transition: color 0.4s;
+  }
+
+  .steps li::after {
+    transition:
+      background-color 0.4s,
+      box-shadow 0.4s,
+      scale 0.4s;
+  }
+
+  .steps::after {
+    transition: scale 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* One light runs along the whole lead, as long as the recording plays. */
+  .board[data-playing] .steps::after {
+    transition: scale 3.4s linear;
+  }
+
+  .steps.empty::after {
+    transition: none;
   }
 
   .answer[data-state="asking"] .seal {
@@ -1199,12 +1241,6 @@ footer p:first-child {
   }
 }
 
-@keyframes burn {
-  to {
-    background-size: 100% 100%;
-  }
-}
-
 @keyframes wait {
   to {
     scale: 0.96;
@@ -1248,8 +1284,9 @@ footer p:first-child {
     padding: 0;
   }
 
-  .steps li::before,
-  .steps li::after {
+  .steps li:not(:last-child)::before,
+  .steps li::after,
+  .steps::after {
     content: none;
   }
 
@@ -1258,7 +1295,12 @@ footer p:first-child {
   }
 
   .steps {
-    min-height: 9.5rem;
+    --title: 2.25rem;
+    min-height: 8.5rem;
+  }
+
+  .steps [aria-current] p {
+    height: auto;
   }
 
   .controls {

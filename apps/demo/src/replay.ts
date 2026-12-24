@@ -24,7 +24,6 @@ const STEPS: Record<
   {
     title: string;
     text: string;
-    look: "" | "good" | "bad";
     /** What the accounts say from this step on. */
     lines?: Partial<Record<Line, string>>;
     moves?: Partial<Record<Account, number>>;
@@ -33,38 +32,32 @@ const STEPS: Record<
   ready: {
     title: "The thief has the user's key",
     text: "Both accounts hold about 5,000 test XLM. A transfer of 3,000 is valid on each of them at this moment.",
-    look: "",
   },
   claimed: {
     title: "A bot brings npm's signature",
-    text: "The contract verifies npm's real signature on the hijacked axios 1.14.1. Until the time is up, anyone may disprove the claim with a publish record.",
-    look: "good",
+    text: "The contract verifies npm's real signature on axios 1.14.1. A publish record could still disprove the claim.",
     lines: { "guarded-warning": "npm's signature verified", "guarded-devices": "Two devices" },
   },
   stolen: {
     title: "Without Fusebell, the money is gone",
     text: "The thief sends 3,000 to a new address.",
-    look: "bad",
     lines: { "plain-theft": "Stolen" },
     moves: { plain: 2_000 },
   },
   refused: {
     title: "With Fusebell, the transfer is refused",
     text: "Same key, same amount, signed before the proof. The vault now wants the second device for anyone new.",
-    look: "good",
     lines: { "guarded-theft": "Refused" },
   },
   rent: {
     title: "Rent still goes out",
     text: "The landlord is a saved recipient, so one device can pay 200.",
-    look: "good",
     lines: { "guarded-rent": "Paid" },
     moves: { vault: 4_800 },
   },
   settled: {
     title: "The bot is paid",
     text: "Nobody produced a publish record in time. The claim becomes an incident, and the bounty goes to the bot.",
-    look: "good",
     lines: { "guarded-warning": "Incident, bot paid" },
   },
 };
@@ -82,7 +75,7 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)");
 /** The title of a step is read first, then its account changes. */
 const REACT_MS = 500;
 const COUNT_MS = 500;
-/** How long a step stays, so that its text can be read. The bar in style.css takes as long. */
+/** How long a step stays, so that its text can be read. The lead in style.css takes as long. */
 const STEP_MS = 3_400;
 const RECORDED = new Map((recorded.events as AttackEvent[]).map((event) => [event.step, event]));
 const day = new Date(recorded.events[0]!.at).toLocaleDateString("en-GB", {
@@ -116,16 +109,30 @@ function reset(title: string, live = false): void {
   for (const [line, text] of Object.entries(LINES)) get(`#${line}`).textContent = text;
   label.textContent = `${title}. Balances in test XLM, rounded`;
   for (const [account, amount] of Object.entries(START)) setBalance(account as Account, amount);
-  list.replaceChildren(
+  for (const item of list.children) {
+    item.removeAttribute("aria-current");
+    item.querySelector("button")!.disabled = live;
+    item.querySelector("a")?.remove();
+  }
+}
+
+/** The steps stay in the page, so that one can close while the next one opens. */
+function listSteps(): void {
+  list.append(
     ...ORDER.map((step) => {
-      const { title, text, look } = STEPS[step];
-      const button = make("button", { type: "button", disabled: live }, title);
+      const { title, text } = STEPS[step];
+      const button = make("button", { type: "button" }, title);
       button.addEventListener("click", () => jump(step));
-      const item = make("li", { className: look }, button, make("p", {}, text));
+      const item = make("li", {}, button, make("p", {}, `${text} `));
       item.dataset.step = step;
       return item;
     }),
   );
+}
+
+/** Fills the lead beside the steps up to this one. A fraction is on the way to the next. */
+function fillTo(index: number): void {
+  list.style.setProperty("--fill", String(Math.min(1, index / (ORDER.length - 1))));
 }
 
 /** Adds one step to the board. Only the newest one moves. */
@@ -136,7 +143,9 @@ function show({ step, hash }: AttackEvent, moving = !calm.matches): void {
   item.setAttribute("aria-current", "step");
   const link = transactionLink(hash);
   link.ariaLabel = `Transaction: ${title}`;
-  item.querySelector("p")!.append(" ", link);
+  item.querySelector("p")!.append(link);
+  // During the recording the lead is already on its way, so that it never stops.
+  fillTo(ORDER.indexOf(step) + ("playing" in board.dataset ? 1 : 0));
   const own = playback;
   const move = () => {
     if (own !== playback) return;
@@ -162,12 +171,17 @@ function jump(step: Step): void {
   for (const [i, earlier] of ORDER.slice(0, until + 1).entries()) {
     show(RECORDED.get(earlier)!, i === until && !calm.matches);
   }
-  get(`[data-step="${step}"] button`).focus();
 }
 
 async function play(): Promise<void> {
   const own = ++playback;
   reset(`Recorded testnet run, ${day}`);
+  delete board.dataset.playing;
+  fillTo(0);
+  // The browser has to see the empty lead, or it would run back instead of starting again.
+  list.classList.add("empty");
+  void list.offsetWidth;
+  list.classList.remove("empty");
   board.dataset.playing = "";
   for (const step of ORDER) {
     show(RECORDED.get(step)!);
@@ -211,6 +225,7 @@ async function runFresh(): Promise<void> {
 }
 
 export function startReplay(): void {
+  listSteps();
   reset(`Recorded testnet run, ${day}`);
   freshButton.addEventListener("click", () => void runFresh());
   againButton.addEventListener("click", () => void play());

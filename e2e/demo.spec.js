@@ -72,6 +72,27 @@ test("a visitor can go to any step of the recording", async ({ page }) => {
   await expect(page.locator("#steps a")).toHaveCount(1);
 });
 
+test("the light beside the steps never stops or turns back, and the titles stay", async ({ page }) => {
+  await page.goto(DEMO);
+  await page.locator(".board").scrollIntoViewIfNeeded();
+  await page.waitForSelector(".board[data-playing]");
+  const seen = await page.evaluate(async () => {
+    const list = document.querySelector("#steps");
+    const samples = [];
+    while (samples.length < 50) {
+      const light = Number(getComputedStyle(list, "::after").scale.split(" ")[1]);
+      samples.push({ light, height: list.offsetHeight });
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    return samples;
+  });
+  for (const [i, { light }] of seen.entries()) {
+    if (i > 0) expect(light).toBeGreaterThan(seen[i - 1].light);
+  }
+  const heights = seen.map(({ height }) => height);
+  expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
+});
+
 test("the replay shows every one of its pictures", async ({ page }) => {
   await page.goto(DEMO);
   const pictures = page.locator("main img");
