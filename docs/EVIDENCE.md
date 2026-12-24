@@ -15,7 +15,7 @@ Everything here happened on Stellar testnet and can be repeated. Raw data: [evid
 
 | Package | Role | What happened to it |
 |---|---|---|
-| [`fusebell`](https://www.npmjs.com/package/fusebell) | The CLI | Published from [publish.yml](../.github/workflows/publish.yml) with npm's publish record. `npx fusebell check fusebell` shows it |
+| [`fusebell`](https://www.npmjs.com/package/fusebell) | The CLI | Version 1.0.3 was published from [publish.yml](../.github/workflows/publish.yml) with npm's publish record. `npx fusebell check fusebell` shows it |
 | [`fusebell-demo-wallet`](https://www.npmjs.com/package/fusebell-demo-wallet) | Our own package, two of three members approve it | [Linked to the team's account](https://stellar.expert/explorer/testnet/tx/81beb3c3a1fd40783200b460eb1cd015d7f4240e64d0f2b4db20982d255cdc54) with npm's signature, [200 XLM bounty](https://stellar.expert/explorer/testnet/tx/51debd8fae0274546e5bea2ba878130933c37c21e91a9b86f4974df27a1c2e7e), [version 1.0.3 approved](https://stellar.expert/explorer/testnet/tx/29270f195fd6021039947e2b62f784e971034eb212388a1ee96993626c3c9d7d) |
 | [`@stellar/stellar-sdk`](https://www.npmjs.com/package/@stellar/stellar-sdk) | A dependency we watch | A false claim against 17.5.0 was refuted with its real publish record, [`76f50b4b`](https://stellar.expert/explorer/testnet/tx/76f50b4bd781afb8e86b7d4b55c1537707755127a1aa242cf9e31c287f6bd3be) |
 
@@ -73,6 +73,8 @@ Contracts here cannot be changed, so a new version is a new contract. The regist
 | 18:55:24 | Two team members closed the incident | [`7166305b`](https://stellar.expert/explorer/testnet/tx/7166305b80306ca62d8c4016016e1451031525a4b4fddd87cfe0d099d427ce89) |
 | 18:55:29 | The user unlocked the account with two devices | [`15fb48d5`](https://stellar.expert/explorer/testnet/tx/15fb48d56972d872949e29dfa4369f7299c5d0108429890a37fd48a9555afb03) |
 | 18:55:34 | One device can make small payments again | [`3ba59054`](https://stellar.expert/explorer/testnet/tx/3ba5905445a7e7716a8d90f4ffaccf8289315239c89845eb2104a942702a55ff) |
+
+**The approved release stayed quiet.** Two members had [approved version 1.0.3](https://stellar.expert/explorer/testnet/tx/29270f195fd6021039947e2b62f784e971034eb212388a1ee96993626c3c9d7d) at 18:47:59, after each rebuilt it from source. npm listed that very file at 19:09:55, once the approval counted. Both watchers ran again within the next seven minutes, reported `ok`, and the count stayed at one incident.
 
 Nobody started the watcher by hand. It wakes once a minute, so other releases can take a minute longer. npm accepts an upload a few minutes before it lists the release. We do not count that time, because no watcher can see the release before npm lists it. The account, its user and the thief are ours. `npm run evidence:own -- <version>` records such a run.
 
