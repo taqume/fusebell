@@ -103,7 +103,7 @@ export function startStatus(): void {
       incidents.length
         ? facts(
             incidents.map(({ registry, package: name, version, at, hash }) => {
-              const where = registry === deployment.registry ? "" : ", on our earlier registry";
+              const where = registry === deployment.registry ? "" : ", on an earlier registry";
               const text = `${name} ${version}${where}. `;
               return [date(at), make("span", {}, text, transactionLink(hash))];
             }),
