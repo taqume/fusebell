@@ -1,27 +1,17 @@
 {
-  "registry": "CAOF2LD2JR7S2ERFUMP3AFVHCDTM2WMHIPHNJBJOWCZI7M6RIOSUZGLH",
+  "registry": "CDZCVMIAM7AN5E553H4E2HJQ3BZWZSSXR3EN754HPLMD557ODFZ4LVL2",
   "policy": "CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX",
   "transactions": {
-    "ready": "5db90afeb93cf855698f8f710765dbd5cb80cc1f07e1168f52d9fba395686bec",
-    "claimed": "caa6e457c7a75012ed06fb86be868889ee758c31ed32a03d32563fa0ae33abb8",
-    "falseClaim": "af751cc5967495958db306fffe09c7c8f5afb0382694c811309793ac90de00a0",
-    "stolen": "0960d6e84f62dded9ca54008da3e7316dabfcfaa083585e43177fea215da4230",
-    "refuted": "76f50b4bd781afb8e86b7d4b55c1537707755127a1aa242cf9e31c287f6bd3be",
-    "rent": "fa2713c46402efa894c3787c89ce729d2d565d46cb836762f270b576481dd899",
-    "refused": "eddb44924973fc7116895d7ef60ee3e156750862e6050589e66b8575bd449d53",
-    "settled": "4daea219be65e92684bc285f93441014d88f0b14157e76b084d4ae2bd441d474"
+    "ready": "1eb4b3f8ee564747b685a20230dc7c346dab9622e8b6a32dcdc53168e2251908",
+    "falseClaim": "5766dac5242382e83bcea78c08a5770d10cd8a3d2482f2fece89da5fbeb10de8",
+    "claimed": "94cd86ab8d880eadb3c93ada8899fe6e46aa81b6e5efad959f63d61516c2f258",
+    "rent": "f6ef51479667bcc139710d18337c67cf40f2155cc337f5f09d66c24210ed79d8",
+    "refused": "58f73221a6e5e3fffec403d1079baf2059b747c4ded5e938f678584a431e2b13",
+    "refuted": "c26c8b2dfafa037546f12b01941eed43d958e334f6fb8bb1fa5d0639132361ff",
+    "stolen": "0de29b8e90c67dcb5736191c6e045f76dee010d9dafc93ed88cebb51c111cd66",
+    "settled": "055218d3197b9e69e0ded0daaa78524c98e908c7d9d3d213bcdd8bb030112b8a"
   },
   "team": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
-  "watchers": [
-    {
-      "name": "Vercel, every minute",
-      "address": "GA3AXRQUKMN6KCGTWIN7TMO3NI33SXPCSS72DWEDUAEHWZ5KPBOXWWOA"
-    },
-    {
-      "name": "GitHub Actions, every five minutes",
-      "address": "GD6CDESDHVPVLAOS75PYBQ7TTW7FDBQL62VP55CIDKFGUCNSJWHERANS"
-    }
-  ],
   "incidents": [
     {
       "registry": "CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5",
@@ -50,16 +40,13 @@
       "version": "1.0.2",
       "at": "2026-12-24T18:55:09.000Z",
       "hash": "a648073b88b047bb5dfab74c812d37988b12c7cfe1c9db3cb8ad08a2dc24ea87"
-    }
-  ],
-  "packages": [
-    {
-      "name": "@stellar/stellar-sdk",
-      "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q"
     },
     {
-      "name": "fusebell-demo-wallet",
-      "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q"
+      "registry": "CDZCVMIAM7AN5E553H4E2HJQ3BZWZSSXR3EN754HPLMD557ODFZ4LVL2",
+      "package": "@nx/devkit",
+      "version": "21.5.0",
+      "at": "2026-12-25T20:14:59.000Z",
+      "hash": "055218d3197b9e69e0ded0daaa78524c98e908c7d9d3d213bcdd8bb030112b8a"
     }
   ],
   "measured": {
@@ -72,7 +59,7 @@
       "refused": 8064,
       "tested": 8064
     },
-    "contractTests": 68,
+    "contractTests": 75,
     "endToEndTests": 24,
     "judgeSeconds": 102
   },
@@ -133,8 +120,63 @@
         "reportedAt": "2026-12-24T00:11:08.000Z",
         "seconds": 14
       }
+    },
+    {
+      "registry": "CAOF2LD2JR7S2ERFUMP3AFVHCDTM2WMHIPHNJBJOWCZI7M6RIOSUZGLH",
+      "demoVault": "CBX2RDIGSEEPYCG6LPYLWLNXQIZV23KHL5FI4DJJI3YYPT4LVECP2EFD",
+      "transactions": {
+        "ready": "5db90afeb93cf855698f8f710765dbd5cb80cc1f07e1168f52d9fba395686bec",
+        "claimed": "caa6e457c7a75012ed06fb86be868889ee758c31ed32a03d32563fa0ae33abb8",
+        "falseClaim": "af751cc5967495958db306fffe09c7c8f5afb0382694c811309793ac90de00a0",
+        "stolen": "0960d6e84f62dded9ca54008da3e7316dabfcfaa083585e43177fea215da4230",
+        "refuted": "76f50b4bd781afb8e86b7d4b55c1537707755127a1aa242cf9e31c287f6bd3be",
+        "rent": "fa2713c46402efa894c3787c89ce729d2d565d46cb836762f270b576481dd899",
+        "refused": "eddb44924973fc7116895d7ef60ee3e156750862e6050589e66b8575bd449d53",
+        "settled": "4daea219be65e92684bc285f93441014d88f0b14157e76b084d4ae2bd441d474"
+      },
+      "recordedAt": "2026-12-24T18:35:30.382Z",
+      "ownPackage": {
+        "registry": "CAOF2LD2JR7S2ERFUMP3AFVHCDTM2WMHIPHNJBJOWCZI7M6RIOSUZGLH",
+        "name": "fusebell-demo-wallet",
+        "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
+        "version": "1.0.2",
+        "integrity": "sha512-5ieiNVxiB6HPhQcb04F58X6vfowz4pW5On9TZCzEQYyDUgZ254ktpOdyhlRhPji3OtwTZTEC32wi5D7Qiarc+g==",
+        "signature": "f6c96f18cc8b8858c042d852355c34cccdbc30cbb7ae1be0e6c452a65371d3894a9b43e7c8a38d48c80d4e119abc9142e9834719deba3247504bb86684d38cb2",
+        "hunter": "GA3AXRQUKMN6KCGTWIN7TMO3NI33SXPCSS72DWEDUAEHWZ5KPBOXWWOA",
+        "seal": "7e220cd4db56f68ea8be49dbc227eebc8dfbf18c7899841efc455de42e3beed8",
+        "transaction": "a648073b88b047bb5dfab74c812d37988b12c7cfe1c9db3cb8ad08a2dc24ea87",
+        "cleared": "7166305b80306ca62d8c4016016e1451031525a4b4fddd87cfe0d099d427ce89",
+        "publishedAt": "2026-12-24T18:54:54.221Z",
+        "sealedAt": "2026-12-24T18:54:59.000Z",
+        "reportedAt": "2026-12-24T18:55:09.000Z",
+        "seconds": 15,
+        "account": {
+          "vault": "CA7SZKQWOWXJ2QI3O3K5DSPDXCYPI5VOTKNLXUOPXNISVGNCYAGFD7HU",
+          "before": "c63f09ff0625f822a650914814736cbe90f72f6e765665a83ea92b9e7c70ec71",
+          "refused": "512dcb80347bd08de175e5fe4a4959bb00cefe4092649f191ff321ef6df7089a",
+          "rent": "af875937a8ce9ceca9ce9e3776cd18100e16e421eff24156c3f768e4f983bdfa",
+          "unlocked": "15fb48d56972d872949e29dfa4369f7299c5d0108429890a37fd48a9555afb03",
+          "after": "3ba5905445a7e7716a8d90f4ffaccf8289315239c89845eb2104a942702a55ff"
+        }
+      }
     }
   ],
-  "demoVault": "CBX2RDIGSEEPYCG6LPYLWLNXQIZV23KHL5FI4DJJI3YYPT4LVECP2EFD",
-  "recordedAt": "2026-12-24T18:35:30.382Z"
+  "packages": [
+    {
+      "name": "@stellar/stellar-sdk",
+      "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q"
+    }
+  ],
+  "watchers": [
+    {
+      "name": "Vercel, every minute",
+      "address": "GA3AXRQUKMN6KCGTWIN7TMO3NI33SXPCSS72DWEDUAEHWZ5KPBOXWWOA"
+    },
+    {
+      "name": "GitHub Actions, every five minutes",
+      "address": "GD6CDESDHVPVLAOS75PYBQ7TTW7FDBQL62VP55CIDKFGUCNSJWHERANS"
+    }
+  ],
+  "demoVault": "CC574DKVTJIEFRXCPNFBTDDOSDHXOPYNF5PVQZWBZZPIP5PQAXQCGZNT",
+  "recordedAt": "2026-12-25T20:15:05.369Z"
 }

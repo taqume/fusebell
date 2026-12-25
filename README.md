@@ -11,7 +11,7 @@ When a crypto wallet's code is hijacked, the first bot to prove it on Stellar ea
 
 Until that proof arrives, a thief with one device can send new recipients no more than the daily limit. Anything larger waits 24 hours, and a proof in that time cancels it.
 
-**[▶ Try it live](https://fusebell.vercel.app)** (no wallet, no install) · **[2-minute video](https://www.youtube.com/watch?v=Tc9nykdl2d8)** · **[Contract on testnet](https://stellar.expert/explorer/testnet/contract/CAOF2LD2JR7S2ERFUMP3AFVHCDTM2WMHIPHNJBJOWCZI7M6RIOSUZGLH)**
+**[▶ Try it live](https://fusebell.vercel.app)** (no wallet, no install) · **[2-minute video](https://www.youtube.com/watch?v=Tc9nykdl2d8)** · **[Contract on testnet](https://stellar.expert/explorer/testnet/contract/CDZCVMIAM7AN5E553H4E2HJQ3BZWZSSXR3EN754HPLMD557ODFZ4LVL2)**
 
 [![One stolen key, two accounts: one loses 3,000, one refuses](docs/media/replay.gif)](https://fusebell.vercel.app/#replay)
 
@@ -57,18 +57,18 @@ The evidence is npm's own signature, checked inside the contract. Nobody votes, 
 
 | What happened | Result | Transaction |
 |---|---|---|
-| Real `@nx/devkit` 21.5.0 signature reported | bot paid, accounts locked | [`4daea219`](https://stellar.expert/explorer/testnet/tx/4daea219be65e92684bc285f93441014d88f0b14157e76b084d4ae2bd441d474) |
-| Thief's transfer, valid seconds earlier | **refused** | [`eddb4492`](https://stellar.expert/explorer/testnet/tx/eddb44924973fc7116895d7ef60ee3e156750862e6050589e66b8575bd449d53) |
-| Same theft on an account without Fusebell | thief gets the money | [`0960d6e8`](https://stellar.expert/explorer/testnet/tx/0960d6e84f62dded9ca54008da3e7316dabfcfaa083585e43177fea215da4230) |
-| Rent to a saved recipient during the lock | paid | [`fa2713c4`](https://stellar.expert/explorer/testnet/tx/fa2713c46402efa894c3787c89ce729d2d565d46cb836762f270b576481dd899) |
-| False claim against a healthy package | cancelled, claimant loses the deposit | [`76f50b4b`](https://stellar.expert/explorer/testnet/tx/76f50b4bd781afb8e86b7d4b55c1537707755127a1aa242cf9e31c287f6bd3be) |
+| Real `@nx/devkit` 21.5.0 signature reported | bot paid, accounts locked | [`055218d3`](https://stellar.expert/explorer/testnet/tx/055218d3197b9e69e0ded0daaa78524c98e908c7d9d3d213bcdd8bb030112b8a) |
+| Thief's transfer, valid seconds earlier | **refused** | [`58f73221`](https://stellar.expert/explorer/testnet/tx/58f73221a6e5e3fffec403d1079baf2059b747c4ded5e938f678584a431e2b13) |
+| Same theft on an account without Fusebell | thief gets the money | [`0de29b8e`](https://stellar.expert/explorer/testnet/tx/0de29b8e90c67dcb5736191c6e045f76dee010d9dafc93ed88cebb51c111cd66) |
+| Rent to a saved recipient during the lock | paid | [`f6ef5147`](https://stellar.expert/explorer/testnet/tx/f6ef51479667bcc139710d18337c67cf40f2155cc337f5f09d66c24210ed79d8) |
+| False claim against a healthy package | cancelled, claimant loses the deposit | [`c26c8b2d`](https://stellar.expert/explorer/testnet/tx/c26c8b2dfafa037546f12b01941eed43d958e334f6fb8bb1fa5d0639132361ff) |
 | Our own npm package released without approval | caught by our watcher in 15 s, a thief refused on [an account that follows it](docs/EVIDENCE.md#our-own-package) | [`a648073b`](https://stellar.expert/explorer/testnet/tx/a648073b88b047bb5dfab74c812d37988b12c7cfe1c9db3cb8ad08a2dc24ea87) |
 
 | Contract | Testnet address |
 |---|---|
-| Registry | [`CAOF2LD2JR7S2ERFUMP3AFVHCDTM2WMHIPHNJBJOWCZI7M6RIOSUZGLH`](https://stellar.expert/explorer/testnet/contract/CAOF2LD2JR7S2ERFUMP3AFVHCDTM2WMHIPHNJBJOWCZI7M6RIOSUZGLH) |
+| Registry | [`CDZCVMIAM7AN5E553H4E2HJQ3BZWZSSXR3EN754HPLMD557ODFZ4LVL2`](https://stellar.expert/explorer/testnet/contract/CDZCVMIAM7AN5E553H4E2HJQ3BZWZSSXR3EN754HPLMD557ODFZ4LVL2) |
 | Account policy | [`CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX`](https://stellar.expert/explorer/testnet/contract/CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX) |
-| Demo vault | [`CBX2RDIGSEEPYCG6LPYLWLNXQIZV23KHL5FI4DJJI3YYPT4LVECP2EFD`](https://stellar.expert/explorer/testnet/contract/CBX2RDIGSEEPYCG6LPYLWLNXQIZV23KHL5FI4DJJI3YYPT4LVECP2EFD) |
+| Demo vault | [`CC574DKVTJIEFRXCPNFBTDDOSDHXOPYNF5PVQZWBZZPIP5PQAXQCGZNT`](https://stellar.expert/explorer/testnet/contract/CC574DKVTJIEFRXCPNFBTDDOSDHXOPYNF5PVQZWBZZPIP5PQAXQCGZNT) |
 
 npm removed this release within hours. We use only its public signature, never its code.
 
@@ -132,7 +132,7 @@ No account and no setup. It reads your `package-lock.json` and stops on releases
 - We read the build records of **823** releases of the 27 packages where the dependency rule is offered. Every signature is right, and no package ever changed its repository's number, although three of the repositories were renamed.
 - npm's real signatures on **20 malicious releases from known attacks**, including chalk, debug, axios, xrpl and @ensdomains/ensjs, are all accepted as proof.
 - Someone outside the team, invited by us, built a vault on the live site with their own Varial (formerly Freighter) key and passkey, and [paid with both](https://stellar.expert/explorer/testnet/tx/99f2a48b382ef52681c01f40d7b66bb91fe11b46e7e5de2356f8a1b5abe6d203).
-- **68 contract tests**, most of them attacks, plus 24 end-to-end tests. CI runs them on every push.
+- **75 contract tests**, most of them attacks, plus 24 end-to-end tests. CI runs them on every push.
 - One of them plays random sequences of reports, claims, payouts and withdrawals. After every step, the registry holds exactly the bounties, deposits and waiting rewards it owes.
 - CI also rebuilds every contract from source and gets the [committed files](contracts/wasm/SHA256SUMS), byte for byte. The contracts on testnet run these files.
 
