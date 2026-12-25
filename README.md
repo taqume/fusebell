@@ -53,7 +53,7 @@ The evidence is npm's own signature, checked inside the contract. Nobody votes, 
 
 ## See it on Stellar
 
-**Live run on 24 December 2026 (UTC):** npm listed an unapproved release of our own package at 18:54:54. Our watcher proved it on Stellar at 18:55:09, and an account that follows the package refused a thief at 18:55:14. [Twenty seconds in all](docs/EVIDENCE.md#our-own-package).
+**Live run on 25 December 2026 (UTC):** npm listed an unapproved release of our own package at 20:28:43. Our watcher proved it on Stellar at 20:29:09, and an account that follows the package refused a thief at 20:29:14. [31 seconds in all](docs/EVIDENCE.md#our-own-package).
 
 | What happened | Result | Transaction |
 |---|---|---|
@@ -62,7 +62,7 @@ The evidence is npm's own signature, checked inside the contract. Nobody votes, 
 | Same theft on an account without Fusebell | thief gets the money | [`0de29b8e`](https://stellar.expert/explorer/testnet/tx/0de29b8e90c67dcb5736191c6e045f76dee010d9dafc93ed88cebb51c111cd66) |
 | Rent to a saved recipient during the lock | paid | [`f6ef5147`](https://stellar.expert/explorer/testnet/tx/f6ef51479667bcc139710d18337c67cf40f2155cc337f5f09d66c24210ed79d8) |
 | False claim against a healthy package | cancelled, claimant loses the deposit | [`c26c8b2d`](https://stellar.expert/explorer/testnet/tx/c26c8b2dfafa037546f12b01941eed43d958e334f6fb8bb1fa5d0639132361ff) |
-| Our own npm package released without approval | caught by our watcher in 15 s, a thief refused on [an account that follows it](docs/EVIDENCE.md#our-own-package) | [`a648073b`](https://stellar.expert/explorer/testnet/tx/a648073b88b047bb5dfab74c812d37988b12c7cfe1c9db3cb8ad08a2dc24ea87) |
+| Our own npm package released without approval | caught by our watcher in 26 s, a thief refused on [an account that follows it](docs/EVIDENCE.md#our-own-package) | [`5c797346`](https://stellar.expert/explorer/testnet/tx/5c797346c167e79a56236d09dff85c4e89db7adcb356d867057d6efb6c161519) |
 
 | Contract | Testnet address |
 |---|---|
