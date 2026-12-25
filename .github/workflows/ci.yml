@@ -28,7 +28,11 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+      # In this repository, npx would run the unbuilt CLI of the workspace instead of npm's.
+      - run: mkdir "$RUNNER_TEMP/project" && cp package.json package-lock.json "$RUNNER_TEMP/project"
       - uses: taqume/fusebell@v1.1.0
+        with:
+          working-directory: ${{ runner.temp }}/project
 
   typescript:
     name: TypeScript tests on Node ${{ matrix.node }}
