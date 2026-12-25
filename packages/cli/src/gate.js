@@ -4,6 +4,8 @@ import {
   NpmError,
   fromBase64,
   getPackage,
+  guardOwner,
+  guardVersion,
   readRecord,
   readRegistryConfig,
   readReleases,
@@ -11,7 +13,14 @@ import {
   utf8,
 } from "#core";
 import { Keypair } from "#stellar";
-import { loadKey, readProject, server, writeProject } from "./project.js";
+import {
+  DEFAULT_REGISTRY,
+  PROJECT_FILE,
+  loadKey,
+  readProject,
+  server,
+  writeProject,
+} from "./project.js";
 import { integrityOf, readTarball } from "./tarball.js";
 import { readSigners } from "./team.js";
 import { print } from "./text.js";
@@ -54,8 +63,11 @@ export function readLockfiles(folder = ".") {
   return [...new Map(found.map((entry) => [JSON.stringify(entry), entry])).values()];
 }
 
-/** Reasons to stop, or an empty list. `releases` maps `name@version` to what npm lists. */
-export function judgeDependencies(dependencies, { releases, accepted, now }) {
+/**
+ * Reasons to stop, or an empty list. `releases` maps `name@version` to what npm lists. A release in
+ * `vouched` need not be old.
+ */
+export function judgeDependencies(dependencies, { releases, accepted, vouched = new Set(), now }) {
   const reasons = [];
   for (const { name, version, integrity, outside, bundled } of dependencies) {
     const id = `${name}@${version}`;
@@ -76,7 +88,7 @@ export function judgeDependencies(dependencies, { releases, accepted, now }) {
       continue;
     }
     const hours = release.publishedAt ? (now - release.publishedAt.getTime()) / 3_600_000 : 0;
-    if (hours < MIN_AGE_HOURS) {
+    if (hours < MIN_AGE_HOURS && !vouched.has(id)) {
       reasons.push(`${id} is ${Math.floor(hours)} hours old, ${MIN_AGE_HOURS} are required`);
     }
   }
@@ -101,53 +113,121 @@ export function acceptedExceptions(exceptions, members) {
   return accepted;
 }
 
-async function readReleasesOnNpm(dependencies) {
+/** What npm lists for every dependency that comes from there. */
+async function readPackages(dependencies) {
   const names = [...new Set(dependencies.filter((d) => !d.outside).map(({ name }) => name))];
-  const releases = new Map();
+  const packages = [];
   const next = async () => {
     for (let name = names.pop(); name; name = names.pop()) {
       const found = await getPackage(name).catch((error) => {
         if (error instanceof NpmError && error.status === 404) return null;
         throw error;
       });
-      for (const release of found?.releases ?? []) {
-        releases.set(`${name}@${release.version}`, release);
-      }
+      if (found) packages.push(found);
     }
   };
   await Promise.all(Array.from({ length: REQUESTS_AT_ONCE }, next));
-  return releases;
+  return packages;
 }
 
 /**
- * Exits with 1 if a dependency should wait. With a package file it also checks that two members
- * approved this very file.
+ * Exits with 1 if a dependency should wait. Works in every project. A team's own project also
+ * checks its records, and with a package file that two members approved this very file.
  */
 export async function gate(file) {
-  const project = readProject();
+  const project = existsSync(PROJECT_FILE) ? readProject() : null;
+  if (file && !project) throw new Error(`No ${PROJECT_FILE} here, so no team can approve a file`);
   const dependencies = readLockfiles();
-  const [releases, { signers }] = await Promise.all([
-    readReleasesOnNpm(dependencies),
-    readSigners(project.team),
+  const [packages, { signers }] = await Promise.all([
+    readPackages(dependencies),
+    project ? readSigners(project.team) : { signers: [] },
   ]);
+  const releases = new Map(
+    packages.flatMap((pkg) => pkg.releases.map((r) => [`${pkg.name}@${r.version}`, r])),
+  );
   const members = signers.map(({ address }) => address);
-  const accepted = acceptedExceptions(project.exceptions, members);
+  const accepted = acceptedExceptions(project?.exceptions ?? [], members);
+  const registered = await judgeRegistered(project?.registry ?? DEFAULT_REGISTRY, dependencies, packages);
   const reasons = [
-    ...judgeDependencies(dependencies, { releases, accepted, now: Date.now() }),
-    ...(await judgeRecords(project)),
+    ...judgeDependencies(dependencies, {
+      releases,
+      accepted,
+      vouched: registered.vouched,
+      now: Date.now(),
+    }),
+    ...registered.reasons,
+    ...(project ? await judgeRecords(project) : []),
     ...(file ? [await judgeRelease(project, file)].flat() : []),
   ];
   if (reasons.length) {
     print(`STOP  ${reasons.length} reason(s) not to release`, ...reasons.map((r) => `  ${r}`));
     process.exitCode = 1;
-  } else {
-    print(
-      `OK  ${dependencies.length} dependencies checked`,
-      file
-        ? `OK  ${file} is approved`
-        : "No package file named, so no approval was checked. Before a release: fusebell gate <tgz>",
-    );
+    return;
   }
+  print(`OK  ${dependencies.length} dependencies checked`);
+  if (registered.approved.length) print(...registered.approved.map((line) => `OK  ${line}`));
+  if (file) print(`OK  ${file} is approved`);
+  else if (project) {
+    print("No package file named, so no approval was checked. Before a release: fusebell gate <tgz>");
+  }
+}
+
+/**
+ * Judges the dependencies whose team registered them. The team's guard release on npm names its
+ * account, so nobody has to configure it.
+ */
+async function judgeRegistered(registry, dependencies, packages) {
+  const guarded = packages.flatMap((pkg) => {
+    // Removed versions count too: a thief must not be able to take the team's guard away.
+    const owners = pkg.allVersions.map(guardOwner).filter(Boolean);
+    return owners.length ? [{ pkg, owners }] : [];
+  });
+  const judged = { reasons: [], approved: [], vouched: new Set() };
+  if (!guarded.length) return judged;
+  const { approvalLag } = await readRegistryConfig(server, registry);
+  await Promise.all(
+    guarded.map(async ({ pkg, owners }) => {
+      const { name } = pkg;
+      // Whoever takes a package over could add an account of their own.
+      if (owners.length > 1) {
+        judged.reasons.push(`${name}: ${owners.length} Stellar accounts claim this package`);
+        return;
+      }
+      const [owner] = owners;
+      const record = await readRecord(server, registry, { name, owner });
+      // Without a record of its own package, a guard release says nothing.
+      if (!record || record.window !== null) return;
+      const installed = dependencies.filter((dependency) => dependency.name === name);
+      const versions = [...new Set(installed.map(({ version }) => version))];
+      const states = await readReleases(server, registry, { name, owner }, versions);
+      const facts = { pkg, owner, record, approvalLag, now: Date.now() };
+      for (const version of versions) {
+        const { reason, approval, vouched } = judgeApproval(version, states.get(version), facts);
+        if (reason) judged.reasons.push(reason);
+        if (approval) judged.approved.push(approval);
+        if (vouched) judged.vouched.add(`${name}@${version}`);
+      }
+    }),
+  );
+  return judged;
+}
+
+/** What a registered team said about one release of its package. */
+export function judgeApproval(version, { approval, closed }, facts) {
+  const { pkg, owner, record, approvalLag, now } = facts;
+  const id = `${pkg.name}@${version}`;
+  if (closed) return { reason: `${id} was reported on Stellar` };
+  if (record.inBaseline(version)) return { approval: `${id} is older than its team's record` };
+  const release = pkg.releases.find((candidate) => candidate.version === version);
+  const inTime =
+    release?.publishedAt &&
+    approval?.integrity === release.integrity &&
+    (approval.at + approvalLag) * 1_000 <= release.publishedAt.getTime();
+  if (!inTime) return { reason: `${id}: its team did not approve this file on Stellar in time` };
+  // A thief could register a package as well, so a new account speeds nothing up.
+  const since = Date.parse(pkg.publishedAt.get(guardVersion(owner)) ?? "");
+  const vouched = now - since >= MIN_AGE_HOURS * 3_600_000;
+  return { approval: `${id} was approved by ${owner}`, vouched };
 }
 
 async function judgeRecords({ registry, team, packages }) {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -64,4 +65,10 @@ test("a check that cannot run exits with 2", () => {
     assert.match(stderr, message);
   }
   assert.equal(run("--help").status, 0);
+});
+
+test("the GitHub Action runs this very version", () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const { version } = JSON.parse(read("../package.json"));
+  assert.ok(read("../../../action.yml").includes(`fusebell@${version} gate`));
 });

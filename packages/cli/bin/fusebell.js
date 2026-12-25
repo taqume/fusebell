@@ -15,7 +15,8 @@ Release
   pack                    build the exact file to publish
   approve <file.tgz>      rebuild it from source, show the changes, sign the approval
   sign <file> [--yes]     second member: show, sign and send a prepared transaction
-  gate [file.tgz]         stop on young or reported dependencies, or a file without approval
+  gate [file.tgz]         stop on dependencies that are young, reported or not approved by their
+                          registered team, or on a file without approval. Works in any project
   accept <package@version>  let one young dependency through, needs two members
 
 Watch

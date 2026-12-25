@@ -1,0 +1,20 @@
+name: Fusebell gate
+description: Stops the build on npm dependencies that are too young, reported on Stellar, or not approved by the team that registered them.
+branding:
+  icon: bell
+  color: green
+inputs:
+  working-directory:
+    description: Folder with the package-lock.json.
+    default: .
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      with:
+        node-version: 24
+        package-manager-cache: false
+    # One exact version, and before npm ci: a poisoned dependency must not get to run its scripts.
+    - run: npx --yes fusebell@1.1.0 gate
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}

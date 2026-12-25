@@ -1,4 +1,4 @@
-import { Address, hash } from "@stellar/stellar-sdk/base";
+import { Address, StrKey, hash } from "@stellar/stellar-sdk/base";
 import { compareBytes, concat, utf8 } from "./bytes.js";
 
 const DIGEST_LENGTH = 16;
@@ -7,6 +7,12 @@ const GUARD_PREFIX = "0.0.0-guard.";
 /** The version a team publishes once to link its package to its Stellar account. */
 export function guardVersion(owner: string): string {
   return GUARD_PREFIX + owner;
+}
+
+/** The account a guard version names, or null for any other version. */
+export function guardOwner(version: string): string | null {
+  const owner = version.startsWith(GUARD_PREFIX) ? version.slice(GUARD_PREFIX.length) : "";
+  return StrKey.isValidEd25519PublicKey(owner) ? owner : null;
 }
 
 export function addressXdr(address: string): Uint8Array {

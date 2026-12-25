@@ -89,6 +89,19 @@ cd fusebell && npm ci && npm run judge
 
 It takes about 2 minutes and prints PASS or FAIL with an explorer link for every row above. The waiting times are shortened for the run; the rules are the same. No Docker, no Rust, no keys to set up.
 
+**In your own project**
+
+```sh
+npx fusebell gate
+```
+
+No account and no setup. It reads your `package-lock.json` and stops on releases younger than 72 hours, on files npm does not list, and on any release that its registered team did not approve on Stellar. The same check in GitHub Actions, before `npm ci`:
+
+```yaml
+- uses: actions/checkout@v6
+- uses: taqume/fusebell@v1.1.0
+```
+
 ## Why Stellar
 
 - **Proof on chain.** Stellar verifies npm's P-256 signatures natively. One proof costs about 0.05 XLM.

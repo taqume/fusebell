@@ -32,6 +32,8 @@ Nobody else has a say. There is no admin key, no vote and no server between the 
 | Team is tricked into approving a bad file | Each member's own computer rebuilds the release from its source and shows what changed. One guard can raise panic | [release.js](../packages/cli/src/release.js), judge row 11 |
 | A release's packing scripts read a member's key during the review | They are shown first and run only after a yes. Without such scripts, the review runs no code of the release | [release.test.js](../packages/cli/test/release.test.js) |
 | Fresh poisoned dependency with a proper record | `fusebell gate` refuses releases younger than 72 hours | [gate.test.js](../packages/cli/test/gate.test.js) |
+| Unapproved release of a registered package reaches another project | `fusebell gate` finds the team's account on npm and refuses what that account did not approve on Stellar in time | [registered.test.js](../packages/cli/test/registered.test.js) |
+| Thief registers someone else's package | Two accounts that claim one package stop the gate. A registration younger than 72 hours speeds nothing up, and the output names the account that approved | registered.test.js |
 | The wallet lies about a payment | The second device signs on a page of another domain, which has no runtime dependency, decodes the request itself and refuses what it cannot show | [approve.spec.js](../e2e/approve.spec.js) |
 | Passkey used by another site | The verifier contract compares the hash of the page's domain | [verifier tests](../contracts/verifier-passkey/src/tests.rs) |
 | Shared exchange address | The customer number is part of the recipient | [policy tests](../contracts/policy/src/tests.rs) |
@@ -45,6 +47,7 @@ Where the protection ends, and what holds there.
 - **Around the end of the limit's window** two daily limits can be spent within minutes. The window lasts 24 hours from the first payment.
 - **A saved recipient** can always be paid with one device. Whoever saves a wrong address loses that protection.
 - **An authorised bad release** is not an incident. If two members approve malicious code, only the panic button is left.
+- **A package that no team registered** has no approvals to compare with. For its releases, the gate checks the age, the source and the file.
 - **Version names** can have up to 128 characters in a report. The longest of our 2,016 real ones has 46. For a longer one, a guard raises panic.
 - **Packing scripts a member agreed to** run with that member's rights. A computer or container that holds only the signing key keeps other keys out of reach.
 - **Dependencies** can be watched only if their releases almost always have a publish record. 27 of the 71 packages we measured qualify.
