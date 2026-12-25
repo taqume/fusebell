@@ -21,24 +21,28 @@ const environment = Object.fromEntries(
 );
 
 /** Commits a small package and builds its file. `scripts` note in `ran` that they ran. */
-function commitPackage(t, scripts) {
+function commitPackage(t, scripts, { npmrc, pack = ["--ignore-scripts"] } = {}) {
   const folder = mkdtempSync(join(tmpdir(), "fusebell-test-"));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   const source = join(folder, "source");
   const ran = join(folder, "ran");
   mkdirSync(source);
-  const run = (command, ...args) => execFileSync(command, args, { cwd: source, encoding: "utf8" });
-  const noting = Object.fromEntries(
-    scripts.map((name) => [name, `node -e "fs.appendFileSync('${ran}', '${name} ')"`]),
-  );
+  const run = (command, ...args) =>
+    execFileSync(command, args, { cwd: source, encoding: "utf8", env: environment });
+  const noting = Array.isArray(scripts)
+    ? Object.fromEntries(
+        scripts.map((name) => [name, `node -e "fs.appendFileSync('${ran}', '${name} ')"`]),
+      )
+    : scripts;
   const manifest = { name: "fusebell-test-only", version: "1.0.0", scripts: noting };
   writeFileSync(join(source, "package.json"), JSON.stringify(manifest));
   writeFileSync(join(source, "index.js"), "");
+  if (npmrc) writeFileSync(join(source, ".npmrc"), npmrc);
   writeFileSync(join(source, "fusebell.json"), JSON.stringify(PROJECT));
   run("git", "init", "--quiet");
   run("git", "add", ".");
   run("git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "--quiet", "--message", "t");
-  run("npm", "pack", "--silent", "--ignore-scripts");
+  run("npm", "pack", "--silent", ...pack);
   // npm 10 runs `prepare` even so. Only what the review runs counts.
   rmSync(ran, { force: true });
   const approve = (...options) =>
@@ -74,6 +78,18 @@ test("a release without packing scripts is reviewed without a question", (t) => 
   const { approve, ran } = commitPackage(t, ["test"]);
   assert.match(approve().stdout, /clean build: matches commit/);
   assert.equal(existsSync(ran), false);
+});
+
+test("a project that forbids scripts still gets the build its release needs", (t) => {
+  // Without its packing script, the review would compare with a package that lacks a file.
+  const scripts = { prepack: `node -e "fs.writeFileSync('built.js', '')"` };
+  const forbidden = { npmrc: "ignore-scripts=true\n", pack: ["--ignore-scripts=false"] };
+  const { approve } = commitPackage(t, scripts, forbidden);
+  assert.match(approve("--yes").stdout, /clean build: matches commit/);
+
+  const { approve: approveQuiet, ran } = commitPackage(t, ["test"], forbidden);
+  assert.match(approveQuiet().stdout, /clean build: matches commit/);
+  assert.equal(existsSync(ran), false, "nothing to run");
 });
 
 test("a review names every command an installation runs", () => {

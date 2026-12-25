@@ -30,6 +30,7 @@ const run = (command, args, cwd) =>
     maxBuffer: 64 * 1024 * 1024,
   });
 
+/** Pass `--ignore-scripts` either way: the project's own `.npmrc` would decide otherwise. */
 function buildTarball(folder, destination, ...options) {
   const pack = ["pack", "--json", "--silent", "--pack-destination", destination, ...options];
   const output = run("npm", pack, folder);
@@ -40,7 +41,7 @@ function buildTarball(folder, destination, ...options) {
 
 /** Builds the exact file to publish. */
 export function pack() {
-  const path = buildTarball(process.cwd(), process.cwd());
+  const path = buildTarball(process.cwd(), process.cwd(), "--ignore-scripts=false");
   const name = relative(process.cwd(), path);
   print(
     `File       ${name}`,
@@ -114,7 +115,7 @@ async function rebuild({ yes } = {}) {
     if (LOCK_FILES.some((name) => existsSync(join(source, name)))) {
       run("npm", ["ci", "--ignore-scripts", "--silent"], source);
     }
-    const path = buildTarball(packageFolder, folder, ...(building.length ? [] : ["--ignore-scripts"]));
+    const path = buildTarball(packageFolder, folder, `--ignore-scripts=${!building.length}`);
     return {
       rebuilt: integrityOf(path),
       commit: commit.slice(0, 12),
