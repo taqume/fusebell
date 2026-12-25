@@ -35,7 +35,7 @@ const STEPS: Record<
   },
   claimed: {
     title: "A bot brings npm's signature",
-    text: "The contract verifies npm's real signature on @nx/devkit 21.5.0. The build record of nx's own repository could still disprove the claim.",
+    text: "The contract verifies npm's real signature on @nx/devkit 21.5.0. A build record from nx's repository could still disprove it.",
     lines: { "guarded-warning": "npm's signature verified", "guarded-devices": "Two devices" },
   },
   stolen: {
