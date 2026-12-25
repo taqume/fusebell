@@ -1,0 +1,16 @@
+{
+  "name": "fusebell-demo-dependency",
+  "version": "1.0.0",
+  "description": "Harmless demo package of Fusebell. It plays a wallet's dependency.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/taqume/fusebell.git",
+    "directory": "examples/demo-dependency"
+  },
+  "type": "module",
+  "exports": "./index.js",
+  "files": [
+    "index.js"
+  ]
+}
