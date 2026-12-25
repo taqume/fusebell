@@ -24,7 +24,7 @@ A wallet is built from hundreds of npm packages. Steal one publishing account, a
 | When | What happened |
 |---|---|
 | Mar 2026 | [axios 1.14.1](https://www.stepsecurity.io/blog/axios-compromised-on-npm-malicious-versions-drop-remote-access-trojan) was hijacked. It was live for almost three hours, and the official Stellar SDK's version range accepted it |
-| Dec 2025 | A hijacked [Trust Wallet release](https://trustwallet.com/blog/announcements/trust-wallet-browser-extension-v268-incident-community-update) took about $8.5M from its users |
+| Dec 2025 | A fake update of the [Trust Wallet browser extension](https://trustwallet.com/blog/announcements/trust-wallet-browser-extension-v268-incident-community-update) took about $8.5M from its users. The thieves had its store key, which Trust Wallet links to the npm worm of November |
 | Aug 2025 | The build tool [nx](https://nx.dev/blog/s1ngularity-postmortem) was hijacked for four hours. Its team noticed because the malicious releases lacked npm's publish record, the same gap that Fusebell proves on chain |
 
 Stellar knows the problem too. After the npm attack of September 2025, the Stellar Development Foundation [audited every project](https://stellar.org/blog/developers/npm-supply-chain-attack-response) in its GitHub organisation. We looked at 209 npm packages built on Stellar's SDK with at least 500 downloads a month. The latest release of 155 has no signed publish record, so a release from a stolen account would look like any other ([method](docs/EVIDENCE.md#packages-built-on-stellar)).
@@ -197,6 +197,6 @@ docs/        design, threat model, evidence, draft SEP
 
 ## Built on
 
-[OpenZeppelin Stellar Contracts](https://github.com/OpenZeppelin/stellar-contracts), [npm registry signatures](https://docs.npmjs.com/about-registry-signatures) and [Sigstore](https://www.sigstore.dev). Paying for proofs has good ancestors: [Instant Karma PKI](https://www.ieee-security.org/TC/SP2017/papers/290.pdf) and [HoneyPause](https://github.com/merklejerk/honeypause). Fusebell brings the idea to npm's own signatures and to users' accounts.
+[OpenZeppelin Stellar Contracts](https://github.com/OpenZeppelin/stellar-contracts), [npm registry signatures](https://docs.npmjs.com/about-registry-signatures) and [Sigstore](https://www.sigstore.dev). Paying for proofs has good ancestors: [Instant Karma PKI](https://www.ieee-security.org/TC/SP2017/papers/290.pdf) and [HoneyPause](https://github.com/merklejerk/honeypause). [3pm](https://github.com/Unchanted/3pm) records approvals of npm releases on chain, and [TAINT](https://github.com/juli/taint) designs payouts for proven tampering. Fusebell brings the idea to npm's own signatures and to users' accounts.
 
 [MIT licence](LICENSE)
