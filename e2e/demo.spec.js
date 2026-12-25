@@ -8,12 +8,12 @@ const LIVE = 150_000;
 /** The first request of a new browser may take ten seconds. */
 const ANSWER = { timeout: 25_000 };
 
-const release = JSON.parse(
-  readFileSync(
-    new URL("../packages/core/test/fixtures/stellar-sdk-17.5.0.json", import.meta.url),
-    "utf8",
-  ),
-);
+const fixture = (file) =>
+  JSON.parse(
+    readFileSync(new URL(`../packages/core/test/fixtures/${file}`, import.meta.url), "utf8"),
+  );
+const release = fixture("stellar-sdk-17.5.0.json");
+const attestations = fixture("stellar-sdk-17.5.0.attestations.json");
 const evidence = JSON.parse(
   readFileSync(new URL("../docs/evidence.json", import.meta.url), "utf8"),
 );
@@ -190,22 +190,23 @@ test("the contract on testnet judges the signature", async ({ page }) => {
   await expect(answer).toContainText("This text has 3 characters");
 });
 
-test("a package's publishers and records are shown", async ({ context, page }) => {
+test("a package's publishers and records are shown", async ({ context, page, problems }) => {
   const time = { [release.version]: "2026-12-01T00:00:00.000Z" };
-  await context.route("https://registry.npmjs.org/**", (route) =>
-    route.request().url().includes("no-such-package")
-      ? route.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" } })
-      : route.fulfill({
-          headers: { "access-control-allow-origin": "*" },
-          json: {
-            name: release.name,
-            maintainers: [{ name: "alice" }, { name: "<b>bob</b>" }],
-            "dist-tags": { latest: release.version },
-            versions: { [release.version]: release },
-            time,
-          },
-        }),
-  );
+  const headers = { "access-control-allow-origin": "*" };
+  let recordsAnswer = true;
+  await context.route("https://registry.npmjs.org/**", (route) => {
+    if (route.request().url().includes("/attestations/")) {
+      return route.fulfill({ status: recordsAnswer ? 200 : 503, headers, json: attestations });
+    }
+    const json = {
+      name: release.name,
+      maintainers: [{ name: "alice" }, { name: "<b>bob</b>" }],
+      "dist-tags": { latest: release.version },
+      versions: { [release.version]: release },
+      time,
+    };
+    return route.fulfill({ headers, json });
+  });
   await page.goto(DEMO);
   const answer = page.locator("#package-answer");
   await page.getByRole("button", { name: "Check", exact: true }).click();
@@ -213,6 +214,13 @@ test("a package's publishers and records are shown", async ({ context, page }) =
   await expect(answer).toContainText("Valid");
   await expect(answer).toContainText("1 of 1 stable releases (100%)");
   await expect(answer).toContainText("does not offer its dependency rule");
+  await expect(answer).toContainText("github.com/stellar/js-stellar-sdk, GitHub's number 33684726");
+
+  recordsAnswer = false;
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  await expect(answer).toContainText("npm does not say");
+  await expect(answer).toContainText("2 account(s)");
+  problems.length = 0;
 });
 
 test("a wrong package name is told apart from a silent npm", async ({ context, page, problems }) => {

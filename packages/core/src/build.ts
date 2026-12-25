@@ -73,20 +73,18 @@ export async function getBuild(
   return response && parseBuild((await response.json()) as AttestationsDocument);
 }
 
-/** The repository a release came from, for showing it. Null if npm or the record does not say. */
+/**
+ * The repository a release came from, for showing it. Null if npm or the record does not say, so
+ * a missing answer here never hides what npm did answer.
+ */
 export async function readBuilder(
   release: Release,
   options?: NpmOptions,
 ): Promise<{ url: string; number: string | null } | null> {
   if (!release.hasPublishRecord) return null;
-  try {
-    const build = await getBuild(release.name, release.version, options);
-    if (!build?.repositoryUrl) return null;
-    return { url: build.repositoryUrl, number: build.repository || null };
-  } catch (error) {
-    if (error instanceof UnsupportedRecordError) return null;
-    throw error;
-  }
+  const build = await getBuild(release.name, release.version, options).catch(() => null);
+  if (!build?.repositoryUrl) return null;
+  return { url: build.repositoryUrl, number: build.repository || null };
 }
 
 /**
