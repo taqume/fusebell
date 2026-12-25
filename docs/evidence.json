@@ -180,6 +180,10 @@
     {
       "name": "fusebell",
       "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q"
+    },
+    {
+      "name": "fusebell-demo-dependency",
+      "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q"
     }
   ],
   "watchers": [
