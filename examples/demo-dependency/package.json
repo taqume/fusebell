@@ -1,6 +1,6 @@
 {
   "name": "fusebell-demo-dependency",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Harmless demo package of Fusebell. It plays a wallet's dependency.",
   "license": "MIT",
   "repository": {
