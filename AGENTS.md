@@ -13,6 +13,8 @@ Proves unauthorised npm releases on Stellar testnet and makes subscribed smart a
 - `apps/demo`, `apps/approve`: the site and the page that holds the passkey. They must stay on different domains.
 - `examples/subscribe`: adds the policy to an existing smart account on testnet. CI runs it.
 - `examples/smart-account-kit`: the same for a wallet made with Smart Account Kit, in a browser. `e2e/smart-account-kit.spec.js` runs it.
+- `action.yml`: the gate as a GitHub Action. It names one exact CLI version, and CI runs the published one.
+- `scripts/measure`: the numbers in the README. They read npm metadata only.
 - `apps/cron`: Cloudflare Worker that wakes the first watcher
 - `deployment.json`, `docs/evidence.json`: addresses and transactions of the main deployment. Scripts write them, the sites read them.
 
@@ -27,6 +29,7 @@ Proves unauthorised npm releases on Stellar testnet and makes subscribed smart a
 | Browser tests | `npm run test:e2e`. Set `BROWSER_PATH` to use an installed Chromium browser. |
 | The attack and the README's results on testnet | `npm run judge` |
 | Format and lint | `npm run lint` |
+| New registries only, after a change of the registry | `npm run deploy -- --registries`, then `docs/DEPLOY.md` |
 | Rebuild wasm | `stellar contract build --out-dir contracts/wasm`, then `shasum -a 256 *.wasm > SHA256SUMS` in that folder. Needs Stellar CLI 30.1.0 or later. |
 
 ## Rules
@@ -37,6 +40,6 @@ Proves unauthorised npm releases on Stellar testnet and makes subscribed smart a
 - After a contract change, rebuild and commit the wasm with its checksums.
 - `fusebell check` output and exit codes are public. Keep them compatible with 0.0.1.
 - Scripts in this repository run the CLI with `node packages/cli/bin/fusebell.js`, not `npx`.
-- Never publish `fusebell` from an agent. Versions 0.0.1, 1.0.0, 1.0.1, 1.0.2, 1.0.3 and 1.0.4 are on npm. Pushing a `v*` tag starts `publish.yml`, so do not push one either.
+- Never publish `fusebell` from an agent. Versions 0.0.1, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4 and 1.1.0 are on npm. Each new version needs the team's approval on Stellar first, see `docs/DEPLOY.md`. Pushing a `v*` tag starts `publish.yml`, so do not push one either.
 - Create RPC servers with `createServer` from core and pass them to contract clients. It rejects answers from an older ledger.
 - Measure reaction time from the `time` field of npm's package document.
