@@ -82,12 +82,38 @@ Set it up once, on npmjs.com under *fusebell → Settings*:
 1. **Trusted publisher.** Choose GitHub Actions and enter the owner `taqume`, the repository `fusebell` and the workflow `publish.yml`. Leave the environment empty, and do not allow `npm publish`. npm drops the entry if nothing is published through it within two days, so add it just before a release.
 2. **Publishing access.** After the first release this way, choose *Require two-factor authentication and disallow tokens*.
 
-For each release:
+The CLI is registered in its own [fusebell.json](../packages/cli/fusebell.json), so every release needs the team's approval on Stellar before npm lists it. Keep this order. A release that npm lists without a counting approval is an incident, and an incident cannot be erased.
 
-```sh
-npm version 1.0.2 --workspace packages/cli --no-git-tag-version
-git commit -am "chore: release the CLI as 1.0.2"
-git tag v1.0.2 && git push origin main v1.0.2
-```
+1. Set the version and push the commit, without a tag:
 
-Then review the version under *Staged Packages* on npmjs.com and approve it.
+   ```sh
+   npm version 1.1.0 --workspace packages/cli --no-git-tag-version
+   git commit -am "chore: release the CLI as 1.1.0"
+   git push origin main
+   ```
+
+2. On that commit and Node 24, build the file and approve it. A second member signs:
+
+   ```sh
+   cd packages/cli
+   node bin/fusebell.js pack
+   node bin/fusebell.js approve fusebell-1.1.0.tgz
+   node bin/fusebell.js sign approve.fusebell-tx
+   ```
+
+3. Wait 15 minutes, until the gate says *is approved*. Only then push the tag:
+
+   ```sh
+   node bin/fusebell.js gate fusebell-1.1.0.tgz
+   git tag v1.1.0 && git push origin v1.1.0
+   ```
+
+4. The workflow stages its own build on npm. Compare it with the approved file:
+
+   ```sh
+   npm stage list fusebell
+   npm stage download <id>
+   openssl dgst -sha512 -binary <file> | base64
+   ```
+
+5. If the result equals the approved integrity after `sha512-`, approve the version with 2FA. If not, run `npm stage reject <id>`.
