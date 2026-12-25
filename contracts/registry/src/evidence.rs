@@ -37,6 +37,17 @@ pub fn check_version(version: &Bytes) -> Result<(), Error> {
     Ok(())
 }
 
+/// A GitHub repository number.
+pub fn check_repository(repository: &Bytes) -> Result<(), Error> {
+    if repository.is_empty()
+        || repository.len() > 20
+        || !repository.iter().all(|c| c.is_ascii_digit())
+    {
+        return Err(Error::InvalidRepository);
+    }
+    Ok(())
+}
+
 pub fn check_integrity(integrity: &Bytes) -> Result<(), Error> {
     let prefix = Bytes::from_slice(integrity.env(), b"sha512-");
     if integrity.len() != INTEGRITY_LEN || integrity.slice(..7) != prefix {

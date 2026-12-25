@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { xdr } from "@stellar/stellar-sdk/base";
 import { describeRecord } from "../src/records.js";
-import { explain, spendable } from "../src/team.js";
+import { confirmRepository, explain, spendable } from "../src/team.js";
 
 const REGISTRY = "CC6ACSIQLHHXO6HQZPXZIKSKGKGTTROM4Y4QVJD7NAX2UFCRK2R6EAT5";
 /** Diagnostic events of real refusals on testnet. */
@@ -48,6 +49,7 @@ test("the reserve and open offers are not spendable", () => {
 test("status shows units, the window and a planned withdrawal", () => {
   const record = {
     window: 1_800,
+    repository: "23088740",
     fee: 500_000_000n,
     pot: 2_000_000_000n,
     count: 0,
@@ -59,7 +61,7 @@ test("status shows units, the window and a planned withdrawal", () => {
   const chosen = { name: "axios", rule: "dependency" };
   assert.deepEqual(describeRecord(chosen, record), [
     "axios",
-    "  rule        dependency, 1800 seconds to show a publish record",
+    "  rule        dependency, built by GitHub repository 23088740, 1800 seconds to show it",
     "  state       quiet, 0 incident(s) so far",
     "  bounty      200 XLM, pays 50 XLM per incident",
   ]);
@@ -70,4 +72,20 @@ test("status shows units, the window and a planned withdrawal", () => {
     lines[4],
     "  leaving     announced 2026-12-24T12:00:00.000Z, withdrawal from 2026-12-31T12:00:00.000Z",
   );
+});
+
+test("a second member signs only for the repository that npm's record names", async (t) => {
+  const fixtures = "../../core/test/fixtures/stellar-sdk-17.5.0.attestations.json";
+  const record = JSON.parse(readFileSync(new URL(fixtures, import.meta.url), "utf8"));
+  let attestations = record;
+  t.mock.method(globalThis, "fetch", async () => Response.json(attestations));
+  const release = (version, hasPublishRecord) => ({ name: "sdk", version, hasPublishRecord });
+  const releases = [release("17.5.0", true), release("17.6.0", false)];
+
+  const line = await confirmRepository(releases, "33684726");
+  assert.match(line, /^sdk@17\.5\.0 .*https:\/\/github\.com\/stellar\/js-stellar-sdk$/);
+  await assert.rejects(confirmRepository(releases, "1"), /not by 1\. Not signed/);
+  await assert.rejects(confirmRepository(releases.slice(1), "1"), /No release .* build record/);
+  attestations = { attestations: [] };
+  await assert.rejects(confirmRepository(releases, "33684726"), /not built by GitHub Actions/);
 });

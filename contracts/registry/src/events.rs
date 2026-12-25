@@ -17,6 +17,7 @@ pub struct Watched {
     pub owner: Address,
     pub fee: i128,
     pub window: u64,
+    pub repository: Bytes,
 }
 
 #[contractevent]

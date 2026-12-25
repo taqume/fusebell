@@ -8,6 +8,7 @@ import {
   isSignedByNpm,
   measureCoverage,
   parseSpec,
+  readBuilder,
   readHeartbeat,
   readRecord,
   registry as registryContract,
@@ -37,6 +38,7 @@ export const runLiveAttack = (onEvent: (event: AttackEvent) => void) =>
     registry: deployment.replayRegistry,
     release: { ...nx, signature: fromHex(nx.signature) },
     before: nx.before,
+    repository: nx.repository,
     window: REPLAY_WINDOW,
     onEvent,
   });
@@ -67,6 +69,7 @@ export interface PackageReport {
   maintainers: string[];
   stable: number;
   recorded: number;
+  builtBy: Awaited<ReturnType<typeof readBuilder>>;
   rule: ReturnType<typeof assessDependencyRule>;
 }
 
@@ -88,6 +91,7 @@ export async function inspectPackage(text: string): Promise<PackageReport> {
     maintainers: pkg!.maintainers,
     stable,
     recorded,
+    builtBy: await readBuilder(release, request),
     rule: assessDependencyRule(pkg!),
   };
 }

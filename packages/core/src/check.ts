@@ -1,3 +1,4 @@
+import { readBuilder } from "./build.js";
 import { measureCoverage, type Coverage } from "./coverage.js";
 import { NpmError, getNpmKeys, getPackage, type NpmKey, type NpmOptions, type Release } from "./npm.js";
 import { verifyNpmSignature } from "./signature.js";
@@ -16,6 +17,8 @@ export interface CheckResult {
   /** npm accounts that can publish the next release. */
   maintainers: string[];
   coverage: Coverage;
+  /** The repository whose build npm has a record of, with GitHub's number for it. */
+  builtBy: { url: string; number: string | null } | null;
 }
 
 /** Splits `name`, `name@1.2.3` and `@scope/name@tag`. */
@@ -74,5 +77,6 @@ export async function check(
     hasPublishRecord: release.hasPublishRecord,
     maintainers: pkg.maintainers,
     coverage: measureCoverage(pkg),
+    builtBy: await readBuilder(release, request),
   };
 }

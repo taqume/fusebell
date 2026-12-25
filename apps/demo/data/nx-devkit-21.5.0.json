@@ -1,6 +1,7 @@
 {
   "name": "@nx/devkit",
   "version": "21.5.0",
+  "repository": "100061716",
   "before": "21.4.1",
   "integrity": "sha512-lQxpTTsRdYDH8uU5RfyVfBOME3Y0fGOvqZgbBbGTaii8ujFspHhmGBcz1odnfoTZo4HLhxDP+dep/u5JtEIYLw==",
   "signature": "5c03f48754b625788e2621c4751c510ec18b081c948a3d7655206a7fe47c3bec0ceaadaae12f21f280b2627083a58492e256077cdf32e8d5841f5add75862d26"

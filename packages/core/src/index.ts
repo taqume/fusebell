@@ -1,3 +1,4 @@
+export * from "./build.js";
 export * from "./bytes.js";
 export * from "./check.js";
 export * from "./coverage.js";

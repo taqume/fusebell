@@ -14,9 +14,13 @@ fn hijacked_axios_is_caught_without_its_authors() {
 
     s.advance(WINDOW - 1);
     assert_eq!(s.settle(&bad, &owner), fails(Error::ChallengeOpen));
-    for (_, record) in healthy() {
+    for (_, record) in builds() {
         let foreign = s.refute(&bad, &owner, &record, &s.hunter);
-        assert_eq!(foreign, Err(Failure::Trap), "another package's record");
+        assert_eq!(
+            foreign,
+            fails(Error::InvalidBuildProof),
+            "another package's record"
+        );
     }
     s.advance(1);
     assert_eq!(s.settle(&bad, &owner), Ok(FEE));
@@ -27,7 +31,7 @@ fn hijacked_axios_is_caught_without_its_authors() {
 
 #[test]
 fn false_claim_costs_the_deposit_and_ends_the_caution() {
-    for (release, record) in healthy() {
+    for (release, record) in builds() {
         let s = Setup::real();
         let owner = s.watch(release.name, &["0.0.1"]);
         let defender = Address::generate(&s.e);
@@ -47,7 +51,7 @@ fn false_claim_costs_the_deposit_and_ends_the_caution() {
 
 #[test]
 fn the_record_wins_even_after_the_window() {
-    let (release, record) = healthy().remove(0);
+    let (release, record) = builds().remove(0);
     let s = Setup::real();
     let owner = s.watch(release.name, &["0.0.1"]);
     s.accuse(&release, &owner, 1).unwrap();

@@ -1,7 +1,13 @@
 // Measures how often the dependency rule would have raised a false alarm on popular packages.
 // Reads npm metadata only. Writes docs/measurements/dependency-rule.json.
 import { mkdirSync, writeFileSync } from "node:fs";
-import { assessDependencyRule, getPackage } from "@fusebell/core";
+import {
+  assessDependencyRule,
+  getBuild,
+  getPackage,
+  readBuildProof,
+  verifyBuildProof,
+} from "@fusebell/core";
 
 /** Popular packages, chosen for their downloads and their use in wallets, not for their result. */
 const PACKAGES = `
@@ -21,14 +27,52 @@ form-data proxy-from-env tensorlake @subql/common smart-account-kit passkey-kit
   .filter(Boolean);
 const REQUESTS_AT_ONCE = 8;
 
+/** Retries, because this asks npm for hundreds of records. */
+async function readBuild(name, version) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await getBuild(name, version);
+    } catch (error) {
+      if (attempt === 4) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1_000 * 2 ** attempt));
+    }
+  }
+}
+
+/** Reads the build records of the releases the rule would have judged, oldest first. */
+async function judgeBuilds(pkg, { releases, falseAlarms }) {
+  const stable = pkg.releases.filter(({ version }) => !version.includes("-")).slice(-releases);
+  const recorded = stable.filter(({ version }) => !falseAlarms.includes(version));
+  const builds = [];
+  for (const { name, version, integrity } of recorded) {
+    const build = await readBuild(name, version);
+    const proof = build && readBuildProof(build);
+    const valid = proof && (await verifyBuildProof({ name, version, integrity }, proof));
+    if (proof && !valid) throw new Error(`${name}@${version}: the signatures do not match`);
+    builds.push({ version, valid: Boolean(valid), number: build?.repository, url: build?.repositoryUrl });
+  }
+  // A team would have named the repository of the first record.
+  const expected = builds.find(({ number }) => number)?.number;
+  return {
+    records: builds.length,
+    oldFormat: builds.filter(({ valid }) => !valid).map(({ version }) => version),
+    otherRepository: builds
+      .filter(({ valid, number }) => valid && number !== expected)
+      .map(({ version }) => version),
+    addresses: new Set(builds.map(({ url }) => url?.toLowerCase()).filter(Boolean)).size,
+  };
+}
+
 const rows = [];
 const queue = [...PACKAGES];
 await Promise.all(
   Array.from({ length: REQUESTS_AT_ONCE }, async () => {
     for (let name = queue.shift(); name; name = queue.shift()) {
       const pkg = await getPackage(name);
-      const { releases, falseAlarms, rate, offered } = assessDependencyRule(pkg);
-      rows.push({ name, releases, falseAlarms, rate: Number(rate.toFixed(4)), offered });
+      const rule = assessDependencyRule(pkg);
+      const { releases, falseAlarms: withoutRecord, rate, offered } = rule;
+      const row = { name, releases, withoutRecord, rate: Number(rate.toFixed(4)), offered };
+      rows.push(offered ? { ...row, builds: await judgeBuilds(pkg, rule) } : row);
     }
   }),
 );
@@ -36,17 +80,26 @@ rows.sort((a, b) => (a.name < b.name ? -1 : 1));
 
 const sum = (list, value) => list.reduce((total, row) => total + value(row), 0);
 const offered = rows.filter((row) => row.offered);
-const alarms = sum(offered, (row) => row.falseAlarms.length);
+const withoutRecord = sum(offered, (row) => row.withoutRecord.length);
+const oldFormat = sum(offered, ({ builds }) => builds.oldFormat.length);
+const otherRepository = sum(offered, ({ builds }) => builds.otherRepository.length);
+const alarms = withoutRecord + oldFormat + otherRepository;
 const result = {
   measuredAt: new Date().toISOString(),
   method:
     "Up to 50 latest stable releases per package, from its first publish record on. " +
-    "A release without a record counts as a false alarm. The rule is offered from 90% coverage " +
-    "and 10 releases. Known hijacked releases are removed from npm and therefore not counted.",
+    "The rule is offered from 90% coverage and 10 releases. There, a false alarm is a release " +
+    "without a record, with a record in the format of 2023, or built by another repository than " +
+    "the package's first one on record. Known hijacked releases are removed from npm and therefore not counted.",
   packages: rows.length,
   releases: sum(rows, (row) => row.releases),
   offeredPackages: offered.length,
   offeredReleases: sum(offered, (row) => row.releases),
+  buildRecords: sum(offered, ({ builds }) => builds.records),
+  withoutRecord,
+  oldFormat,
+  otherRepository,
+  renamedRepositories: offered.filter(({ builds }) => builds.addresses > 1).length,
   falseAlarms: alarms,
   falseAlarmRate: Number((alarms / sum(offered, (row) => row.releases)).toFixed(4)),
   rows,

@@ -7,7 +7,7 @@ import { explorer } from "./lib/testnet.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const deployment = read("../deployment.json");
-const { before, ...release } = read("../apps/demo/data/nx-devkit-21.5.0.json");
+const { before, repository, ...release } = read("../apps/demo/data/nx-devkit-21.5.0.json");
 
 const run = await runAttack({
   network: TESTNET,
@@ -15,6 +15,7 @@ const run = await runAttack({
   registry: deployment.replayRegistry,
   release: { ...release, signature: fromHex(release.signature) },
   before,
+  repository,
   window: 20,
   onEvent: ({ step, hash, at }) => console.log(at, step.padEnd(8), explorer.transaction(hash)),
 });

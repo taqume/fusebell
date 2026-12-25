@@ -12,7 +12,7 @@ import {
 } from "#core";
 import { StrKey } from "#stellar";
 import { DEFAULT_REGISTRY, PROJECT_FILE, loadKey, readProject, server, writeProject } from "./project.js";
-import { createTeam, depositCommand, missingFunds, packageArguments, propose } from "./team.js";
+import { createTeam, depositCommand, getLatestBuild, missingFunds, packageArguments, propose } from "./team.js";
 import { formatAmount, parseAmount, print } from "./text.js";
 
 const WORKFLOW = ".github/workflows/fusebell.yml";
@@ -177,9 +177,15 @@ async function claim(project, { name }, fee) {
 }
 
 async function watchDependency(project, chosen, fee) {
-  const { allVersions } = await getPackage(chosen.name, { fresh: true });
+  const { allVersions, releases } = await getPackage(chosen.name, { fresh: true });
+  const { id, build } = await getLatestBuild(releases);
+  print(
+    `${id} was built by ${build.repositoryUrl}, GitHub's number ${build.repository}.`,
+    "Every new release has to come from there.",
+  );
   await propose(project, "watch", {
     ...packageArguments(project, chosen),
+    repository: utf8(build.repository),
     baseline: buildBaseline(allVersions),
     fee,
     window: CHALLENGE_WINDOW,

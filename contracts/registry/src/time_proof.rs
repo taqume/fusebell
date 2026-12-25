@@ -50,12 +50,7 @@ pub fn verify(
 fn publish_statement(name: &Bytes, version: &Bytes, sha512: &[u8; SHA512_LEN]) -> Text<1200> {
     let mut out = Text::new();
     out.push(b"{\"_type\":\"https://in-toto.io/Statement/v0.1\",\"subject\":[{\"name\":\"pkg:npm/");
-    if name.get(0) == Some(b'@') {
-        out.push(b"%40");
-        out.push_bytes(&name.slice(1..));
-    } else {
-        out.push_bytes(name);
-    }
+    out.push_package(name);
     out.push(b"@");
     out.push_bytes(version);
     out.push(b"\",\"digest\":{\"sha512\":\"");
@@ -99,7 +94,7 @@ fn signed_entry(proof: &TimeProof, body: &[u8]) -> Text<1500> {
 }
 
 /// Decodes `sha512-<88 base64 characters>`.
-fn decode_integrity(integrity: &Bytes) -> Result<[u8; SHA512_LEN], Error> {
+pub fn decode_integrity(integrity: &Bytes) -> Result<[u8; SHA512_LEN], Error> {
     let mut text = [0u8; INTEGRITY_LEN as usize];
     integrity.copy_into_slice(&mut text);
     let (digits, padding) = text[7..].split_at(86);
@@ -135,13 +130,13 @@ fn decode_char(c: u8) -> Option<u32> {
 
 /// A fixed-size text builder; the contract has no heap. Capacities above fit the longest name
 /// and version that `evidence.rs` accepts.
-struct Text<const N: usize> {
+pub struct Text<const N: usize> {
     buffer: [u8; N],
     len: usize,
 }
 
 impl<const N: usize> Text<N> {
-    fn new() -> Self {
+    pub fn new() -> Self {
         Text {
             buffer: [0; N],
             len: 0,
@@ -152,29 +147,39 @@ impl<const N: usize> Text<N> {
         &self.buffer[..self.len]
     }
 
-    fn to_bytes(&self, e: &Env) -> Bytes {
+    pub fn to_bytes(&self, e: &Env) -> Bytes {
         Bytes::from_slice(e, self.as_slice())
     }
 
-    fn push(&mut self, text: &[u8]) {
+    pub fn push(&mut self, text: &[u8]) {
         self.buffer[self.len..self.len + text.len()].copy_from_slice(text);
         self.len += text.len();
     }
 
-    fn push_bytes(&mut self, text: &Bytes) {
+    pub fn push_bytes(&mut self, text: &Bytes) {
         let end = self.len + text.len() as usize;
         text.copy_into_slice(&mut self.buffer[self.len..end]);
         self.len = end;
     }
 
-    fn push_hex(&mut self, data: &[u8]) {
+    /// A package's name as package URLs spell it.
+    pub fn push_package(&mut self, name: &Bytes) {
+        if name.get(0) == Some(b'@') {
+            self.push(b"%40");
+            self.push_bytes(&name.slice(1..));
+        } else {
+            self.push_bytes(name);
+        }
+    }
+
+    pub fn push_hex(&mut self, data: &[u8]) {
         const DIGITS: &[u8; 16] = b"0123456789abcdef";
         for byte in data {
             self.push(&[DIGITS[(byte >> 4) as usize], DIGITS[(byte & 15) as usize]]);
         }
     }
 
-    fn push_number(&mut self, mut value: u64) {
+    pub fn push_number(&mut self, mut value: u64) {
         let mut digits = [0u8; 20];
         let mut start = digits.len();
         loop {
@@ -188,7 +193,7 @@ impl<const N: usize> Text<N> {
         self.push(&digits[start..]);
     }
 
-    fn push_base64(&mut self, data: &[u8]) {
+    pub fn push_base64(&mut self, data: &[u8]) {
         const DIGITS: &[u8; 64] =
             b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
         for chunk in data.chunks(3) {

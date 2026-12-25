@@ -19,14 +19,17 @@ import {
   isSignedByNpm,
   measureCoverage,
   parseSpec,
+  parseBuild,
   parseTimeProof,
   publicKeyPoint,
+  readBuildProof,
   recordId,
   sealHash,
   signerScVal,
   toHex,
   toRawSignature,
   verifyNpmSignature,
+  verifyBuildProof,
   verifyTimeProof,
   waitForRelease,
 } from "../dist/index.js";
@@ -163,6 +166,29 @@ test("every stored publish record verifies", async () => {
     };
     const release = { name, version, integrity };
     assert.equal(await verifyTimeProof(release, proof, publicKeyPoint(REKOR_KEY)), true, name);
+  }
+});
+
+test("the build's record is parsed and verified as the contract does it", async () => {
+  const build = parseBuild(fixture("stellar-sdk-17.5.0.attestations.json"));
+  const proof = readBuildProof(build);
+  const [name, version, integrity, , repository, certificate, loggedAt, stamp, statement, signature] =
+    table("build_records.tsv")[0];
+  assert.equal(build.repository, repository);
+  assert.equal(build.repositoryUrl, "https://github.com/stellar/js-stellar-sdk");
+  assert.equal(toHex(proof.certificate), certificate);
+  assert.equal(proof.loggedAt, BigInt(loggedAt));
+  assert.equal(toHex(proof.logSignature), stamp);
+  assert.equal(toHex(proof.statement), statement);
+  assert.equal(toHex(proof.signature), signature);
+
+  const release = { name, version, integrity };
+  assert.equal(await verifyBuildProof(release, proof), true);
+  assert.equal(await verifyBuildProof({ ...release, version: "17.5.1" }, proof), false);
+  for (const field of ["certificate", "logSignature", "statement", "signature"]) {
+    const altered = Uint8Array.from(proof[field]);
+    altered[altered.length - 1] ^= 1;
+    assert.equal(await verifyBuildProof(release, { ...proof, [field]: altered }), false, field);
   }
 });
 

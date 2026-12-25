@@ -7,7 +7,7 @@ use soroban_sdk::{
     Address, Bytes, BytesN, Env,
 };
 
-use crate::{evidence, storage, Error, Registry, RegistryClient, TimeProof};
+use crate::{evidence, storage, BuildProof, Error, Registry, RegistryClient, TimeProof};
 
 pub const LAG: u64 = 900;
 pub const WINDOW: u64 = 1800;
@@ -46,6 +46,35 @@ pub fn healthy() -> StdVec<(Signed, StdVec<&'static str>)> {
         .lines()
         .map(|line| (parse_signed(line), line.split('\t').skip(4).collect()))
         .collect()
+}
+
+/// Healthy releases with their repository's number and build record.
+pub fn builds() -> StdVec<(Signed, StdVec<&'static str>)> {
+    include_str!("../../testdata/build_records.tsv")
+        .lines()
+        .map(|line| (parse_signed(line), line.split('\t').skip(4).collect()))
+        .collect()
+}
+
+/// The repository that builds a package. axios has the number 23088740.
+pub fn repository(name: &str) -> &'static str {
+    let known = builds().into_iter().find(|(s, _)| s.name == name);
+    known.map_or("23088740", |(_, record)| record[0])
+}
+
+pub fn build_proof(e: &Env, fields: &[&str]) -> BuildProof {
+    let long = |text: &str| {
+        let byte = |i| u8::from_str_radix(&text[i..i + 2], 16).unwrap();
+        let data: StdVec<u8> = (0..text.len()).step_by(2).map(byte).collect();
+        Bytes::from_slice(e, &data)
+    };
+    BuildProof {
+        certificate: long(fields[1]),
+        logged_at: fields[2].parse().unwrap(),
+        log_signature: BytesN::from_array(e, &hex(fields[3])),
+        statement: long(fields[4]),
+        signature: BytesN::from_array(e, &hex(fields[5])),
+    }
 }
 
 fn parse_signed(line: &'static str) -> Signed {
@@ -229,10 +258,20 @@ impl Setup {
 
     /// Rule B record with a funded bounty.
     pub fn watch(&self, name: &str, versions: &[&str]) -> Address {
+        self.watch_built_by(repository(name), name, versions)
+    }
+
+    pub fn watch_built_by(&self, repository: &str, name: &str, versions: &[&str]) -> Address {
         let owner = Address::generate(&self.e);
         let known = baseline(&self.e, versions);
-        self.client()
-            .watch(&self.b(name), &owner, &known, &FEE, &WINDOW);
+        self.client().watch(
+            &self.b(name),
+            &owner,
+            &self.b(repository),
+            &known,
+            &FEE,
+            &WINDOW,
+        );
         self.mint(&owner, 1000);
         self.client().fund(&self.b(name), &owner, &500);
         owner
@@ -312,9 +351,18 @@ impl Setup {
         proof: &[&str],
         to: &Address,
     ) -> Result<i128, Failure> {
-        let proof = time_proof(&self.e, proof);
+        self.refute_with(s, owner, &build_proof(&self.e, proof), to)
+    }
+
+    pub fn refute_with(
+        &self,
+        s: &Signed,
+        owner: &Address,
+        proof: &BuildProof,
+        to: &Address,
+    ) -> Result<i128, Failure> {
         let (name, version) = (self.b(s.name), self.b(s.version));
-        flatten(self.client().try_refute(&name, owner, &version, &proof, to))
+        flatten(self.client().try_refute(&name, owner, &version, proof, to))
     }
 
     pub fn settle(&self, s: &Signed, owner: &Address) -> Result<i128, Failure> {

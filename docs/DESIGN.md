@@ -6,7 +6,7 @@ Fusebell turns npm's own signature on an unauthorised release into a payment to 
 
 ```mermaid
 flowchart TB
-  npm[(npm registry)] -- "release, signature, publish record" --> W[Watcher]
+  npm[(npm registry)] -- "release, signature, build record" --> W[Watcher]
   W -- "seal, then report or accuse" --> R[Registry contract]
   T[Team account, 2 of 3] -- "claim, watch, approve, clear" --> R
   V[Vault] -- "may I pay this?" --> P[Policy contract]
@@ -24,13 +24,13 @@ flowchart TB
 | Core, CLI, watcher | [packages](../packages) | npm, Sigstore and Stellar helpers, commands, bot |
 | Site, approval page | [apps](../apps) | The live demo and the page that holds the passkey |
 
-No contract has an admin or an upgrade path. The npm key, the Rekor key and the waiting times are fixed when the registry is created.
+No contract has an admin or an upgrade path. The npm key, the Rekor key and the waiting times are fixed when the registry is created. The keys of Sigstore's certificate log are constants in its code.
 
 ## Two rules
 
 **Own package.** The team publishes one empty version named `0.0.0-guard.<its Stellar address>`. npm signs it, and that signature ties the package to the address. From then on every release needs an on-chain approval of its exact file, 900 seconds before it counts. A signed release without one is an incident at once.
 
-**Dependency.** The author does not take part. The team states that every release carries npm's signed publish record. A release without one can be accused against a deposit. Anyone can show the record and take the deposit. If nobody does within 30 minutes, it becomes an incident.
+**Dependency.** The author does not take part. The team names the GitHub repository that builds the package, by the number GitHub gave it. Any release can be accused against a deposit. Anyone can show that this repository built it and take the deposit. If nobody does within 30 minutes, it becomes an incident. A valid record of another repository does not count, [and this is why](decisions/0002-build-repository.md).
 
 ```mermaid
 sequenceDiagram
@@ -42,8 +42,8 @@ sequenceDiagram
   H->>R: accuse(release, npm's signature, salt), pays the deposit
   R-->>A: state: claim pending
   Note over A: new recipients need two devices
-  alt someone shows the publish record
-    H--xR: refute(record): deposit goes to the bringer
+  alt someone shows that the package's repository built it
+    H--xR: refute(build record): deposit goes to the bringer
   else the window passes
     H->>R: settle(): bounty and deposit
     R-->>A: state: incident open
@@ -75,7 +75,8 @@ The policy calls `state(package, owner)` during the payment itself. No message h
 | Seal | `SHA-256(name ‖ version ‖ signature ‖ XDR(owner) ‖ XDR(hunter) ‖ salt)` |
 | Baseline | first 16 bytes of each old version's SHA-256, sorted, found by binary search |
 | Recipient ID | `SHA-256(XDR(address))`. The number of a muxed address is part of it |
-| Publish record | Sigstore's Rekor v1 signed entry timestamp. The contract rebuilds the signed text and reads no JSON |
+| Build record | The build's certificate without its stamp, the stamp of Sigstore's certificate log (P-256, RFC 6962), the statement npm shows and the build's signature over it. The contract reads the repository's number and the build's key from the certificate |
+| Time of a publication | Sigstore's Rekor v1 signed entry timestamp, for approvals that came too late. The contract rebuilds the signed text and reads no JSON |
 | Second device | `SHA-256(XDR({account, context_rule_ids, signature_payload}))`, used as the WebAuthn challenge |
 
 The record ID contains the owner, so nobody can occupy a package's name. The seal contains the hunter, so a copied report earns nothing, and the owner, so nobody can use it up in a record of their own.
@@ -84,4 +85,4 @@ The record ID contains the owner, so nobody can occupy a package's name. The sea
 
 Every write, and every read a payment makes, extends the entries it touches to 60 days. Two large items are extended by those who should pay for them: baselines by their owner, contract code by `npm run extend`.
 
-Decisions that are easy to get wrong are collected with their reasons in [decisions/0001](decisions/0001-contract-rules.md).
+Decisions that are easy to get wrong are collected with their reasons in [decisions/0001](decisions/0001-contract-rules.md) and [0002](decisions/0002-build-repository.md).

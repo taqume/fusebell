@@ -29,7 +29,7 @@ A wallet is built from hundreds of npm packages. Steal one publishing account, a
 
 Stellar knows the problem too. After the npm attack of September 2025, the Stellar Development Foundation [audited every project](https://stellar.org/blog/developers/npm-supply-chain-attack-response) in its GitHub organisation. We looked at 209 npm packages built on Stellar's SDK with at least 500 downloads a month. The latest release of 155 has no signed publish record, so a release from a stolen account would look like any other ([method](docs/EVIDENCE.md#packages-built-on-stellar)).
 
-Bots already spot bad releases quickly. [Gatekeeper](https://github.com/lb2002/gatekeeper), for example, reports flagging confirmed malware about a minute after publication, and [NpmGuard](https://github.com/kryczkal/EthCannes2026) publishes AI audits of packages on chain. But a warning does not stop a transfer. **Fusebell connects proof to the money.** It needs no opinion about the code. npm's own signature is checked against what was allowed, and the accounts react by themselves.
+Bots already spot bad releases quickly. [Gatekeeper](https://github.com/lb2002/gatekeeper), for example, reports flagging confirmed malware about a minute after publication, and [NpmGuard](https://github.com/kryczkal/EthCannes2026) publishes AI audits of packages on chain. But a warning does not stop a transfer. **Fusebell connects proof to the money.** It needs no opinion about the code. npm's own signature is checked against what was allowed, and the accounts react by themselves. A valid npm record is not enough either: for a dependency, the contract also checks which GitHub repository built the release.
 
 ## How it works
 
@@ -45,7 +45,7 @@ flowchart LR
 1. **Lock a small bounty.** It stays yours unless there is an incident.
 2. **Say what is allowed.**
    - *Your own package:* two of three teammates approve each release on chain, at least 15 minutes before it counts.
-   - *A package you depend on:* it must carry the signed publish record it always has. Its author does not need to join. After a claim, anyone has 30 minutes to produce that record.
+   - *A package you depend on:* its own GitHub repository must have built every release. Its author does not need to join. After a claim, anyone has 30 minutes to produce that repository's signed build record.
 3. **Watch.** One command starts your own watcher, so protection does not depend on strangers. The bounty invites other bots to race it.
 4. **Accounts react.** Saved recipients still get paid with one device. New recipients need two.
 
@@ -114,12 +114,13 @@ No account and no setup. It reads your `package-lock.json` and stops on releases
 | Attack | Defence |
 |---|---|
 | Thief moves before the report | Daily limit. Larger transfers wait 24 hours, and a report in that time cancels them |
+| Thief publishes a dependency from a repository of their own | npm gives that release a valid record too. The contract accepts only the record of the package's own repository, known by a number that nobody else can get |
 | Thief hits a dependency | An open claim asks for the second device at once, while anyone can still disprove the claim |
 | Team is tricked into approving a bad file | The approval tool rebuilds the release and shows what changed. Any registered guard can press the panic button |
 | A fresh dependency is poisoned | The release gate refuses dependencies younger than 72 hours or with an open incident |
 | The wallet screen lies about a payment | The approval page runs on its own domain, has no runtime dependencies, and decodes the payment itself |
 | Someone copies a bot's report | Reports are sealed first, then opened. A copy earns nothing |
-| Someone files a false claim | Sigstore's signed record cancels it. The deposit goes to whoever brings the record |
+| Someone files a false claim | The build record of the package's repository cancels it. The deposit goes to whoever brings the record |
 | The team hides an incident | A recorded incident cannot be erased. A seal or Sigstore's time exposes a late approval |
 
 **What it covers:** Fusebell proves that a release was **not authorised**. It protects assets held in smart accounts that carry its policy. It runs on Stellar testnet. [Threat model](docs/THREAT_MODEL.md)
@@ -127,7 +128,8 @@ No account and no setup. It reads your `package-lock.json` and stops on releases
 ## Tested
 
 - **2,016 of 2,016** real npm signatures pass. **8,064 of 8,064** altered copies are refused.
-- **1,066** past releases of 71 popular packages measured. On packages where the dependency rule is offered, it would have raised a false alarm on 0.5% of releases. A false alarm never freezes money: saved recipients work as usual, new ones need the second device.
+- **1,066** past releases of 71 popular packages measured. On packages where the dependency rule is offered, it would have raised a false alarm on 0.7% of releases. A false alarm never freezes money: saved recipients work as usual, new ones need the second device.
+- We read the build records of **823** releases of the 27 packages where the dependency rule is offered. Every signature is right, and no package ever changed its repository's number, although three of the repositories were renamed.
 - npm's real signatures on **20 malicious releases from known attacks**, including chalk, debug, axios, xrpl and @ensdomains/ensjs, are all accepted as proof.
 - Someone outside the team, invited by us, built a vault on the live site with their own Varial (formerly Freighter) key and passkey, and [paid with both](https://stellar.expert/explorer/testnet/tx/99f2a48b382ef52681c01f40d7b66bb91fe11b46e7e5de2356f8a1b5abe6d203).
 - **68 contract tests**, most of them attacks, plus 24 end-to-end tests. CI runs them on every push.

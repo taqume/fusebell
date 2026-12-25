@@ -1,8 +1,9 @@
 // Creates Fusebell's contracts on Stellar testnet and writes their addresses to deployment.json.
 //   npm run deploy
+//   npm run deploy -- --registries    new registries only, all other contracts stay in use
 // Run it again after a testnet reset. The contracts have no admin, so the keys used here are
 // thrown away.
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { REKOR_KEY, publicKeyPoint, utf8 } from "@fusebell/core";
 import { Address, hash, nativeToScVal } from "@stellar/stellar-sdk/base";
 import { currentNpmKey } from "./lib/evidence.mjs";
@@ -19,14 +20,11 @@ const PERIODS = {
   replayRegistry: { approvalLag: 10, window: 20 },
 };
 
-const [a, b, c, d] = await createAccounts(4);
-const [registry, policy, vault, ed25519, passkey] = await Promise.all([
-  upload(a, "registry"),
-  upload(b, "policy"),
-  upload(c, "vault"),
-  upload(d, "verifier_ed25519").then(async (first) => [first, await upload(d, "verifier_passkey")]),
-]).then(([r, p, v, [e, w]]) => [r, p, v, e, w]);
+const FILE = new URL("../deployment.json", import.meta.url);
+const registriesOnly = process.argv.includes("--registries");
 
+const [a, b, c, d] = await createAccounts(4);
+const registry = await upload(a, "registry");
 const createRegistry = (source, { approvalLag, window }) =>
   create(source, registry.wasmHash, [
     nativeToScVal(currentNpmKey()),
@@ -35,34 +33,46 @@ const createRegistry = (source, { approvalLag, window }) =>
     nativeToScVal(approvalLag, { type: "u64" }),
     nativeToScVal(window, { type: "u64" }),
   ]);
-const created = await Promise.all([
-  createRegistry(a, PERIODS.registry),
-  createRegistry(b, PERIODS.replayRegistry),
-  create(c, policy.wasmHash, []),
-  create(d, ed25519.wasmHash, []).then(async (first) => [
-    first,
-    await create(d, passkey.wasmHash, [nativeToScVal(hash(utf8(APPROVAL_HOST)))]),
-  ]),
-]);
-const [main, replay, policyContract, [deviceVerifier, passkeyVerifier]] = created;
 
+/** Accounts hold these addresses, and none of them depends on a registry's code. */
+async function createOthers() {
+  const [policy, vault, [ed25519, passkey]] = await Promise.all([
+    upload(b, "policy"),
+    upload(c, "vault"),
+    upload(d, "verifier_ed25519").then(async (first) => [first, await upload(d, "verifier_passkey")]),
+  ]);
+  const policyContract = await create(b, policy.wasmHash, []);
+  const deviceVerifier = await create(d, ed25519.wasmHash, []);
+  const host = nativeToScVal(hash(utf8(APPROVAL_HOST)));
+  const passkeyVerifier = await create(d, passkey.wasmHash, [host]);
+  return {
+    siteHost: SITE_HOST,
+    approvalHost: APPROVAL_HOST,
+    policy: policyContract.address,
+    deviceVerifier: deviceVerifier.address,
+    passkeyVerifier: passkeyVerifier.address,
+    vaultWasm: Buffer.from(vault.wasmHash).toString("hex"),
+  };
+}
+
+const others = registriesOnly ? JSON.parse(readFileSync(FILE, "utf8")) : await createOthers();
+const main = await createRegistry(a, PERIODS.registry);
+const replay = await createRegistry(a, PERIODS.replayRegistry);
 const deployment = {
   network: "testnet",
   deployedAt: new Date().toISOString(),
-  siteHost: SITE_HOST,
-  approvalHost: APPROVAL_HOST,
+  siteHost: others.siteHost,
+  approvalHost: others.approvalHost,
   token: XLM,
   registry: main.address,
   replayRegistry: replay.address,
-  policy: policyContract.address,
-  deviceVerifier: deviceVerifier.address,
-  passkeyVerifier: passkeyVerifier.address,
-  vaultWasm: Buffer.from(vault.wasmHash).toString("hex"),
+  policy: others.policy,
+  deviceVerifier: others.deviceVerifier,
+  passkeyVerifier: others.passkeyVerifier,
+  vaultWasm: others.vaultWasm,
 };
-writeFileSync(
-  new URL("../deployment.json", import.meta.url),
-  `${JSON.stringify(deployment, null, 2)}\n`,
-);
+writeFileSync(FILE, `${JSON.stringify(deployment, null, 2)}\n`);
 for (const [name, value] of Object.entries(deployment)) {
   console.log(name.padEnd(16), /^C[A-Z2-7]{55}$/.test(value) ? explorer.contract(value) : value);
 }
+await import("./extend.mjs");

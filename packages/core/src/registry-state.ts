@@ -40,6 +40,8 @@ export interface RegistryConfig {
 export interface RecordState {
   /** Challenge window in seconds for a dependency rule, null for the team's own package. */
   window: number | null;
+  /** GitHub's number for the repository that builds the dependency. */
+  repository: string | null;
   fee: bigint;
   pot: bigint;
   /** Proven incidents. Never decreases. */
@@ -148,7 +150,7 @@ export async function readRecord(
     registry,
     keys,
   )) as [
-    { fee: bigint; mode: ["Own"] | ["Dependency", bigint] } | undefined,
+    { fee: bigint; mode: ["Own"] | ["Dependency", bigint, Uint8Array] } | undefined,
     { count: number; open: boolean; paid: boolean; pending: number } | undefined,
     bigint | undefined,
     Uint8Array | undefined,
@@ -157,6 +159,10 @@ export async function readRecord(
   ];
   if (!rule) return null;
   if (!status || !baseline) throw new Error(`The record of ${name} is incomplete or archived`);
+  const [mode, window, repository] = rule.mode;
+  if (mode === "Dependency" && !repository) {
+    throw new Error(`The record of ${name} is in an older registry. Register it in the new one`);
+  }
 
   const digests = new Set<string>();
   const length = versionDigest("").length;
@@ -164,7 +170,8 @@ export async function readRecord(
     digests.add(toHex(baseline.subarray(at, at + length)));
   }
   return {
-    window: rule.mode[0] === "Dependency" ? Number(rule.mode[1]) : null,
+    window: window === undefined ? null : Number(window),
+    repository: repository ? text(repository) : null,
     fee: rule.fee,
     pot: pot ?? 0n,
     count: status.count,

@@ -35,7 +35,7 @@ const STEPS: Record<
   },
   claimed: {
     title: "A bot brings npm's signature",
-    text: "The contract verifies npm's real signature on @nx/devkit 21.5.0. A publish record could still disprove the claim.",
+    text: "The contract verifies npm's real signature on @nx/devkit 21.5.0. The build record of nx's own repository could still disprove the claim.",
     lines: { "guarded-warning": "npm's signature verified", "guarded-devices": "Two devices" },
   },
   stolen: {
@@ -57,7 +57,7 @@ const STEPS: Record<
   },
   settled: {
     title: "The bot is paid",
-    text: "Nobody produced a publish record in time. The claim becomes an incident, and the bounty goes to the bot.",
+    text: "Nobody produced that build record in time. The claim becomes an incident, and the bounty goes to the bot.",
     lines: { "guarded-warning": "Incident, bot paid" },
   },
 };

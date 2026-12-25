@@ -31,9 +31,9 @@ const isoTime = (seconds) => new Date(seconds * 1_000).toISOString();
 
 export function describeRecord({ name, rule }, record) {
   if (!record) return [name, "  no record on Stellar yet"];
-  const { window, open, pending, count, pot, fee, extraKeys, leaving } = record;
+  const { window, repository, open, pending, count, pot, fee, extraKeys, leaving } = record;
   const state = open ? "INCIDENT OPEN" : pending ? `${pending} open claim(s)` : "quiet";
-  const dependency = `dependency, ${window} seconds to show a publish record`;
+  const dependency = `dependency, built by GitHub repository ${repository}, ${window} seconds to show it`;
   const withdrawal = leaving && isoTime(leaving + WITHDRAWAL_NOTICE);
   return [
     name,

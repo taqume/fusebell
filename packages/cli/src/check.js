@@ -26,5 +26,10 @@ function show(result) {
       `  gaps             ${gaps.length} release(s) without one since ${firstRecorded}: ${gaps.slice(-5).join(", ")}`,
     );
   }
+  const { builtBy } = result;
+  if (builtBy) {
+    const number = builtBy.number ? `, GitHub's number ${builtBy.number}` : "";
+    lines.push(`  built by         ${builtBy.url}${number}`);
+  }
   console.log(lines.map(clean).join("\n"));
 }

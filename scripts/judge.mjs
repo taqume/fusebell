@@ -22,7 +22,6 @@ import {
   sealHash,
   sendCall,
   submit,
-  timeProofArgument,
   toBase64,
   toHex,
   transfer,
@@ -32,7 +31,13 @@ import {
   verifyTimeProof,
 } from "@fusebell/core";
 import { Address, Keypair, TransactionBuilder, nativeToScVal } from "@stellar/stellar-sdk/base";
-import { currentNpmKey, hijackedReleases, npmSignatures, recordedReleases } from "./lib/evidence.mjs";
+import {
+  builtReleases,
+  currentNpmKey,
+  hijackedReleases,
+  npmSignatures,
+  recordedReleases,
+} from "./lib/evidence.mjs";
 import { XLM, create, createAccounts, explorer, send, server, upload, xlm } from "./lib/testnet.mjs";
 
 /** Seconds. The main deployment uses 900, 1800 and 86400. */
@@ -98,8 +103,12 @@ async function replay() {
       `challenge window ${WINDOW} s instead of 30 min, payment queue ${QUEUE_DELAY} s instead of 24 h.\n`,
   );
   const npmKey = currentNpmKey();
-  const hijacked = hijackedReleases().find(({ name }) => name === "@nx/devkit");
-  const healthy = recordedReleases().find((r) => r.name === "@stellar/stellar-sdk");
+  const hijacked = {
+    ...hijackedReleases().find(({ name }) => name === "@nx/devkit"),
+    // The number of github.com/nrwl/nx.
+    repository: "100061716",
+  };
+  const healthy = builtReleases().find((r) => r.name === "@stellar/stellar-sdk");
 
   // team watches the hijacked package, other watches a healthy package. hunter is honest, liar is not.
   // `user` is the key that gets stolen. `victim` is the same user without Fusebell.
@@ -150,6 +159,7 @@ async function replay() {
   const watch = (release, owner, before) =>
     call(owner, "watch", {
       ...record(release, owner),
+      repository: utf8(release.repository),
       baseline: buildBaseline([before]),
       fee: BOUNTY,
       window: BigInt(WINDOW),
@@ -172,7 +182,7 @@ async function replay() {
     };
   };
 
-  await Promise.all([protectedAccount(), unprotectedAccount(), falseClaim(), ownPackage()]);
+  await Promise.all([protectedAccount(), unprotectedAccount(), falseClaim(), otherRepository(), ownPackage()]);
 
   async function protectedAccount() {
     const watched = { name: hijacked.name, owner: team.publicKey() };
@@ -332,13 +342,33 @@ async function replay() {
       const { hash, returnValue } = await call(other, "refute", {
         ...record(healthy, other),
         version: utf8(healthy.version),
-        time_proof: timeProofArgument(healthy.timeProof),
+        proof: healthy.proof,
         to: other.publicKey(),
       });
       const ref = { name: healthy.name, owner: other.publicKey() };
       const { count, pending } = await readRecord(server, registry.address, ref);
       expect(returnValue === BOUNTY && !count && !pending, "the claim left a trace");
       return { text: "cancelled, deposit lost", link: explorer.transaction(hash) };
+    });
+  }
+
+  /** A thief who builds in a repository of their own gets a valid record too. */
+  function otherRepository() {
+    return row(13, "Valid build record, but from another repository", async () => {
+      // To this rule, the real builder of the SDK is a stranger: it expects github.com/nrwl/nx.
+      const release = { ...healthy, repository: hijacked.repository };
+      await watch(release, guard, "17.4.0");
+      await call(guard, "fund", { ...record(release, guard), amount: BOUNTY });
+      const { closedAt } = await call(liar, "accuse", await seal(release, guard, liar));
+      const target = { ...record(release, guard), version: utf8(release.version) };
+      const refutation = { ...target, proof: healthy.proof, to: other.publicKey() };
+      const { simulation } = await client(other).refute(refutation);
+      const refusal = `Error(Contract, #${REGISTRY_ERROR.InvalidBuildProof})`;
+      expect(simulation.error?.includes(refusal), "the record counted");
+      await sleep(WINDOW - (Date.now() - closedAt) / 1_000);
+      const settled = await settle(target);
+      expect(settled.returnValue === BOUNTY, "no bounty");
+      return { text: "does not count, bounty paid", link: explorer.transaction(settled.hash) };
     });
   }
 

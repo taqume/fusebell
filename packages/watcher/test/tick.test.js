@@ -54,7 +54,7 @@ function fakeNpm(name) {
 }
 
 /** A registry with one record. Refuses second reports like the real one. */
-function fakeChain({ window = null, baseline = [], builtInKey = spki, extraKeys = [] } = {}) {
+function fakeChain({ window = null, repository = "33684726", baseline = [], builtInKey = spki, extraKeys = [] } = {}) {
   const releases = new Map();
   const chain = { sent: [], beats: [], pending: 0, clock: () => START, down: false };
   const entry = (version) =>
@@ -89,6 +89,7 @@ function fakeChain({ window = null, baseline = [], builtInKey = spki, extraKeys 
     },
     record: async () => ({
       window,
+      repository,
       fee: 1n,
       pot: 1n,
       count: 0,
@@ -255,10 +256,64 @@ test("dependency: a real publish record prevents or refutes a claim", async () =
   assert.deepEqual(states(await world.tick()), [[version, "refuted"]]);
 });
 
+test("dependency: a valid record of another repository is claimed", async () => {
+  const world = setup({ name: genuine.name, window: WINDOW, repository: "1" });
+  const { version } = genuine;
+  world.npm.publish(version, START - 1e6, genuine.dist.integrity);
+  world.npm.versions[version].dist.attestations = {};
+  world.npm.records[version] = attestations;
+  assert.deepEqual(states(await world.tick()), [[version, "accused"]]);
+  world.time += WINDOW * 1000;
+  assert.deepEqual(states(await world.tick()), [[version, "settled"]]);
+});
+
+test("dependency: a thief cannot hide behind an unusual record of their own repository", async () => {
+  const { version } = genuine;
+  const isBuild = ({ predicateType }) => predicateType.includes("slsa.dev");
+  const unusual = {
+    "written in another way": ({ bundle: { dsseEnvelope: envelope } }) => {
+      const statement = JSON.parse(Buffer.from(envelope.payload, "base64"));
+      envelope.payload = Buffer.from(JSON.stringify(statement, null, 1)).toString("base64");
+    },
+    "of a type nobody knows": (build) => (build.predicateType = "https://slsa.dev/provenance/v9"),
+    "signed with a key of another kind": ({ bundle }) =>
+      (bundle.dsseEnvelope.signatures[0].sig = Buffer.alloc(64, 7).toString("base64")),
+  };
+  for (const [how, change] of Object.entries(unusual)) {
+    const record = structuredClone(attestations);
+    change(record.attestations.find(isBuild));
+    const run = async (repository) => {
+      const world = setup({ name: genuine.name, window: WINDOW, ...(repository && { repository }) });
+      world.npm.publish(version, START - 1e6, genuine.dist.integrity);
+      world.npm.versions[version].dist.attestations = {};
+      world.npm.records[version] = record;
+      return { result: await world.tick(), sent: world.chain.sent };
+    };
+    const foreign = await run("1");
+    assert.deepEqual(states(foreign.result), [[version, "accused"]], how);
+    const own = await run();
+    assert.match(own.result.problems[0], /Unsupported publish record/, how);
+    assert.deepEqual(own.sent, [], "a record of the package's own repository is never accused");
+  }
+});
+
+test("dependency: a build GitHub did not vouch for is claimed", async () => {
+  const world = setup({ name: genuine.name, window: WINDOW });
+  const { version } = genuine;
+  const record = structuredClone(attestations);
+  const build = record.attestations.find((a) => a.predicateType.includes("slsa.dev"));
+  build.predicateType = "https://slsa.dev/provenance/v0.2";
+  world.npm.publish(version, START - 1e6, genuine.dist.integrity);
+  world.npm.versions[version].dist.attestations = {};
+  world.npm.records[version] = record;
+  assert.deepEqual(states(await world.tick()), [[version, "accused"]]);
+});
+
 test("dependency: an unreadable record never leads to a claim or a settlement", async () => {
   const broken = structuredClone(attestations);
   for (const { bundle } of broken.attestations) {
-    for (const entry of bundle.verificationMaterial.tlogEntries) delete entry.inclusionPromise;
+    delete bundle.dsseEnvelope.signatures;
+    bundle.dsseEnvelope.signatures = [];
   }
   for (const claim of [null, { at: 0, integrity: INTEGRITY, hunter: OWNER, deposit: 1n }]) {
     for (const record of [broken, attestations]) {

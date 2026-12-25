@@ -2,11 +2,14 @@ import {
   CallRefused,
   UnsupportedRecordError,
   fromHex,
+  getBuild,
   getNpmKeys,
   getPackage,
   getTags,
   getTimeProof,
+  readBuildProof,
   toHex,
+  verifyBuildProof,
   verifyNpmSignature,
   verifyTimeProof,
   type NpmKey,
@@ -43,7 +46,7 @@ export type State =
   | "closed"
   /** Rule A: the team approved this file in time. */
   | "approved"
-  /** Rule B: npm's publish record exists. */
+  /** Rule B: the package's own repository built it. */
   | "recorded"
   /** Rule B: too fresh to say that the record is missing. */
   | "waiting"
@@ -295,7 +298,7 @@ class PackageRound {
     if (this.now() - listedAt < RECHECK_SECONDS * 1_000) {
       return { state: "waiting" as const };
     }
-    if (await this.findRecord(evidence.version, evidence.integrity)) {
+    if (await this.findBuild(evidence.version, evidence.integrity)) {
       return { state: "recorded" as const };
     }
     return this.sent("accused", await this.config.chain.accuse(this.proof(evidence)), evidence);
@@ -303,9 +306,9 @@ class PackageRound {
 
   private async decideClaim(version: string, claim: NonNullable<ReleaseState["claim"]>) {
     const { chain } = this.config;
-    const timeProof = await this.findRecord(version, claim.integrity);
-    if (timeProof) {
-      return this.sent("refuted", await chain.refute(this.ref, version, timeProof));
+    const proof = await this.findBuild(version, claim.integrity);
+    if (proof) {
+      return this.sent("refuted", await chain.refute(this.ref, version, proof));
     }
     if (this.now() / 1_000 < claim.at + this.record.window!) return { state: "claimed" as const };
     return this.sent("settled", await chain.settle(this.ref, version));
@@ -322,8 +325,23 @@ class PackageRound {
     if (proof && !(await verifyTimeProof(release, proof, this.settings.rekorKey))) {
       throw new UnsupportedRecordError("its signature does not match");
     }
-    if (!proof && this.advertised.has(version)) {
-      throw new Error("npm lists a publish record but does not deliver it");
+    if (!proof && this.advertised.has(version)) throw new MissingRecordError();
+    return proof;
+  }
+
+  /**
+   * Returns null if npm has no record, or a valid one that names another repository: a thief who
+   * publishes from a repository of their own gets a record too. Raises an error like `findRecord`.
+   */
+  private async findBuild(version: string, integrity: string) {
+    const { name } = this.ref;
+    const build = await getBuild(name, version, this.config.npm);
+    if (!build && this.advertised.has(version)) throw new MissingRecordError();
+    // Before anything else about the record: a thief must not hide behind one we cannot read.
+    if (build?.repository !== this.record.repository) return null;
+    const proof = readBuildProof(build!);
+    if (proof && !(await verifyBuildProof({ name, version, integrity }, proof))) {
+      throw new UnsupportedRecordError("its signatures do not match");
     }
     return proof;
   }
@@ -347,6 +365,13 @@ class PackageRound {
         secondsAfterPublication: Math.round((receipt.closedAt.getTime() - published) / 1_000),
       }),
     };
+  }
+}
+
+/** npm said that a record exists. Its absence now must never count as a missing record. */
+class MissingRecordError extends Error {
+  constructor() {
+    super("npm lists a publish record but does not deliver it");
   }
 }
 

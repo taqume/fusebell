@@ -11,6 +11,12 @@ const NAMES = 8;
 /** The rule judges no package with fewer, see packages/core/src/coverage.ts. */
 const MIN_RELEASES = 10;
 
+/** Some records of older releases do not name the repository. */
+const describeBuilder = (builtBy: PackageReport["builtBy"]) =>
+  builtBy
+    ? `${builtBy.url.replace("https://", "")}${builtBy.number ? `, GitHub's number ${builtBy.number}` : ""}`
+    : "Not on record";
+
 const percent = (share: number) => `${Math.floor(share * 1_000) / 10}%`;
 
 function render(report: PackageReport): void {
@@ -38,6 +44,7 @@ function render(report: PackageReport): void {
         `${maintainers.length} account(s): ${maintainers.slice(0, NAMES).join(", ")}${more > 0 ? ` and ${more} more` : ""}`,
       ],
       ["npm's signature", signed ? "Valid" : "Not valid or missing"],
+      ["This release was built by", describeBuilder(report.builtBy)],
       ["Publish records", `${recorded} of ${stable} stable releases (${percent(stable && recorded / stable)})`],
       ["False alarms", falseAlarms.length ? falseAlarms.slice(-NAMES).join(", ") : "None"],
     ]),

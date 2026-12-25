@@ -10,13 +10,16 @@
 
 use soroban_sdk::{contract, contractimpl, token, Address, Bytes, BytesN, Env, Vec};
 
+mod build_proof;
 mod events;
 mod evidence;
 mod storage;
 mod time_proof;
 mod types;
 
-pub use types::{Claim, Config, Error, ExtraKey, Mode, Record, Release, Rule, Status, TimeProof};
+pub use types::{
+    BuildProof, Claim, Config, Error, ExtraKey, Mode, Record, Release, Rule, Status, TimeProof,
+};
 
 use storage::Id;
 
@@ -96,17 +99,20 @@ impl Registry {
         Ok(())
     }
 
-    /// Rule B. Watches a dependency whose author does not take part.
+    /// Rule B. Watches a dependency whose author does not take part. `repository` is the number
+    /// GitHub gave the repository that builds its releases.
     pub fn watch(
         e: Env,
         name: Bytes,
         owner: Address,
+        repository: Bytes,
         baseline: Bytes,
         fee: i128,
         window: u64,
     ) -> Result<(), Error> {
         owner.require_auth();
         evidence::check_name(&name)?;
+        evidence::check_repository(&repository)?;
         evidence::check_baseline(&baseline)?;
         check_amount(fee)?;
         if window < storage::config(&e).min_window || window > MAX_WINDOW {
@@ -115,7 +121,7 @@ impl Registry {
 
         let id = evidence::record_id(&e, &name, &owner);
         let rule = Rule {
-            mode: Mode::Dependency(window),
+            mode: Mode::Dependency(window, repository.clone()),
             fee,
         };
         storage::create(&e, &id, &rule, &baseline)?;
@@ -125,6 +131,7 @@ impl Registry {
             owner,
             fee,
             window,
+            repository,
         }
         .publish(&e);
         Ok(())
@@ -345,7 +352,7 @@ impl Registry {
         Ok(paid)
     }
 
-    /// Rule B claim: npm signed a release that has no publish record. Subscribed accounts turn
+    /// Rule B claim: npm signed a release that the package's repository did not build. Subscribed accounts turn
     /// cautious at once. The hunter deposits the bounty amount until the claim is decided.
     pub fn accuse(
         e: Env,
@@ -401,27 +408,23 @@ impl Registry {
         Ok(())
     }
 
-    /// Cancels a false claim with Sigstore's signed publish record. The deposit goes to `to`.
+    /// Cancels a false claim with the build record of the package's own repository. The deposit
+    /// goes to `to`.
     /// Works until `settle` is called, even after the window: the truth beats the clock.
     pub fn refute(
         e: Env,
         name: Bytes,
         owner: Address,
         version: Bytes,
-        time_proof: TimeProof,
+        proof: BuildProof,
         to: Address,
     ) -> Result<i128, Error> {
         let id = evidence::record_id(&e, &name, &owner);
         let claim = storage::claim(&e, &id, &version).ok_or(Error::ClaimNotFound)?;
-        let rekor_key = storage::config(&e).rekor_key;
-        time_proof::verify(
-            &e,
-            &rekor_key,
-            &name,
-            &version,
-            &claim.integrity,
-            &time_proof,
-        )?;
+        let Mode::Dependency(_, repository) = storage::rule(&e, &id)?.mode else {
+            return Err(Error::WrongMode);
+        };
+        build_proof::verify(&e, &repository, &name, &version, &claim.integrity, &proof)?;
 
         let status = close_claim(&e, &id, &version)?;
         storage::set_status(&e, &id, &status);
@@ -443,7 +446,7 @@ impl Registry {
         let id = evidence::record_id(&e, &name, &owner);
         let claim = storage::claim(&e, &id, &version).ok_or(Error::ClaimNotFound)?;
         let rule = storage::rule(&e, &id)?;
-        let Mode::Dependency(window) = rule.mode else {
+        let Mode::Dependency(window, _) = rule.mode else {
             return Err(Error::WrongMode);
         };
         if e.ledger().timestamp() < claim.at + window {

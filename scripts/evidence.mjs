@@ -12,14 +12,13 @@ import {
   readRecord,
   requestTestMoney,
   sealHash,
-  timeProofArgument,
   transfer,
   utf8,
 } from "@fusebell/core";
 import { Keypair } from "@stellar/stellar-sdk/base";
 import { createTeam } from "../packages/cli/src/team.js";
 import { runAttack } from "../apps/demo/build/attack.js";
-import { recordedReleases } from "./lib/evidence.mjs";
+import { builtReleases } from "./lib/evidence.mjs";
 import { MEMBERS, WATCHERS, loadIdentity } from "./lib/identity.mjs";
 import { connectRegistry } from "./lib/registry.mjs";
 import { XLM, explorer, send, server, xlm } from "./lib/testnet.mjs";
@@ -30,17 +29,35 @@ const FILE = new URL("../docs/evidence.json", import.meta.url);
 
 const read = (url) => JSON.parse(readFileSync(url, "utf8"));
 const deployment = read(new URL("../deployment.json", import.meta.url));
-const { before, ...release } = read(
+const { before, repository, ...release } = read(
   new URL("../apps/demo/data/nx-devkit-21.5.0.json", import.meta.url),
 );
-const hijacked = { ...release, signature: fromHex(release.signature) };
-const healthy = recordedReleases().find(({ name }) => name === "@stellar/stellar-sdk");
+const hijacked = { ...release, repository, signature: fromHex(release.signature) };
+const healthy = builtReleases().find(({ name }) => name === "@stellar/stellar-sdk");
 
 const { registry } = deployment;
 const saved = existsSync(FILE) ? read(FILE) : {};
-/** A new deployment starts over. Within one, a finished step is not repeated. */
-const evidence =
-  saved.registry === registry ? saved : { registry, policy: deployment.policy, transactions: {} };
+/**
+ * A new registry starts over, with the same team, whose guard versions are on npm. What the last
+ * one proved is kept. Within one registry, a finished step is not repeated.
+ */
+const evidence = saved.registry === registry ? saved : startOver();
+function startOver() {
+  const { registry: last, demoVault, transactions, recordedAt, ownPackage } = saved;
+  const kept = { registry: last, demoVault, transactions, recordedAt, ownPackage };
+  return {
+    registry,
+    policy: deployment.policy,
+    transactions: {},
+    team: saved.team,
+    incidents: saved.incidents ?? [],
+    measured: saved.measured,
+    links: saved.links,
+    // Names its own registry. A new run of `npm run evidence:own` replaces it.
+    ownPackage: saved.ownPackage,
+    earlier: last ? [...(saved.earlier ?? []), kept] : [],
+  };
+}
 const save = () => writeFileSync(FILE, `${JSON.stringify(evidence, null, 2)}\n`);
 const note = (name, hash) => {
   evidence.transactions[name] = hash;
@@ -63,12 +80,18 @@ const recordOf = ({ name }) => ({ name: utf8(name), owner: evidence.team });
 const stateOf = ({ name }) => readRecord(server, registry, { name, owner: evidence.team });
 
 /** Watches a package as if `left` were not published yet, because the run is about that release. */
-async function watch({ name, version: left }) {
+async function watch({ name, repository, version: left }) {
   const record = recordOf({ name });
   if (!(await stateOf({ name }))) {
     const { allVersions } = await getPackage(name, { fresh: true });
     const baseline = buildBaseline(allVersions.filter((version) => version !== left));
-    await teamCall("watch", { ...record, baseline, fee: BOUNTY, window: BigInt(WINDOW) });
+    await teamCall("watch", {
+      ...record,
+      repository: utf8(repository),
+      baseline,
+      fee: BOUNTY,
+      window: BigInt(WINDOW),
+    });
   }
   const { pot, count } = await stateOf({ name });
   if (pot === 0n && count === 0) await teamCall("fund", { ...record, amount: 4n * BOUNTY });
@@ -99,7 +122,7 @@ async function refuteFalseClaim() {
   const refuted = await call(watchers[1], "refute", {
     ...recordOf(healthy),
     version: utf8(healthy.version),
-    time_proof: timeProofArgument(healthy.timeProof),
+    proof: healthy.proof,
     to: watchers[1].publicKey(),
   });
   note("refuted", refuted.hash);
@@ -118,6 +141,7 @@ async function attack() {
     registry,
     release: hijacked,
     before,
+    repository,
     window: WINDOW,
     owner: evidence.team,
     hunter: watchers[0],

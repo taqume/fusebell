@@ -35,6 +35,9 @@ pub enum Error {
     NotGuard = 23,
     NoticeRequired = 24,
     NothingOwed = 25,
+    InvalidRepository = 26,
+    /// Not this file, not this repository, or not a build GitHub vouched for.
+    InvalidBuildProof = 27,
 }
 
 /// Fixed at deployment. There is no admin and no upgrade path.
@@ -58,8 +61,9 @@ pub struct Config {
 pub enum Mode {
     /// Rule A: the team approves every release of its own package.
     Own,
-    /// Rule B: every release must carry npm's publish record. Holds the challenge window.
-    Dependency(u64),
+    /// Rule B: one GitHub repository builds every release. Holds the challenge window and the
+    /// repository's number, which survives a rename and never belongs to anyone else.
+    Dependency(u64, Bytes),
 }
 
 #[contracttype]
@@ -113,6 +117,22 @@ pub struct TimeProof {
     pub log_index: u64,
     /// Rekor's signed entry timestamp as `r || s`.
     pub signed_entry_timestamp: BytesN<64>,
+}
+
+/// A release's build attestation, as npm serves it.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BuildProof {
+    /// The signed part of the build's certificate, without the log's own stamp.
+    pub certificate: Bytes,
+    /// When the log stamped it, in milliseconds.
+    pub logged_at: u64,
+    /// The log's stamp as `r || s`.
+    pub log_signature: BytesN<64>,
+    /// The build statement npm shows for the release.
+    pub statement: Bytes,
+    /// The build's signature over the statement as `r || s`.
+    pub signature: BytesN<64>,
 }
 
 /// A later npm signing key, accepted for one record.

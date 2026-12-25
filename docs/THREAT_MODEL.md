@@ -8,7 +8,9 @@ Fusebell proves that a release was **not authorised**. It needs no opinion about
 |---|---|
 | npm's signing key | Its holder can fake incidents. Accounts would ask for a second device, and bounties would be paid out |
 | npm's servers | A release they hide from everyone cannot be reported |
-| Sigstore's Rekor v1 key | Its holder can fake publish records and cancel true claims about dependencies |
+| Sigstore's certificate authority and its log | The holder of either key can fake build records and cancel true claims about dependencies |
+| GitHub Actions | It vouches for the repository behind a build. If it names a wrong one, a true claim can be cancelled |
+| Sigstore's Rekor v1 key | Its holder can hide or invent a late approval. Used for nothing else |
 | The team's 2 of 3 members | Two dishonest members can approve anything |
 | The user's two devices | Whoever controls both controls the account |
 | Stellar | Orders transactions, runs the contracts |
@@ -22,7 +24,10 @@ Nobody else has a say. There is no admin key, no vote and no server between the 
 | Hijacked release of the team's package | npm's signature without a matured approval is an incident | [own_package.rs](../contracts/registry/src/tests/own_package.rs) |
 | Approval rushed in after publication | It counts 15 minutes later. An earlier seal or Sigstore's time exposes it | own_package.rs, [tick.test.js](../packages/watcher/test/tick.test.js) |
 | Hijacked dependency | A claim needs two devices for new recipients at once, before it is decided | [judge.mjs](../scripts/judge.mjs) rows 2 and 3 |
-| False claim | The signed publish record cancels it and moves the deposit to whoever shows it. The same release cannot be accused again | judge row 6 |
+| Thief publishes a dependency from a repository of their own | npm gives that release a valid record too. The contract accepts only the record of the package's own repository, known by a number that nobody else can get | [build.rs](../contracts/registry/src/tests/build.rs), judge row 13 |
+| Thief publishes with an unusual record, so that watchers call it unreadable | The watcher reads the repository from the certificate first. Another one is claimed, however its record looks | tick.test.js |
+| First member's computer names a wrong repository | The second member's computer asks npm which repository built the newest release, and refuses another number | [team.test.js](../packages/cli/test/team.test.js) |
+| False claim | The build record of the package's repository cancels it and moves the deposit to whoever shows it. The same release cannot be accused again | judge row 6 |
 | Copied report | The hunter's address is inside the seal | own_package.rs |
 | Seal used up in a stranger's record | The record's owner is inside the seal | own_package.rs |
 | Hunter's account refuses the payment to keep a claim open | The claim is settled anyway. The money waits for the hunter | [treasury.rs](../contracts/registry/src/tests/treasury.rs) |
@@ -50,11 +55,13 @@ Where the protection ends, and what holds there.
 - **A package that no team registered** has no approvals to compare with. For its releases, the gate checks the age, the source and the file.
 - **Version names** can have up to 128 characters in a report. The longest of our 2,016 real ones has 46. For a longer one, a guard raises panic.
 - **Packing scripts a member agreed to** run with that member's rights. A computer or container that holds only the signing key keeps other keys out of reach.
+- **A dependency's own repository.** Whoever can publish from it gets the right record. Rule B does not see that; the 72-hour gate and the daily limit still hold.
+- **A dependency that moves to a new repository** needs a new record under another team account. It did not happen in the 823 build records we read.
 - **Dependencies** can be watched only if their releases almost always have a publish record. 27 of the 71 packages we measured qualify.
 - **A team can pay its own bounty to itself.** It can publish an unapproved release and report it, or add a signing key of its own a week before. A bounty is an offer, not a deposit held for hunters. Only the team's money is at stake, and the incident stays on record. `fusebell status` shows added keys.
 - **The first watcher forgets.** Vercel may restart it at any time, and npm deletes a signature together with its release. The second watcher stores what it saw.
 - **npm changes its signing key:** reports signed with a new key count seven days after the team added it. The watcher warns at once and keeps the evidence.
-- **npm changes its attestation key, or Sigstore ends Rekor v1:** claims about new releases could no longer be refuted on this registry. The watcher reports `degraded`, and teams should stop using the dependency rule until a new registry exists.
+- **Sigstore replaces its certificate log or its authority's key:** claims about new releases could no longer be refuted on this registry. The watcher reports `degraded`, and teams should stop using the dependency rule until a new registry exists.
 - **Refutations can be copied on their way.** A false claimant can save their own deposit like this. The claim is cancelled either way.
 - **Testnet only.** An audit comes before mainnet. Testnet is reset a few times a year. Then the contracts, the evidence and every record have to be [created again](DEPLOY.md). Copies of our transactions are kept in [transactions.json](transactions.json).
 

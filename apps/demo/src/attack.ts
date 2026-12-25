@@ -69,6 +69,8 @@ export interface AttackOptions {
   before: string;
   /** Challenge window in seconds. */
   window: number;
+  /** GitHub's number for the repository that builds the package. */
+  repository: string;
   /** An existing record of the package with a paid-in bounty. Without it, the run makes its own. */
   owner?: string;
   /** The bot. Without it, the run makes its own. */
@@ -90,7 +92,7 @@ const CHALLENGE_OPEN = 20;
 const sleep = (seconds: number) => new Promise((resolve) => setTimeout(resolve, seconds * 1_000));
 
 export async function runAttack(options: AttackOptions): Promise<AttackResult> {
-  const { network, deployment, registry, release, before, window, onEvent } = options;
+  const { network, deployment, registry, release, before, repository, window, onEvent } = options;
   const { networkPassphrase } = network;
   const { token, policy, deviceVerifier } = deployment;
   const server = createServer(network);
@@ -132,7 +134,7 @@ export async function runAttack(options: AttackOptions): Promise<AttackResult> {
   const record = { name: utf8(release.name), owner };
   if (!options.owner) {
     const baseline = buildBaseline([before]);
-    const rule = { ...record, baseline, fee: FEE, window: BigInt(window) };
+    const rule = { ...record, repository: utf8(repository), baseline, fee: FEE, window: BigInt(window) };
     await call(team, clientOf(team).watch(rule, CALL_OPTIONS));
   }
 

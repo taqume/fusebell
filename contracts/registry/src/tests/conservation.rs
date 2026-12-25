@@ -79,7 +79,7 @@ impl World {
             capture_snapshot_at_drop: false,
         };
         let s = Setup::deploy(Env::new_with_config(quiet), npm.public_key());
-        let (healthy, proof) = healthy().swap_remove(0);
+        let (healthy, proof) = builds().swap_remove(0);
         let releases = |name| -> Vec<Signed> {
             let fake = |i: usize| {
                 let letter = char::from(b'a' + i as u8);

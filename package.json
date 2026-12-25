@@ -14,7 +14,7 @@
   "scripts": {
     "build": "tsc --build packages/watcher apps/approve/tsconfig.node.json apps/demo/tsconfig.node.json && node scripts/bundle-cli.mjs",
     "generate": "node scripts/generate-clients.mjs",
-    "deploy": "npm run build --silent && node scripts/deploy.mjs && node scripts/extend.mjs",
+    "deploy": "npm run build --silent && node scripts/deploy.mjs",
     "extend": "npm run build --silent && node scripts/extend.mjs",
     "evidence": "npm run build --silent && node scripts/evidence.mjs",
     "evidence:own": "npm run build --silent && node scripts/record-own.mjs",

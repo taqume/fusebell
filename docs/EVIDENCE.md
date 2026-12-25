@@ -115,14 +115,15 @@ cargo test -p fusebell-registry every_known_hijack_pays
 
 ## False alarms
 
-How often would the dependency rule have accused a healthy release?
+How often would the dependency rule have called a healthy release foreign?
 
 - **Packages.** 71 packages, chosen for their downloads and their use in wallets, not for their result. The list is in [the script](../scripts/measure/dependency-rule.mjs).
 - **Releases.** Up to 50 latest stable releases of each, counted from its first one with a publish record: 1,066 in all.
 - **Offered.** Fusebell offers the rule from 90% coverage and ten releases on. 27 packages pass, with 827 releases.
-- **Result.** 4 of these 827 releases have no publish record, which is 0.5%. Each would have been a false alarm.
+- **Build records.** We read the records of the other 823 releases and checked every signature the way the contract does. All are right. No package ever changed its repository's number, although three of the repositories were renamed.
+- **Result.** 6 of the 827 releases would have been false alarms, which is 0.7%. 4 have no record, and 2 have one in the [format of 2023](decisions/0002-build-repository.md), which the contract does not take.
 
-Measured on 23 December 2026 (UTC). Repeat it with `npm run build && node scripts/measure/dependency-rule.mjs`. The numbers move as packages publish.
+Measured on 25 December 2026 (UTC). Repeat it with `npm run build && node scripts/measure/dependency-rule.mjs`. The numbers move as packages publish.
 
 **Scope.** The rate holds for past releases of the packages that pass the bar, which is where the rule is offered. Releases that npm deleted are not in it.
 

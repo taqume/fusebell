@@ -39,6 +39,7 @@ test("JSON output keeps its fields", () => {
     "hasPublishRecord",
     "maintainers",
     "coverage",
+    "builtBy",
   ]);
 });
 

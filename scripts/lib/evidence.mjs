@@ -33,6 +33,23 @@ export const currentNpmKey = () => npmSignatures().keys[1];
 /** Releases published by attackers. npm deleted them; only the public signatures remain. */
 export const hijackedReleases = () => table("hijacked_releases.tsv").map(release);
 
+/** Healthy releases with the record of the build that made them. */
+export const builtReleases = () =>
+  table("build_records.tsv").map((row) => {
+    const [repository, certificate, loggedAt, logSignature, statement, signature] = row.slice(4);
+    return {
+      ...release(row),
+      repository,
+      proof: {
+        certificate: fromHex(certificate),
+        logged_at: BigInt(loggedAt),
+        log_signature: fromHex(logSignature),
+        statement: fromHex(statement),
+        signature: fromHex(signature),
+      },
+    };
+  });
+
 /** Healthy releases with npm's signed publish record. */
 export const recordedReleases = () =>
   table("publish_records.tsv").map((row) => {

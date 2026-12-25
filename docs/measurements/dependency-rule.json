@@ -1,24 +1,29 @@
 {
-  "measuredAt": "2026-12-23T22:31:59.706Z",
-  "method": "Up to 50 latest stable releases per package, from its first publish record on. A release without a record counts as a false alarm. The rule is offered from 90% coverage and 10 releases. Known hijacked releases are removed from npm and therefore not counted.",
+  "measuredAt": "2026-12-25T19:42:25.089Z",
+  "method": "Up to 50 latest stable releases per package, from its first publish record on. The rule is offered from 90% coverage and 10 releases. There, a false alarm is a release without a record, with a record in the format of 2023, or built by another repository than the package's first one on record. Known hijacked releases are removed from npm and therefore not counted.",
   "packages": 71,
   "releases": 1066,
   "offeredPackages": 27,
   "offeredReleases": 827,
-  "falseAlarms": 4,
-  "falseAlarmRate": 0.0048,
+  "buildRecords": 823,
+  "withoutRecord": 4,
+  "oldFormat": 2,
+  "otherRepository": 0,
+  "renamedRepositories": 3,
+  "falseAlarms": 6,
+  "falseAlarmRate": 0.0073,
   "rows": [
     {
       "name": "@albedo-link/intent",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "@coinbase/cdp-sdk",
       "releases": 50,
-      "falseAlarms": [
+      "withoutRecord": [
         "1.36.0",
         "1.36.1",
         "1.37.0",
@@ -45,196 +50,272 @@
     {
       "name": "@coinbase/wallet-sdk",
       "releases": 1,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
       "offered": false
     },
     {
       "name": "@creit.tech/stellar-wallets-kit",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "@ethersphere/bee-js",
       "releases": 19,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 19,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "@injectivelabs/sdk-ts",
       "releases": 50,
-      "falseAlarms": [
+      "withoutRecord": [
         "1.20.67"
       ],
       "rate": 0.98,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 49,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "@ledgerhq/connect-kit",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "@lobstrco/signer-extension-api",
       "releases": 1,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
       "offered": false
     },
     {
       "name": "@metamask/sdk",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "@metamask/utils",
       "releases": 6,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
       "offered": false
     },
     {
       "name": "@noble/curves",
       "releases": 29,
-      "falseAlarms": [
+      "withoutRecord": [
         "1.8.0"
       ],
       "rate": 0.9655,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 28,
+        "oldFormat": [
+          "1.1.0"
+        ],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "@noble/hashes",
       "releases": 20,
-      "falseAlarms": [
+      "withoutRecord": [
         "1.7.0",
         "1.8.1"
       ],
       "rate": 0.9,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 18,
+        "oldFormat": [
+          "1.3.1"
+        ],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "@openzeppelin/contracts",
       "releases": 5,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
       "offered": false
     },
     {
       "name": "@openzeppelin/relayer-sdk",
       "releases": 14,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 14,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "@privy-io/react-auth",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "@reown/appkit",
       "releases": 20,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 20,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "@safe-global/protocol-kit",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "@scure/base",
       "releases": 21,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 21,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "@simplewebauthn/browser",
       "releases": 4,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
       "offered": false
     },
     {
       "name": "@solana/web3.js",
       "releases": 8,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
       "offered": false
     },
     {
       "name": "@stellar/freighter-api",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "@stellar/stellar-base",
       "releases": 2,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
       "offered": false
     },
     {
       "name": "@stellar/stellar-sdk",
       "releases": 22,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 22,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "@subql/common",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "@tanstack/react-query",
       "releases": 50,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 50,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "@wagmi/core",
       "releases": 50,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 50,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "@walletconnect/core",
       "releases": 23,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 23,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "abitype",
       "releases": 23,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 23,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 2
+      }
     },
     {
       "name": "axios",
       "releases": 50,
-      "falseAlarms": [
+      "withoutRecord": [
         "0.29.0",
         "0.30.0",
         "0.30.1",
@@ -248,126 +329,150 @@
     {
       "name": "base32.js",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "bignumber.js",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "buffer",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "cacheable",
       "releases": 2,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
       "offered": false
     },
     {
       "name": "chalk",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "debug",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "esbuild",
       "releases": 11,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 11,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "ethers",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "eventsource",
       "releases": 20,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 20,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "feaxios",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "follow-redirects",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "form-data",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "hardhat",
       "releases": 50,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 50,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "keyv",
       "releases": 2,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
       "offered": false
     },
     {
       "name": "lodash",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "next",
       "releases": 50,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 50,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "node-fetch",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "ox",
       "releases": 50,
-      "falseAlarms": [
+      "withoutRecord": [
         "1.8.7",
         "1.8.8",
         "1.8.9",
@@ -382,177 +487,245 @@
     {
       "name": "passkey-kit",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "permissionless",
       "releases": 10,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 10,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "proxy-from-env",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "randombytes",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "react",
       "releases": 11,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 11,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 2
+      }
     },
     {
       "name": "react-dom",
       "releases": 11,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 11,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 2
+      }
     },
     {
       "name": "rollup",
       "releases": 50,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 50,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "sha.js",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "smart-account-kit",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "socket.io-client",
       "releases": 5,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
       "offered": false
     },
     {
       "name": "tensorlake",
       "releases": 50,
-      "falseAlarms": [
+      "withoutRecord": [
         "0.5.164",
         "0.5.165",
         "0.6.1",
         "0.6.2",
         "0.6.3",
-        "0.6.4"
+        "0.6.4",
+        "0.6.5",
+        "0.6.6"
       ],
-      "rate": 0.88,
+      "rate": 0.84,
       "offered": false
     },
     {
       "name": "thirdweb",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "toml",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "typescript",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "undici",
       "releases": 50,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 50,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "urijs",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "valtio",
       "releases": 3,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
       "offered": false
     },
     {
       "name": "viem",
       "releases": 50,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 50,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "vite",
       "releases": 50,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 50,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "wagmi",
       "releases": 50,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 50,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "ws",
       "releases": 0,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 0,
       "offered": false
     },
     {
       "name": "xrpl",
       "releases": 13,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 13,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "zod",
       "releases": 50,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 50,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     },
     {
       "name": "zustand",
       "releases": 10,
-      "falseAlarms": [],
+      "withoutRecord": [],
       "rate": 1,
-      "offered": true
+      "offered": true,
+      "builds": {
+        "records": 10,
+        "oldFormat": [],
+        "otherRepository": [],
+        "addresses": 1
+      }
     }
   ]
 }

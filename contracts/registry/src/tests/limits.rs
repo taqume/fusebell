@@ -42,7 +42,7 @@ fn rules_need_sensible_amounts_and_periods() {
     let watch = |fee: i128, window: u64| {
         flatten(
             s.client()
-                .try_watch(&s.b("axios"), &owner, &none, &fee, &window),
+                .try_watch(&s.b("axios"), &owner, &s.b("1"), &none, &fee, &window),
         )
     };
     assert_eq!(watch(0, WINDOW), fails(Error::InvalidAmount));
@@ -126,7 +126,7 @@ fn only_the_owner_manages_a_record() {
     let approve = client.try_approve(&name, &owner, &version, &s.b(&integrity('a')));
     assert!(approve.is_err());
     let other = Address::generate(&s.e);
-    let watch = client.try_watch(&name, &other, &Bytes::new(&s.e), &1, &WINDOW);
+    let watch = client.try_watch(&name, &other, &s.b("1"), &Bytes::new(&s.e), &1, &WINDOW);
     assert!(watch.is_err());
 }
 

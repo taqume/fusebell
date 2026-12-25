@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import {
+  getBuild,
   getPackage,
   refusingContract,
   registry,
@@ -174,7 +175,7 @@ const decode = (value) =>
 /** What each argument of a team call is. Anything else is refused, not shown half understood. */
 const CALLS = {
   claim: ["package", "version", "integrity", null, null, "fee"],
-  watch: ["package", "owner", null, "fee", "challenge window"],
+  watch: ["package", "owner", "repository", null, "fee", "challenge window"],
   approve: ["package", "owner", "version", "integrity"],
   fund: ["package", "owner", "amount"],
   leave: ["package", "owner"],
@@ -232,8 +233,8 @@ async function verify(method, args, options) {
     }
   }
   if (method === "claim" || method === "watch") {
-    const baseline = args[method === "claim" ? 4 : 2];
-    const { allVersions } = await getPackage(decode(args[0]), { fresh: true });
+    const baseline = args[method === "claim" ? 4 : 3];
+    const { allVersions, releases } = await getPackage(decode(args[0]), { fresh: true });
     const unknown = unpublishedInBaseline(baseline, allVersions);
     if (unknown) {
       throw new Error(`${unknown} version(s) in the list of old releases are not on npm. Not signed`);
@@ -243,9 +244,29 @@ async function verify(method, args, options) {
       missing.length
         ? `! npm lists releases that count as new, and anyone may report them: ${missing.join(", ")}`
         : "The list of old releases holds every version on npm",
+      ...(method === "watch" ? [await confirmRepository(releases, decode(args[2]))] : []),
       "",
     );
   }
+}
+
+/** Compares the repository in the file with the one that built the newest release on record. */
+export async function confirmRepository(releases, expected) {
+  const { id, build } = await getLatestBuild(releases);
+  if (build.repository !== expected) {
+    throw new Error(`${id} was built by repository ${build.repository}, not by ${expected}. Not signed`);
+  }
+  return `${id} was built by this repository: ${build.repositoryUrl}`;
+}
+
+/** The newest release with a build record. Every member asks npm on their own computer. */
+export async function getLatestBuild(releases) {
+  const recorded = releases.findLast((release) => release.hasPublishRecord);
+  if (!recorded) throw new Error("No release of this package has a build record");
+  const { name, version } = recorded;
+  const build = await getBuild(name, version);
+  if (!build?.repository) throw new Error(`${name}@${version} was not built by GitHub Actions`);
+  return { id: `${name}@${version}`, build };
 }
 
 /**

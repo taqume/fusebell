@@ -45,7 +45,7 @@ store(xdr.ScVal.scvLedgerKeyContractInstance(), xdr.ScVal.scvContractInstance(in
 
 for (const { name, owner, dependency, baseline = [], releases = {} } of records) {
   const id = bytes(recordId(name, owner));
-  const mode = dependency ? variant("Dependency", number(1_800, "u64")) : variant("Own");
+  const mode = dependency ? variant("Dependency", number(1_800, "u64"), bytes(utf8("1"))) : variant("Own");
   store(variant("Rule", id), struct({ fee: number(1, "i128"), mode }));
   const status = { count: number(0, "u32"), pending: number(0, "u32") };
   const no = xdr.ScVal.scvBool(false);

@@ -14,8 +14,10 @@ import {
   registry as registryClient,
   sealHash,
   sendCall,
+  buildProofArgument,
   timeProofArgument,
   utf8,
+  type BuildProof,
   type Heartbeat,
   type Network,
   type PackageRef,
@@ -46,7 +48,7 @@ export interface Chain {
   report(proof: Proof, timeProof: TimeProof | null): Promise<Receipt>;
   /** Seals the evidence and, one ledger later, opens it as a claim. */
   accuse(proof: Proof): Promise<Receipt>;
-  refute(ref: PackageRef, version: string, timeProof: TimeProof): Promise<Receipt>;
+  refute(ref: PackageRef, version: string, proof: BuildProof): Promise<Receipt>;
   settle(ref: PackageRef, version: string): Promise<Receipt>;
   heartbeat(): Promise<Heartbeat | null>;
   beat(status: string, at: Date): Promise<void>;
@@ -112,14 +114,14 @@ export function connect(options: { network: Network; registry: string; hunter: K
         ),
       ),
     accuse: async (proof) => send(client.accuse(await evidenceArguments(proof), CALL_OPTIONS)),
-    refute: ({ name, owner }, version, timeProof) =>
+    refute: ({ name, owner }, version, proof) =>
       send(
         client.refute(
           {
             name: utf8(name),
             owner,
             version: utf8(version),
-            time_proof: timeProofArgument(timeProof),
+            proof: buildProofArgument(proof),
             to: address,
           },
           CALL_OPTIONS,

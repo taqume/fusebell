@@ -11,7 +11,13 @@ npm run deploy
 
 This checks the committed wasm files against `SHA256SUMS`, creates the contracts with throwaway accounts, pays 170 days of rent and writes [deployment.json](../deployment.json). The site and the approval page read that file. For other domains, set `SITE_HOST` and `APPROVAL_HOST` first. The approval page answers one site only, and the passkey verifier accepts passkeys of one approval page only.
 
-After a testnet reset, run the same command, then create the evidence again and publish both sites.
+Accounts hold the addresses of the policy and the verifiers, and none of them depends on a registry's code. After a change of the registry alone, keep them and create new registries only:
+
+```sh
+npm run deploy -- --registries
+```
+
+After a testnet reset, run the first command again, then create the evidence again and publish both sites.
 
 To build the wasm files yourself you need Rust and the Stellar CLI 30.1.0:
 
