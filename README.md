@@ -27,7 +27,7 @@ A wallet is built from hundreds of npm packages. Steal one publishing account, a
 | Dec 2025 | A hijacked [Trust Wallet release](https://trustwallet.com/blog/announcements/trust-wallet-browser-extension-v268-incident-community-update) took about $8.5M from its users |
 | Aug 2025 | The build tool [nx](https://nx.dev/blog/s1ngularity-postmortem) was hijacked for four hours. Its team noticed because the malicious releases lacked npm's publish record, the same gap that Fusebell proves on chain |
 
-Stellar knows the problem too. After the npm attack of September 2025, the Stellar Development Foundation [audited every project](https://stellar.org/blog/developers/npm-supply-chain-attack-response) in its GitHub organisation.
+Stellar knows the problem too. After the npm attack of September 2025, the Stellar Development Foundation [audited every project](https://stellar.org/blog/developers/npm-supply-chain-attack-response) in its GitHub organisation. We looked at 209 npm packages built on Stellar's SDK with at least 500 downloads a month. The latest release of 155 has no signed publish record, so a release from a stolen account would look like any other ([method](docs/EVIDENCE.md#packages-built-on-stellar)).
 
 Bots already spot bad releases quickly. [Gatekeeper](https://github.com/lb2002/gatekeeper), for example, reports flagging confirmed malware about a minute after publication, and [NpmGuard](https://github.com/kryczkal/EthCannes2026) publishes AI audits of packages on chain. But a warning does not stop a transfer. **Fusebell connects proof to the money.** It needs no opinion about the code. npm's own signature is checked against what was allowed, and the accounts react by themselves.
 

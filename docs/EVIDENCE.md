@@ -1,6 +1,6 @@
 # Evidence
 
-Everything here happened on Stellar testnet and can be repeated. Raw data: [evidence.json](evidence.json), signed copies of all transactions in [transactions.json](transactions.json), [dependency-rule.json](measurements/dependency-rule.json) and the [test data](../contracts/registry/testdata).
+Everything here happened on Stellar testnet and can be repeated. Raw data: [evidence.json](evidence.json), signed copies of all transactions in [transactions.json](transactions.json), [dependency-rule.json](measurements/dependency-rule.json), [stellar-packages.json](measurements/stellar-packages.json) and the [test data](../contracts/registry/testdata).
 
 ## Everything in use, and one thing it did
 
@@ -125,3 +125,13 @@ How often would the dependency rule have accused a healthy release?
 Measured on 23 December 2026 (UTC). Repeat it with `npm run build && node scripts/measure/dependency-rule.mjs`. The numbers move as packages publish.
 
 **Scope.** The rate holds for past releases of the packages that pass the bar, which is where the rule is offered. Releases that npm deleted are not in it.
+
+## Packages built on Stellar
+
+How many npm packages built on Stellar's SDK would show that a release came from somewhere else?
+
+- **Packages.** We searched npm for ten terms such as `stellar`, `soroban` and `stellar wallet`, and kept what is or needs a Stellar SDK package and has at least 500 downloads a month: 209 packages.
+- **No publish record.** The latest release of 155 has none. For 102 of them, npm also names a single account that can publish.
+- **What it means.** The number says how hard a foreign release is to notice, not whether a package is safe. Several people may share one npm account.
+
+Measured on 25 December 2026 (UTC). Repeat it with `npm run build && node scripts/measure/stellar-packages.mjs`. It reads metadata only, and [the result](measurements/stellar-packages.json) names no package.

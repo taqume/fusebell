@@ -1,0 +1,7 @@
+{
+  "measuredAt": "2026-12-25T19:35:28.245Z",
+  "method": "npm search for Stellar and Soroban terms. Counts packages that are or need a Stellar SDK package and have at least 500 downloads a month. Looks at the latest release.",
+  "packages": 209,
+  "withoutRecord": 155,
+  "withoutRecordAndOneAccount": 102
+}
