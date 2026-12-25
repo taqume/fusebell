@@ -16,7 +16,7 @@ Everything here happened on Stellar testnet and can be repeated. Raw data: [evid
 | Package | Role | What happened to it |
 |---|---|---|
 | [`fusebell`](https://www.npmjs.com/package/fusebell) | The CLI | Every version since 1.0.2 was published from [publish.yml](../.github/workflows/publish.yml) with npm's publish record. The latest is 1.0.4. `npx fusebell check fusebell` shows it |
-| [`fusebell-demo-wallet`](https://www.npmjs.com/package/fusebell-demo-wallet) | Our own package, two of three members approve it | [Linked to the team's account](https://stellar.expert/explorer/testnet/tx/81beb3c3a1fd40783200b460eb1cd015d7f4240e64d0f2b4db20982d255cdc54) with npm's signature, [200 XLM bounty](https://stellar.expert/explorer/testnet/tx/51debd8fae0274546e5bea2ba878130933c37c21e91a9b86f4974df27a1c2e7e), [version 1.0.3 approved](https://stellar.expert/explorer/testnet/tx/29270f195fd6021039947e2b62f784e971034eb212388a1ee96993626c3c9d7d) |
+| [`fusebell-demo-wallet`](https://www.npmjs.com/package/fusebell-demo-wallet) | Our own package, two of three members approve it | [Linked to the team's account](https://stellar.expert/explorer/testnet/tx/ba99c1d77949c3d64348e427a0d984febb34e53aed3f9000901b1a46fd20e40b) with npm's signature, [200 XLM bounty](https://stellar.expert/explorer/testnet/tx/ecd29c3003a02f038c80d575fcbf9a548af4366463ccbdc76e19a6cde687527c) |
 | [`@stellar/stellar-sdk`](https://www.npmjs.com/package/@stellar/stellar-sdk) | A dependency we watch | A false claim against 17.5.0 was refuted with the build record of its own repository, [`c26c8b2d`](https://stellar.expert/explorer/testnet/tx/c26c8b2dfafa037546f12b01941eed43d958e334f6fb8bb1fa5d0639132361ff) |
 
 ## Transactions
@@ -37,7 +37,7 @@ The main registry, with its real waiting times: 30 minutes to disprove a claim, 
 | Unapproved release of our own package reported | [`a648073b`](https://stellar.expert/explorer/testnet/tx/a648073b88b047bb5dfab74c812d37988b12c7cfe1c9db3cb8ad08a2dc24ea87) |
 <!-- /transactions -->
 
-`npm run evidence` made all but the last one, which is [a real release on npm](#our-own-package). `npm run judge` repeats them with new accounts and shorter waiting times, and prints a link for each.
+`npm run evidence` made all but the last one, which is [a real release on npm](#our-own-package), reported on the [earlier registry](#earlier-registries). `npm run judge` repeats them with new accounts and shorter waiting times, and prints a link for each.
 
 npm deleted the malicious `@nx/devkit` 21.5.0 within hours in August 2025. We use its public name, version, digest and signature, never its files. The team's list of known releases was made as if this one were not published yet.
 

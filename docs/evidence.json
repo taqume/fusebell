@@ -165,6 +165,10 @@
     {
       "name": "@stellar/stellar-sdk",
       "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q"
+    },
+    {
+      "name": "fusebell-demo-wallet",
+      "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q"
     }
   ],
   "watchers": [
