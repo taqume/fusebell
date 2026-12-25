@@ -92,6 +92,27 @@ test("npm-shrinkwrap.json counts too, whichever of the two npm installs from", (
   assert.deepEqual(names(), ["shared", "hidden", "other"]);
 });
 
+test("a package of a workspace is judged by the lock file of its repository, and no further up", () => {
+  const above = mkdtempSync(join(tmpdir(), "fusebell-gate-"));
+  const root = join(above, "repository");
+  const folder = join(root, "packages", "cli");
+  mkdirSync(folder, { recursive: true });
+  const write = (place, name) => {
+    const entry = { version: "1.0.0", integrity: "sha512-x", resolved: "https://registry.npmjs.org/x" };
+    const packages = { [`node_modules/${name}`]: entry };
+    writeFileSync(join(place, "package-lock.json"), JSON.stringify({ packages }));
+  };
+  const names = () => readLockfiles(folder).map(({ name }) => name);
+  write(above, "stranger");
+  assert.throws(names, /No package-lock.json/, "without a repository, only this folder counts");
+  mkdirSync(join(root, ".git"));
+  assert.throws(names, /No package-lock.json/, "a file outside the repository does not count");
+  write(root, "shared");
+  assert.deepEqual(names(), ["shared"]);
+  write(folder, "own");
+  assert.deepEqual(names(), ["own"]);
+});
+
 test("young, unknown and foreign dependencies stop a release", () => {
   const release = (hours, integrity = "sha512-x") => ({
     publishedAt: hours === null ? null : new Date(NOW - hours * 3_600_000),

@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import {
   NpmError,
   fromBase64,
@@ -55,10 +55,24 @@ export function readLockfile(text) {
   return [...found.values()];
 }
 
-/** The packages of every lock file in this folder. */
+/** This folder and those above it, up to the root of the repository. */
+function repositoryFolders(folder) {
+  const folders = [resolve(folder)];
+  while (!existsSync(join(folders.at(-1), ".git"))) {
+    const parent = dirname(folders.at(-1));
+    // Outside a repository, a lock file further up belongs to something else.
+    if (parent === folders.at(-1)) return folders.slice(0, 1);
+    folders.push(parent);
+  }
+  return folders;
+}
+
+/** The packages of the nearest lock files. In a workspace they lie in the repository's root. */
 export function readLockfiles(folder = ".") {
-  const files = LOCK_FILES.map((name) => join(folder, name)).filter(existsSync);
-  if (!files.length) throw new Error("No package-lock.json in this folder");
+  const files = repositoryFolders(folder)
+    .map((place) => LOCK_FILES.map((name) => join(place, name)).filter(existsSync))
+    .find((found) => found.length);
+  if (!files) throw new Error("No package-lock.json in this folder or above it in its repository");
   const found = files.flatMap((file) => readLockfile(readFileSync(file, "utf8")));
   return [...new Map(found.map((entry) => [JSON.stringify(entry), entry])).values()];
 }
