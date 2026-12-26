@@ -64,7 +64,7 @@ The evidence is npm's own signature, checked inside the contract. Nobody votes, 
 
 ## See it on Stellar
 
-**Live run on 25 December 2026 (UTC):** npm listed an unapproved release of our own package at 20:28:43. Our watcher proved it on Stellar at 20:29:09, and an account that follows the package refused a thief at 20:29:14. [31 seconds in all](docs/EVIDENCE.md#our-own-package), on the [previous registry](docs/EVIDENCE.md#earlier-registries).
+**Live run on 26 December 2026 (UTC):** npm listed an unapproved release of our own package at 22:59:43. Our watcher proved it on Stellar at 23:00:10, and an account that follows the package refused a thief at 23:00:15. [32 seconds in all](docs/EVIDENCE.md#our-own-package).
 
 | What happened | Result | Transaction |
 |---|---|---|
@@ -73,7 +73,7 @@ The evidence is npm's own signature, checked inside the contract. Nobody votes, 
 | Same theft on an account without Fusebell | thief gets the money | [`8bfb40b7`](https://stellar.expert/explorer/testnet/tx/8bfb40b7d19325d865a7fa014c4352c5f967eb4d51feceb323389dc782ebd705) |
 | Rent to a saved recipient during the lock | paid | [`0d439770`](https://stellar.expert/explorer/testnet/tx/0d439770f748f78f513fb20aa18d65984c1ca805d1ef2f957de7b7ae2f760092) |
 | False claim against a healthy package | cancelled, half of the deposit went to the refuter and half into the bounty | [`3e3b0ba1`](https://stellar.expert/explorer/testnet/tx/3e3b0ba1bbe30ca9ddd43154d45846186fdcc4c5cdf4d78c63764d8b3004c917) |
-| Our own npm package released without approval, on the previous registry | caught by our watcher in 26 s, a thief refused on [an account that follows it](docs/EVIDENCE.md#our-own-package) | [`5c797346`](https://stellar.expert/explorer/testnet/tx/5c797346c167e79a56236d09dff85c4e89db7adcb356d867057d6efb6c161519) |
+| Our own npm package released without approval | caught by our watcher in 27 s, a thief refused on [an account that follows it](docs/EVIDENCE.md#our-own-package) | [`3595245c`](https://stellar.expert/explorer/testnet/tx/3595245c1aee72af41723a0ea3995b9ce353c798b142a8c7a585bc4f2ce83465) |
 | A dependency released from another repository, with a record [npm calls valid](docs/EVIDENCE.md#a-release-from-another-repository) | the contract [refused the record](https://stellar.expert/explorer/testnet/tx/96c8f82a1a3414b2fcf693f4a42dbfc4e06ade593091dee64bac6d9e0f7f165a), bot paid | [`0766f5df`](https://stellar.expert/explorer/testnet/tx/0766f5df76f704b352f06f9fb29fb487e00ebe71a3749ebb5388d5ed0ee4826a) |
 
 | Contract | Testnet address |
@@ -162,7 +162,7 @@ It reads your `package-lock.json` and stops on releases younger than 72 hours, o
 - npm's real signatures on **20 malicious releases from known attacks**, including chalk, debug, axios, xrpl and @ensdomains/ensjs, are all accepted as proof.
 - Someone outside the team, invited by us, built a vault on the live site with their own Varial (formerly Freighter) key and passkey, and [paid with both](https://stellar.expert/explorer/testnet/tx/99f2a48b382ef52681c01f40d7b66bb91fe11b46e7e5de2356f8a1b5abe6d203).
 - **Our own CLI is protected by Fusebell.** Since 1.1.0, every release needs [two approvals on Stellar](https://stellar.expert/explorer/testnet/tx/76cf80558e579310ce56eeb0745f2d8102ddb26439678a8f471e8d92c6b88e9f) before npm lists it.
-- **81 contract tests**, most of them attacks, plus 48 end-to-end tests. CI runs them on every push.
+- **81 contract tests**, most of them attacks, plus 49 end-to-end tests. CI runs them on every push.
 - One of them plays random sequences of reports, claims, payouts and withdrawals. After every step, the registry holds exactly the bounties, deposits and waiting rewards it owes.
 - CI rebuilds every contract from source and gets the [committed files](contracts/wasm/SHA256SUMS), byte for byte. The contracts on testnet run these.
 

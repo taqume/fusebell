@@ -82,6 +82,13 @@
       "version": "1.0.2",
       "at": "2026-12-26T22:43:00.000Z",
       "hash": "0766f5df76f704b352f06f9fb29fb487e00ebe71a3749ebb5388d5ed0ee4826a"
+    },
+    {
+      "registry": "CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU",
+      "package": "fusebell-demo-wallet",
+      "version": "1.0.6",
+      "at": "2026-12-26T23:00:10.000Z",
+      "hash": "3595245c1aee72af41723a0ea3995b9ce353c798b142a8c7a585bc4f2ce83465"
     }
   ],
   "measured": {
@@ -95,7 +102,7 @@
       "tested": 8064
     },
     "contractTests": 81,
-    "endToEndTests": 48,
+    "endToEndTests": 49,
     "judgeSeconds": 103
   },
   "links": {
@@ -104,27 +111,27 @@
     "repository": "https://github.com/taqume/fusebell"
   },
   "ownPackage": {
-    "registry": "CDZCVMIAM7AN5E553H4E2HJQ3BZWZSSXR3EN754HPLMD557ODFZ4LVL2",
+    "registry": "CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU",
     "name": "fusebell-demo-wallet",
     "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
-    "version": "1.0.4",
-    "integrity": "sha512-y/6VMqtDHn0bDv6NIZ0EBJdjkhG6nEv12+tqKLo8Q1B5st7IHzK38b58OSrhplEAwzl98gmMsYZqiZNb9BRRNQ==",
-    "signature": "98b09e7c6e88a55253701ea68d92fbf0b9582a8a438d0ff952c3ee5110a2d2f2415421043ef3e750391be53e234587a258790a9fb98aa0190b6835db4293e531",
+    "version": "1.0.6",
+    "integrity": "sha512-Ld7vdP26oXk8taFUshbIocJIP/87Ng92w//7qkWW/cMeU/pIivR7WWBxDoaJ1IekwW7D//4+Z35aiWRCYDThQA==",
+    "signature": "92ad95d9a3918ffd5e08c4b777f5db00d3af718d1c90e37902ab1eb5398745633df4d8131b77a8a64db8b18bf1391b175b96e1000b395ff0338c83c8a26e8905",
     "hunter": "GA3AXRQUKMN6KCGTWIN7TMO3NI33SXPCSS72DWEDUAEHWZ5KPBOXWWOA",
-    "seal": "b6f13179f18dfc8d60a6a6aed657a279db31accd741efc03f644015f8f78105a",
-    "transaction": "5c797346c167e79a56236d09dff85c4e89db7adcb356d867057d6efb6c161519",
-    "cleared": "068746b4af32a9d3d6839180a6327a1e2b112b5fc4a0a4e86a9981ead4887e3b",
-    "publishedAt": "2026-12-25T20:28:43.248Z",
-    "sealedAt": "2026-12-25T20:28:59.000Z",
-    "reportedAt": "2026-12-25T20:29:09.000Z",
-    "seconds": 26,
+    "seal": "e0f1b2202b428261a34d3aa9520bd6c609be1cad0914c9c66e21608ce97157fb",
+    "transaction": "3595245c1aee72af41723a0ea3995b9ce353c798b142a8c7a585bc4f2ce83465",
+    "cleared": "bea29b909ceb5c884489eb74a0932eb362d059b1a3526949dbffba2fc112c2d3",
+    "publishedAt": "2026-12-26T22:59:43.270Z",
+    "sealedAt": "2026-12-26T23:00:00.000Z",
+    "reportedAt": "2026-12-26T23:00:10.000Z",
+    "seconds": 27,
     "account": {
-      "vault": "CC6WSN764EG5CVD4ZFJNXRTHKAIADLKFO3MDP4UV2VLCF4GRSRZUCPLH",
-      "before": "801180a4db109c4b6b1bd6183fa588ea1bfca07e081127b29ac8765f49cc5470",
-      "refused": "73144cbd29bc9017d42d8a33e79e5a216f50c8db2de333524022db1a2c8cc85e",
-      "rent": "979ad22026f9d6f2f79f5098aabfae3a59e9320535adca90fc187ddd3762d125",
-      "unlocked": "be7d7638274b596368d57bb162c5aab0047f498a4b2643c28e93f18903532700",
-      "after": "b9f0f1609c85b7fb8c44e39e9ed166a4331ad36a4ffa2d68736eb39c5c052ba3"
+      "vault": "CDQAGDOKBEPG7EXNWWTHLR3X7I4L44ABHMS6BKNRU335SQAFESUMLQT5",
+      "before": "3531e95c01ad2143bab8642d1213eae5db76a44d39583a229d893312e8258408",
+      "refused": "73accb3a37a5794a53f99b7c366c10db907e3ced5de4fe1cecf51ecf30fe7d25",
+      "rent": "f6f5a60457158da2a563b3dd0e7ae92910115d10be699331cd80c30e84bb7392",
+      "unlocked": "98e6f04e5e756a03a5ebc044be9e4cf89d0042390382f9bba4eb6d4cd9619419",
+      "after": "0e3275f93a55b8cf3200c81bd0f2ee0f7e199b0754fcd577ad93bd812a376695"
     }
   },
   "otherRepository": {
