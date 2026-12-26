@@ -408,8 +408,11 @@ impl Registry {
         Ok(())
     }
 
-    /// Cancels a false claim with the build record of the package's own repository. The deposit
-    /// goes to `to`.
+    /// Cancels a false claim with the build record of the package's own repository. Half of the
+    /// deposit goes to `to`, the rest joins the bounty: whoever brings the record against their own
+    /// claim must not get everything back. A withdrawal notice stays as it is, because a stranger
+    /// could otherwise cancel it again and again. Returns what `to` was paid.
+    ///
     /// Works until `settle` is called, even after the window: the truth beats the clock.
     pub fn refute(
         e: Env,
@@ -428,15 +431,19 @@ impl Registry {
 
         let status = close_claim(&e, &id, &version)?;
         storage::set_status(&e, &id, &status);
-        pay(&e, &to, claim.deposit);
+        let paid = claim.deposit / 2;
+        let kept = claim.deposit - paid;
+        storage::set_pot(&e, &id, storage::pot(&e, &id) + kept);
+        pay(&e, &to, paid);
         events::Refuted {
             id,
             version,
             to,
-            deposit: claim.deposit,
+            paid,
+            kept,
         }
         .publish(&e);
-        Ok(claim.deposit)
+        Ok(paid)
     }
 
     /// Confirms a claim nobody refuted within the window. Anyone may call it. Returns the bounty

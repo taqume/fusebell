@@ -61,7 +61,7 @@ fn an_altered_record_is_refused_byte_by_byte() {
         p.certificate = p.certificate.slice(..size);
         refused(p, "short certificate", size);
     }
-    assert_eq!(s.refute_with(&release, &owner, &genuine, &owner), Ok(FEE));
+    assert_eq!(s.refute_with(&release, &owner, &genuine, &owner), Ok(HALF));
 }
 
 /// The same repository built it, but it is another release.
@@ -77,7 +77,7 @@ fn the_record_of_another_version_does_not_count() {
     let answer = s.refute(release, &owner, foreign, &s.hunter);
     assert_eq!(answer, fails(Error::InvalidBuildProof));
     s.accuse(older, &owner, 2).unwrap();
-    assert_eq!(s.refute(older, &owner, foreign, &owner), Ok(FEE));
+    assert_eq!(s.refute(older, &owner, foreign, &owner), Ok(HALF));
 }
 
 /// GitLab numbers its projects as well, so a number alone says nothing.

@@ -1,7 +1,7 @@
 //! Where the money goes.
 use super::{fixtures::*, std};
 use crate::{Error, RegistryClient};
-use soroban_sdk::{contract, contractimpl, vec, Address, Bytes, Env, Vec};
+use soroban_sdk::{contract, contractimpl, testutils::Address as _, vec, Address, Bytes, Env, Vec};
 
 const DAY: u64 = 86_400;
 
@@ -108,6 +108,103 @@ fn a_hunter_who_cannot_be_paid_blocks_nobody() {
     assert_eq!(collect(&s.hunter), Ok(2 * FEE));
     assert_eq!(s.balance(&s.hunter), 1000 + FEE);
     assert_eq!(collect(&s.hunter), fails(Error::NothingOwed));
+}
+
+/// A dependency with its healthy release and the build record that refutes a claim about it.
+fn healthy(s: &Setup) -> (Signed, std::vec::Vec<&'static str>, Address) {
+    let (release, record) = builds().swap_remove(0);
+    let owner = s.watch(release.name, &["0.0.1"]);
+    (release, record, owner)
+}
+
+#[test]
+fn whoever_refutes_their_own_false_claim_still_loses_half() {
+    let s = Setup::real();
+    let (release, record, owner) = healthy(&s);
+    s.accuse(&release, &owner, 1).unwrap();
+    assert_eq!(s.refute(&release, &owner, &record, &s.hunter), Ok(HALF));
+    assert_eq!(s.balance(&s.hunter), 1000 - (FEE - HALF));
+    assert_eq!(s.pot(release.name, &owner), 500 + FEE - HALF);
+    assert_eq!(s.balance(&s.address), 500 + FEE - HALF);
+}
+
+#[test]
+fn an_odd_deposit_leaves_its_last_unit_in_the_bounty() {
+    for (fee, paid, kept) in [(101, 50, 51), (3, 1, 2), (1, 0, 1)] {
+        let s = Setup::real();
+        let (release, record) = builds().swap_remove(0);
+        let owner = s.watch_for(fee, repository(release.name), release.name, &["0.0.1"]);
+        s.accuse(&release, &owner, 1).unwrap();
+        let bringer = Address::generate(&s.e);
+        assert_eq!(s.refute(&release, &owner, &record, &bringer), Ok(paid));
+        assert_eq!(s.balance(&bringer), paid);
+        assert_eq!(s.pot(release.name, &owner), 500 + kept);
+        assert_eq!(s.balance(&s.address), 500 + kept);
+    }
+}
+
+/// `fund` cancels a notice. A stranger with a false claim must not be able to.
+#[test]
+fn a_refuted_claim_does_not_delay_a_withdrawal() {
+    let s = Setup::real();
+    let (release, record, owner) = healthy(&s);
+    let name = s.b(release.name);
+    s.client().leave(&name, &owner);
+    let since = s.client().record(&name, &owner).leaving;
+    s.advance(7 * DAY - 10);
+    s.accuse(&release, &owner, 1).unwrap();
+    s.refute(&release, &owner, &record, &s.hunter).unwrap();
+    assert_eq!(s.client().record(&name, &owner).leaving, since);
+    s.advance(5);
+    let withdrawn = flatten(s.client().try_withdraw(&name, &owner));
+    assert_eq!(withdrawn, Ok(500 + FEE - HALF));
+    assert_eq!(s.balance(&s.address), 0);
+}
+
+#[test]
+fn half_a_deposit_can_pay_for_a_real_incident() {
+    let s = Setup::real();
+    let (release, record, owner) = healthy(&s);
+    let name = s.b(release.name);
+    s.client().leave(&name, &owner);
+    s.advance(7 * DAY);
+    s.client().withdraw(&name, &owner);
+    s.accuse(&release, &owner, 1).unwrap();
+    s.refute(&release, &owner, &record, &owner).unwrap();
+    assert_eq!(s.pot(release.name, &owner), FEE - HALF);
+
+    // Nobody shows a record for this one, so it stands.
+    let (other, _) = builds().pop().unwrap();
+    assert_eq!(other.name, release.name);
+    s.accuse(&other, &owner, 2).unwrap();
+    s.advance(WINDOW);
+    assert_eq!(s.settle(&other, &owner), Ok(FEE - HALF));
+    assert_eq!(s.balance(&s.address), 0);
+}
+
+#[test]
+fn a_refutation_that_cannot_be_paid_changes_nothing() {
+    let s = Setup::real();
+    let (release, record, owner) = healthy(&s);
+    s.accuse(&release, &owner, 1).unwrap();
+    s.freeze(&s.hunter, true);
+    let refused = s.refute(&release, &owner, &record, &s.hunter);
+    assert!(refused.is_err());
+    assert_eq!(s.state(release.name, &owner), (0, false, true));
+    assert_eq!(s.pot(release.name, &owner), 500);
+    assert_eq!(s.refute(&release, &owner, &record, &owner), Ok(HALF));
+}
+
+/// The record is public once it is on its way. A copy sent first earns half, the original nothing.
+#[test]
+fn a_copied_refutation_earns_half_once() {
+    let s = Setup::real();
+    let (release, record, owner) = healthy(&s);
+    s.accuse(&release, &owner, 1).unwrap();
+    assert_eq!(s.refute(&release, &owner, &record, &s.hunter), Ok(HALF));
+    let original = s.refute(&release, &owner, &record, &owner);
+    assert_eq!(original, fails(Error::ClaimNotFound));
+    assert_eq!(s.balance(&s.address), 500 + FEE - HALF);
 }
 
 /// Calls itself through other contracts, so that `settle` starts close to the network's limit.

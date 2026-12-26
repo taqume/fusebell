@@ -40,6 +40,6 @@ The simulation reports the registry's own balance as deleted when a payment fail
 
 - Sigstore's keys are fixed in the registry, see [0002](0002-build-repository.md#0002-a-dependency-has-to-come-from-its-own-repository). If they change, nobody can refute a claim about a newer release. The watcher has to report `degraded` and new dependency rules have to stop.
 - The daily limit is a fixed 24-hour window that starts with the first payment. Two limits can be spent around its end.
-- A hunter can refute their own false claim and get the deposit back. That buys a short caution for a network fee, once per release. Saved recipients are unaffected.
+- A hunter can refute their own false claim and get half of the deposit back. That buys a short caution, once per release, for the other half. Saved recipients are unaffected. See [0003](0003-split-deposit.md).
 - After npm changes its signing key, a record cannot take reports signed with the new one for seven days. The watcher says so and keeps the evidence.
-- Anyone who sees a refutation on its way can copy it and name themselves as the receiver of the deposit. A false claimant could do so to save their own deposit. The claim is cancelled either way.
+- Anyone who sees a refutation on its way can copy it and name themselves as the receiver. They earn half of the deposit at most. The claim is cancelled either way.

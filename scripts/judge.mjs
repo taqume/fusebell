@@ -361,16 +361,21 @@ async function replay() {
     });
     await row(6, `False claim against ${healthy.name} ${healthy.version}`, async () => {
       await call(liar, "accuse", evidence);
+      const ref = { name: healthy.name, owner: other.publicKey() };
+      const { pot: before } = await readRecord(server, registry.address, ref);
       const { hash, returnValue } = await call(other, "refute", {
         ...record(healthy, other),
         version: utf8(healthy.version),
         proof: healthy.proof,
         to: other.publicKey(),
       });
-      const ref = { name: healthy.name, owner: other.publicKey() };
-      const { count, pending } = await readRecord(server, registry.address, ref);
-      expect(returnValue === BOUNTY && !count && !pending, "the claim left a trace");
-      return { text: "cancelled, deposit lost", link: explorer.transaction(hash) };
+      const { count, pending, pot } = await readRecord(server, registry.address, ref);
+      expect(!count && !pending, "the claim left a trace");
+      expect(returnValue === BOUNTY / 2n && pot - before === BOUNTY / 2n, "the deposit was not split");
+      return {
+        text: "cancelled, half of the deposit paid out, half in the bounty",
+        link: explorer.transaction(hash),
+      };
     });
   }
 

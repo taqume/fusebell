@@ -60,7 +60,9 @@ pub struct Refuted {
     pub id: BytesN<32>,
     pub version: Bytes,
     pub to: Address,
-    pub deposit: i128,
+    pub paid: i128,
+    /// The rest of the deposit, now part of the bounty.
+    pub kept: i128,
 }
 
 #[contractevent]

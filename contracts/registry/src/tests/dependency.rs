@@ -37,9 +37,10 @@ fn false_claim_costs_the_deposit_and_ends_the_caution() {
         let defender = Address::generate(&s.e);
         assert_eq!(s.accuse(&release, &owner, 1), Ok(()));
         assert_eq!(s.state(release.name, &owner), (0, false, true));
-        assert_eq!(s.refute(&release, &owner, &record, &defender), Ok(FEE));
+        assert_eq!(s.refute(&release, &owner, &record, &defender), Ok(HALF));
         assert_eq!(s.state(release.name, &owner), (0, false, false));
-        assert_eq!(s.balance(&defender), FEE);
+        assert_eq!(s.balance(&defender), HALF);
+        assert_eq!(s.pot(release.name, &owner), 500 + FEE - HALF);
         assert_eq!(s.balance(&s.hunter), 1000 - FEE);
 
         s.advance(WINDOW);
@@ -56,7 +57,7 @@ fn the_record_wins_even_after_the_window() {
     let owner = s.watch(release.name, &["0.0.1"]);
     s.accuse(&release, &owner, 1).unwrap();
     s.advance(WINDOW * 2);
-    assert_eq!(s.refute(&release, &owner, &record, &owner), Ok(FEE));
+    assert_eq!(s.refute(&release, &owner, &record, &owner), Ok(HALF));
     assert_eq!(s.state(release.name, &owner), (0, false, false));
 }
 

@@ -23,7 +23,7 @@ const ROWS = [
   ["Rent to a saved recipient during the lock, paid", tx.rent],
   ["Claim settled after 30 minutes, bot paid", tx.settled],
   ["False claim against a healthy release", tx.falseClaim],
-  ["The false claim refuted, deposit lost", tx.refuted],
+  ["The false claim refuted, half of its deposit in the bounty", tx.refuted],
   ["Unapproved release of our own package reported", ownPackage?.transaction],
 ];
 

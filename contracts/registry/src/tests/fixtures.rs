@@ -12,6 +12,8 @@ use crate::{evidence, storage, BuildProof, Error, Registry, RegistryClient, Time
 pub const LAG: u64 = 900;
 pub const WINDOW: u64 = 1800;
 pub const FEE: i128 = 50;
+/// What a refutation pays. The other half of the deposit joins the bounty.
+pub const HALF: i128 = FEE / 2;
 pub const OWNER: &str = "GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSGZ";
 pub const OTHER_OWNER: &str = "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7";
 /// npm's and Rekor's production keys.
@@ -226,6 +228,10 @@ impl Setup {
         });
     }
 
+    pub fn pot(&self, name: &str, owner: &Address) -> i128 {
+        self.client().record(&self.b(name), owner).pot
+    }
+
     pub fn state(&self, name: &str, owner: &Address) -> (u32, bool, bool) {
         self.client().state(&self.b(name), owner)
     }
@@ -262,6 +268,10 @@ impl Setup {
     }
 
     pub fn watch_built_by(&self, repository: &str, name: &str, versions: &[&str]) -> Address {
+        self.watch_for(FEE, repository, name, versions)
+    }
+
+    pub fn watch_for(&self, fee: i128, repository: &str, name: &str, versions: &[&str]) -> Address {
         let owner = Address::generate(&self.e);
         let known = baseline(&self.e, versions);
         self.client().watch(
@@ -269,7 +279,7 @@ impl Setup {
             &owner,
             &self.b(repository),
             &known,
-            &FEE,
+            &fee,
             &WINDOW,
         );
         self.mint(&owner, 1000);
