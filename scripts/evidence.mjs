@@ -43,8 +43,8 @@ const saved = existsSync(FILE) ? read(FILE) : {};
  */
 const evidence = saved.registry === registry ? saved : startOver();
 function startOver() {
-  const { registry: last, demoVault, transactions, recordedAt, ownPackage } = saved;
-  const kept = { registry: last, demoVault, transactions, recordedAt, ownPackage };
+  const { registry: last, demoVault, transactions, recordedAt, ownPackage, otherRepository } = saved;
+  const kept = { registry: last, demoVault, transactions, recordedAt, ownPackage, otherRepository };
   return {
     registry,
     policy: deployment.policy,
@@ -55,6 +55,8 @@ function startOver() {
     links: saved.links,
     // Names its own registry. A new run of `npm run evidence:own` replaces it.
     ownPackage: saved.ownPackage,
+    // The queue belongs to the account policy, which is still the same contract.
+    cancelled: saved.cancelled,
     earlier: last ? [...(saved.earlier ?? []), kept] : [],
   };
 }
@@ -160,8 +162,9 @@ if (!evidence.team) {
   await send(members[0], transfer(XLM, deposit));
 }
 // The gate and the demo package read these addresses from their own files.
-for (const path of ["../fusebell.json", "../examples/demo-wallet/fusebell.json"]) {
-  const url = new URL(path, import.meta.url);
+const PROJECTS = ["fusebell.json", "packages/cli/fusebell.json", "examples/demo-wallet/fusebell.json"];
+for (const path of PROJECTS) {
+  const url = new URL(`../${path}`, import.meta.url);
   const project = { ...read(url), registry, team: evidence.team };
   project.watchers = watchers.map((key) => key.publicKey());
   writeFileSync(url, `${JSON.stringify(project, null, 2)}\n`);
