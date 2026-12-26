@@ -37,6 +37,8 @@ Nobody else has a say. There is no admin key, no vote and no server between the 
 | Team is tricked into approving a bad file | Each member's own computer rebuilds the release from its source and shows what changed. One guard can raise panic | [release.js](../packages/cli/src/release.js), judge row 11 |
 | A release's packing scripts read a member's key during the review | They are shown first and run only after a yes. Without such scripts, the review runs no code of the release | [release.test.js](../packages/cli/test/release.test.js) |
 | Fresh poisoned dependency with a proper record | `fusebell gate` refuses releases younger than 72 hours | [gate.test.js](../packages/cli/test/gate.test.js) |
+| The package's own build pipeline is hijacked | A release that two members did not approve on Stellar is an incident, whoever built it | own_package.rs |
+| Registered package with an open incident reaches another project | `fusebell gate` stops on every version of it until its team closes the incident | [registered.test.js](../packages/cli/test/registered.test.js), judge row 14 |
 | Unapproved release of a registered package reaches another project | `fusebell gate` finds the team's account on npm and refuses what that account did not approve on Stellar in time | [registered.test.js](../packages/cli/test/registered.test.js) |
 | Thief registers someone else's package | Two accounts that claim one package stop the gate. A registration younger than 72 hours speeds nothing up, and the output names the account that approved | registered.test.js |
 | The wallet lies about a payment | The second device signs on a page of another domain, which has no runtime dependency, decodes the request itself and refuses what it cannot show | [approve.spec.js](../e2e/approve.spec.js) |
@@ -58,7 +60,7 @@ Where the protection ends, and what holds there.
 - **A package that no team registered** has no approvals to compare with. For its releases, the gate checks the age, the source and the file.
 - **Version names** can have up to 128 characters in a report. The longest of our 2,016 real ones has 46. For a longer one, a guard raises panic.
 - **Packing scripts a member agreed to** run with that member's rights. A computer or container that holds only the signing key keeps other keys out of reach.
-- **A dependency's own repository.** Whoever can publish from it gets the right record. Rule B does not see that; the 72-hour gate and the daily limit still hold.
+- **A dependency's own repository.** Whoever can publish from it gets the right record. Rule B does not see that; the 72-hour gate and the daily limit still hold. A guard can raise `panic` on a dependency's record too, and every account that follows it asks for the second device at once ([dependency.rs](../contracts/registry/src/tests/dependency.rs), `panic_locks_accounts_without_spending_the_bounty`).
 - **A dependency that moves to a new repository** needs a new record under another team account. It did not happen in the 823 build records we read.
 - **Dependencies** can be watched only if their releases almost always have a publish record. 27 of the 71 packages we measured qualify.
 - **A team can pay its own bounty to itself.** It can publish an unapproved release and report it, or add a signing key of its own a week before. A bounty is an offer, not a deposit held for hunters. Only the team's money is at stake, and the incident stays on record. `fusebell status` shows added keys.

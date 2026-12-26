@@ -82,7 +82,7 @@
     },
     "contractTests": 75,
     "endToEndTests": 45,
-    "judgeSeconds": 102
+    "judgeSeconds": 105
   },
   "links": {
     "demo": "https://fusebell.vercel.app",
