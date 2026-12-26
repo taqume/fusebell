@@ -64,8 +64,16 @@ export function startMoment(): void {
   get<HTMLAnchorElement>("#moment-link").href = transactionLink(transaction).href;
   get("#replay-moment").addEventListener("click", play);
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  // It has not begun before somebody looks at it.
-  show(0);
+  // It goes back to its start shortly before somebody sees it. Until then it shows how it ended.
+  const near = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry?.isIntersecting) return;
+      near.disconnect();
+      show(0);
+    },
+    { rootMargin: "50% 0px" },
+  );
+  near.observe(section);
   const seen = new IntersectionObserver(
     ([entry]) => {
       if (!entry?.isIntersecting) return;

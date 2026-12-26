@@ -1,8 +1,6 @@
 /** Turkish. The English texts are the keys, and es.ts has to have the same ones. */
 export const tr = {
-  "Fusebell: Put a Bounty on Your Own Compromise": "Fusebell: Kendi Hacklenmene Ödül Koy",
-  "Put a bounty on your own compromise. The first bot to prove a hijacked npm release on Stellar gets paid, and the wallet's accounts ask for a second device.":
-    "Kendi hacklenmene ödül koy. Ele geçirilmiş bir npm sürümünü Stellar'da ilk kanıtlayan bot ödülü alır, cüzdanın hesapları ikinci cihazı ister.",
+  "Fusebell: Hacked Wallet. Refused Thief.": "Fusebell: Cüzdan Hacklendi. Hırsız Reddedildi.",
   "Skip to the replay": "Canlandırmaya geç",
 
   // The bar
@@ -16,14 +14,15 @@ export const tr = {
   Language: "Dil",
 
   // The first screen
-  "Put a bounty on your own compromise": "Kendi hacklenmene ödül koy",
-  "When someone publishes a wallet's code on npm without its team, the first bot to prove it on Stellar earns the bounty. From then on, smart accounts that watch the package ask for a second device before they pay anyone new.":
-    "Biri bir cüzdanın kodunu ekibinden habersiz npm'de yayımlarsa, bunu Stellar'da ilk kanıtlayan bot ödülü kazanır. O andan sonra paketi izleyen akıllı hesaplar, yeni birine ödeme yapmadan önce ikinci cihazı ister.",
-  "Watch a theft get refused": "Bir hırsızlığın reddedilişini izle",
+  "Hacked wallet.": "Cüzdan hacklendi.",
+  "Refused thief.": "Hırsız reddedildi.",
+  "When thieves hijack a wallet's code, a bot proves it on Stellar. From then on, accounts that watch it ask for a second device before they pay anyone new.":
+    "Hırsızlar bir cüzdanın kodunu ele geçirince bir bot bunu Stellar'da kanıtlar. O andan sonra bu kodu izleyen hesaplar, yeni birine ödeme yapmadan önce ikinci cihazı ister.",
+  "No wallet needed. Runs on Stellar testnet.": "Cüzdan gerekmez. Stellar testnet'te çalışır.",
   Copy: "Kopyala",
   Copied: "Kopyalandı",
   "Select it to copy": "Seçip kopyala",
-  "Ring the bell": "Zili çal",
+  "It rings when a hijack is proven": "Bir saldırı kanıtlanınca çalar",
   "You rang it for free. A thief's release costs the bot {fee} XLM to report, and it needs npm's signature.":
     "Sen bedavaya çaldın. Bot, hırsızın sürümünü bildirmek için {fee} XLM öder ve npm'in imzasına ihtiyaç duyar.",
 
@@ -177,7 +176,7 @@ export const tr = {
     "npm şu an yanıt vermiyor. Bir dakika sonra tekrar dene.",
 
   // For wallets
-  "Put a bounty on your releases": "Sürümlerine ödül koy",
+  "Put a bounty on your own compromise": "Kendi hacklenmene ödül koy",
   "Your team approves each release on Stellar. Whoever proves one that it did not is paid.":
     "Ekibin her sürümü Stellar'da onaylar. Onaylanmamış bir sürümü kanıtlayan ödülü alır.",
   "Read the setup": "Kurulumu oku",

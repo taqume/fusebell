@@ -2,9 +2,7 @@ import type { Message } from "./tr.js";
 
 /** Spanish, addressed to `tú`. */
 export const es: Record<Message, string> = {
-  "Fusebell: Put a Bounty on Your Own Compromise": "Fusebell: ponle recompensa a tu propio hackeo",
-  "Put a bounty on your own compromise. The first bot to prove a hijacked npm release on Stellar gets paid, and the wallet's accounts ask for a second device.":
-    "Ponle recompensa a tu propio hackeo. El primer bot que demuestra en Stellar una versión de npm secuestrada cobra, y las cuentas de la billetera piden un segundo dispositivo.",
+  "Fusebell: Hacked Wallet. Refused Thief.": "Fusebell: billetera hackeada, ladrón rechazado",
   "Skip to the replay": "Ir a la reconstrucción",
 
   Sections: "Secciones",
@@ -16,14 +14,15 @@ export const es: Record<Message, string> = {
   Menu: "Menú",
   Language: "Idioma",
 
-  "Put a bounty on your own compromise": "Ponle recompensa a tu propio hackeo",
-  "When someone publishes a wallet's code on npm without its team, the first bot to prove it on Stellar earns the bounty. From then on, smart accounts that watch the package ask for a second device before they pay anyone new.":
-    "Si alguien publica en npm el código de una billetera sin su equipo, el primer bot que lo demuestra en Stellar gana la recompensa. Desde ese momento, las cuentas inteligentes que vigilan el paquete piden un segundo dispositivo antes de pagar a alguien nuevo.",
-  "Watch a theft get refused": "Mira cómo se rechaza un robo",
+  "Hacked wallet.": "Billetera hackeada.",
+  "Refused thief.": "Ladrón rechazado.",
+  "When thieves hijack a wallet's code, a bot proves it on Stellar. From then on, accounts that watch it ask for a second device before they pay anyone new.":
+    "Cuando unos ladrones secuestran el código de una billetera, un bot lo demuestra en Stellar. Desde ese momento, las cuentas que lo vigilan piden un segundo dispositivo antes de pagar a alguien nuevo.",
+  "No wallet needed. Runs on Stellar testnet.": "No necesitas billetera. Funciona en la testnet de Stellar.",
   Copy: "Copiar",
   Copied: "Copiado",
   "Select it to copy": "Selecciónalo para copiar",
-  "Ring the bell": "Toca la campana",
+  "It rings when a hijack is proven": "Suena cuando se demuestra un ataque",
   "You rang it for free. A thief's release costs the bot {fee} XLM to report, and it needs npm's signature.":
     "A ti te salió gratis. Al bot le cuesta {fee} XLM denunciar la versión de un ladrón, y necesita la firma de npm.",
 
@@ -172,7 +171,7 @@ export const es: Record<Message, string> = {
   "npm does not answer right now. Try again in a minute.":
     "npm no responde ahora. Inténtalo de nuevo en un minuto.",
 
-  "Put a bounty on your releases": "Ponle recompensa a tus versiones",
+  "Put a bounty on your own compromise": "Ponle recompensa a tu propio hackeo",
   "Your team approves each release on Stellar. Whoever proves one that it did not is paid.":
     "Tu equipo aprueba cada versión en Stellar. Quien demuestre una que no aprobó, cobra.",
   "Read the setup": "Leer la instalación",

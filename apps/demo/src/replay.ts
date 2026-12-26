@@ -333,13 +333,20 @@ async function runFresh(): Promise<void> {
 
 export function startReplay(): void {
   listSteps();
-  fitLanguage();
   reset();
+  // The scene has its first words before anybody comes near.
+  show(RECORDED.get(ORDER[0]!)!, false);
   onLanguage(() => {
     fitLanguage();
     for (const holder of holders) setBalance(holder, balances[holder]);
   });
   stealButton.addEventListener("click", () => void steal());
+  // The link of the first screen goes to the scene and is the first press at once.
+  get("#play").addEventListener("click", () => {
+    if (stealButton.disabled) return;
+    next = undefined;
+    void steal();
+  });
   freshButton.addEventListener("click", () => void runFresh());
   againButton.addEventListener("click", () => void play());
   const seen = new IntersectionObserver(

@@ -57,6 +57,7 @@ for (const [width, height] of [
 test("the story and the accounts fit on a small laptop's screen", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(DEMO);
+  expect(await page.locator(".hero").evaluate((hero) => hero.offsetHeight)).toBeLessThanOrEqual(720);
   await page.locator(".board").scrollIntoViewIfNeeded();
   await expect(page.locator("#run-note")).toContainText("The thief took", ANSWER);
   // The bar floats above the scene, which leaves room for it.
@@ -73,6 +74,36 @@ test("a visitor can go to any step of the recording", async ({ page }) => {
   await page.getByRole("button", { name: "The thief has the user's key" }).click();
   await expect(balance(page, "plain")).toHaveText("5,000");
   await expect(page.locator("#steps a")).toHaveCount(1);
+});
+
+test("the first screen starts the theft with one press", async ({ page }) => {
+  await page.goto(DEMO);
+  await page.getByRole("link", { name: "Play the thief" }).click();
+  await expect(page.locator(".board")).toHaveAttribute("data-steps", " ready");
+  await expect(page.locator("#steal")).toHaveText("Let a bot prove the hijack");
+  await expect(page.locator("#steps")).toBeInViewport();
+  // The visitor has begun, so the recording does not play over it.
+  await expect(page.locator(".board")).not.toHaveAttribute("data-playing");
+});
+
+test("every part of the page can be read before anybody scrolls", async ({ page }) => {
+  await page.goto(DEMO);
+  await page.waitForSelector("#status-body dl");
+  const hidden = await page.evaluate(() => {
+    const nodes = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT);
+    const found = [];
+    while (nodes.nextNode()) {
+      const { nodeValue, parentElement } = nodes.currentNode;
+      if (!nodeValue.trim() || parentElement.closest(".unseen, .coin")) continue;
+      const shown = parentElement.checkVisibility({ visibilityProperty: true });
+      if (shown && !parentElement.checkVisibility({ opacityProperty: true })) found.push(nodeValue);
+    }
+    return found;
+  });
+  expect(hidden).toEqual([]);
+  await expect(page.locator("#steps [aria-current] strong")).toHaveText("The thief has the key");
+  await expect(page.locator("#clock")).not.toHaveText("00.0");
+  expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
 test("a visitor plays the thief, in the order of the recording", async ({ page }) => {
@@ -134,9 +165,9 @@ test("a visitor changes the language without losing the page", async ({ page }) 
   expect(await page.evaluate(() => window.samePage)).toBe(true);
   expect(await page.evaluate(() => scrollY)).toBe(before);
   await page.reload();
-  await expect(page.locator("h1")).toHaveText("Kendi hacklenmene ödül koy");
+  await expect(page.locator("h1")).toHaveText("Cüzdan hacklendi. Hırsız reddedildi.");
   await page.goto(`${DEMO}/?lang=es`);
-  await expect(page.locator("h1")).toHaveText("Ponle recompensa a tu propio hackeo");
+  await expect(page.locator("h1")).toHaveText("Billetera hackeada. Ladrón rechazado.");
 });
 
 test.describe("in a Turkish browser", () => {
@@ -145,12 +176,12 @@ test.describe("in a Turkish browser", () => {
   test("the site starts in Turkish, and remembers another choice", async ({ page }) => {
     await page.goto(DEMO);
     await expect(page.locator("html")).toHaveAttribute("lang", "tr");
-    await expect(page.locator("h1")).toHaveText("Kendi hacklenmene ödül koy");
+    await expect(page.locator("h1")).toHaveText("Cüzdan hacklendi. Hırsız reddedildi.");
     await page.locator("#language").click();
     await page.getByRole("button", { name: "English" }).click();
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.locator("h1")).toHaveText("Put a bounty on your own compromise");
+    await expect(page.locator("h1")).toHaveText("Hacked wallet. Refused thief.");
   });
 });
 
@@ -160,7 +191,7 @@ test.describe("in a German browser", () => {
   test("the site starts in English", async ({ page }) => {
     await page.goto(DEMO);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.locator("h1")).toHaveText("Put a bounty on your own compromise");
+    await expect(page.locator("h1")).toHaveText("Hacked wallet. Refused thief.");
   });
 });
 
@@ -364,15 +395,16 @@ test("no English text is left in the other languages", async ({ page }) => {
 test("a part of the page appears when a visitor scrolls to it, and its clock starts then", async ({ page }) => {
   await page.goto(DEMO);
   const moment = page.locator(".moment > .track");
-  await expect(moment).toHaveCSS("opacity", "0");
-  await expect(page.locator("#clock")).toHaveText("00.0");
+  const ending = await page.locator("#clock").textContent();
+  await expect(moment).toHaveClass(/waiting/);
   await moment.scrollIntoViewIfNeeded();
   await page.mouse.wheel(0, 300);
   // Without a graphics card, the bell above may block the page for seconds.
-  await expect(moment).toHaveCSS("opacity", "1", ANSWER);
-  await expect(page.locator("#clock")).not.toHaveText("00.0");
+  await expect(moment).toHaveClass(/arriving/, ANSWER);
+  await expect(page.locator("#clock")).toHaveText(/^0/);
+  expect(Number(ending)).toBeGreaterThan(20);
   await page.locator("#status-title").scrollIntoViewIfNeeded();
-  await expect(page.locator("#status-title")).toHaveCSS("opacity", "1");
+  await expect(page.locator("#status-title")).toHaveClass(/arriving/);
 });
 
 test("the page shows every one of its pictures", async ({ page }) => {
@@ -388,7 +420,7 @@ test("the page shows every one of its pictures", async ({ page }) => {
 
 test("the bell answers a visitor", async ({ page }) => {
   await page.goto(DEMO);
-  await page.getByRole("button", { name: "Ring the bell" }).click();
+  await page.getByRole("button", { name: "It rings when a hijack is proven" }).click();
   await expect(page.locator("#ring-note")).toContainText("needs npm's signature");
   await expect(page.locator("#hero-bell")).toHaveClass(/ready/, ANSWER);
 });
@@ -413,7 +445,7 @@ test("the bell rests on a computer that draws it slowly, until it is rung", asyn
       return window.drawn - before;
     });
   await expect.poll(drawnInHalfASecond, ANSWER).toBe(0);
-  await page.getByRole("button", { name: "Ring the bell" }).click();
+  await page.getByRole("button", { name: "It rings when a hijack is proven" }).click();
   expect(await page.evaluate(() => window.drawn)).toBeGreaterThan(0);
   await expect.poll(drawnInHalfASecond).toBeGreaterThan(0);
 });

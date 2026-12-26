@@ -6,9 +6,18 @@
     <meta name="theme-color" content="#062a21" />
     <meta
       name="description"
-      content="Put a bounty on your own compromise. The first bot to prove a hijacked npm release on Stellar gets paid, and the wallet's accounts ask for a second device."
+      content="When thieves hijack a wallet's code, a bot proves it on Stellar. From then on, accounts that watch it ask for a second device before they pay anyone new."
     />
-    <title>Fusebell: Put a Bounty on Your Own Compromise</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fusebell.vercel.app/" />
+    <meta property="og:title" content="Fusebell: Hacked Wallet. Refused Thief." />
+    <meta
+      property="og:description"
+      content="When thieves hijack a wallet's code, a bot proves it on Stellar. From then on, accounts that watch it ask for a second device before they pay anyone new."
+    />
+    <meta property="og:image" content="https://fusebell.vercel.app/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Fusebell: Hacked Wallet. Refused Thief.</title>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
@@ -54,24 +63,24 @@
     <main id="top">
       <section class="hero">
         <div class="hero-text">
-          <h1>Put a bounty on your own compromise</h1>
+          <h1><span>Hacked wallet.</span> <span>Refused thief.</span></h1>
           <p>
-            When someone publishes a wallet's code on npm without its team, the first bot to prove
-            it on Stellar earns the bounty. From then on, smart accounts that watch the package ask
-            for a second device before they pay anyone new.
+            When thieves hijack a wallet's code, a bot proves it on Stellar. From then on, accounts
+            that watch it ask for a second device before they pay anyone new.
           </p>
           <div class="calls">
-            <a class="call" href="#replay">Watch a theft get refused</a>
+            <a class="call" id="play" href="#replay">Play the thief</a>
             <button type="button" class="command" data-copy="npx fusebell init">
               <code>npx fusebell init</code><span role="status">Copy</span>
             </button>
           </div>
+          <p class="fine">No wallet needed. Runs on Stellar testnet.</p>
         </div>
         <div class="hero-bell" id="hero-bell">
           <img class="bell" src="/art/bell.webp" alt="" width="320" height="352" />
           <div class="waves" aria-hidden="true"><i></i><i></i><i></i></div>
           <canvas aria-hidden="true"></canvas>
-          <button type="button" id="ring">Ring the bell</button>
+          <button type="button" id="ring">It rings when a hijack is proven</button>
           <p id="ring-note" role="status"></p>
         </div>
       </section>
@@ -229,7 +238,7 @@
 
           <div id="wallet" class="split" role="tabpanel" aria-labelledby="tab-wallet" hidden>
             <div>
-              <h3>Put a bounty on your releases</h3>
+              <h3>Put a bounty on your own compromise</h3>
               <p>Your team approves each release on Stellar. Whoever proves one that it did not is paid.</p>
               <button type="button" class="command" data-copy="npx fusebell init">
                 <code>npx fusebell init</code><span role="status">Copy</span>
