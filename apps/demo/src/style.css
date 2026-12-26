@@ -866,6 +866,53 @@ nav a[aria-current] {
   background: none;
 }
 
+/* A visitor's own try. It lies over the page, so that nothing below it moves. */
+#own-theft {
+  width: min(34rem, 100vw - 2rem);
+  margin: auto;
+  padding: 1.75rem;
+  color: var(--ink);
+  background: var(--porcelain);
+  border: 0;
+  border-radius: 1.25rem;
+}
+
+#own-theft::backdrop {
+  background: rgb(3 20 16 / 0.75);
+}
+
+#own-theft h3 {
+  font: 700 1.75rem/1.1 var(--condensed);
+}
+
+#own-theft h3 + p {
+  margin-top: 0.75rem;
+}
+
+#own-theft .buttons {
+  margin-block: 1.5rem 1rem;
+}
+
+#theft-close {
+  margin-top: 1rem;
+}
+
+/* The longest answer has room from the start. */
+#theft-answer {
+  min-height: 3lh;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#theft-answer[data-state="refused"],
+#theft-answer[data-state="paid"] {
+  color: var(--glaze);
+}
+
+#theft-answer[data-state="problem"] {
+  color: var(--alarm);
+}
+
 /* What the ledger has confirmed so far. */
 
 .board[data-steps~="claimed"] #guarded .bell {

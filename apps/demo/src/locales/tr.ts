@@ -92,6 +92,26 @@ export const tr = {
     "İddia açık. Şu an herkes çürütebilir, bu yüzden bot parası için 20 saniye bekler.",
   "Done. The thief took 3,000 without Fusebell and nothing from the vault. Every step links to its transaction.":
     "Bitti. Hırsız Fusebell'siz hesaptan 3.000 aldı, kasadan hiçbir şey alamadı. Her adım kendi işlemine bağlı.",
+  "Now steal it yourself": "Şimdi sen çal",
+  "You hold the key that was stolen in this run. It was made in this tab, and nobody else has it.":
+    "Bu çalıştırmada çalınan anahtar sende. Bu sekmede üretildi, başka kimsede yok.",
+  "To": "Alıcı",
+  "Amount in test XLM": "Tutar, test XLM",
+  "Send with the stolen key": "Çalınan anahtarla gönder",
+  "Pay the landlord 200": "Ev sahibine 200 öde",
+  "Close": "Kapat",
+  "The answer comes from the contracts on testnet.": "Cevap testnet'teki sözleşmelerden gelir.",
+  "Asking the vault": "Kasaya soruluyor",
+  "Paid. A saved recipient needs only one device.": "Ödendi. Kayıtlı alıcı için tek cihaz yeter.",
+  "Refused on the ledger: {refusal}.": "Zincirde reddedildi: {refusal}.",
+  "Refused before sending: {refusal}. This key alone pays nobody new.":
+    "Göndermeden önce reddedildi: {refusal}. Bu anahtar tek başına yeni kimseye ödeyemez.",
+  "This is not a Stellar address. It starts with G or C and has 56 characters.":
+    "Bu bir Stellar adresi değil. Adres G veya C ile başlar ve 56 karakterdir.",
+  "Enter an amount above 0, with at most 7 decimals.":
+    "0'dan büyük ve en fazla 7 ondalıklı bir tutar gir.",
+  "The vault does not hold that much.": "Kasada bu kadar para yok.",
+  "This account does not exist on testnet.": "Bu hesap testnet'te yok.",
   "The live run stopped. {reason} The recording works without the network.":
     "Canlı çalışma durdu. {reason} Kayıt ağ olmadan da çalışır.",
 

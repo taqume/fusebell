@@ -91,6 +91,28 @@ export const es: Record<Message, string> = {
     "La denuncia está abierta. Ahora cualquiera podría refutarla, por eso el bot espera 20 segundos su dinero.",
   "Done. The thief took 3,000 without Fusebell and nothing from the vault. Every step links to its transaction.":
     "Listo. El ladrón se llevó 3.000 sin Fusebell y nada de la bóveda. Cada paso enlaza a su transacción.",
+  "Now steal it yourself": "Ahora róbalo tú",
+  "You hold the key that was stolen in this run. It was made in this tab, and nobody else has it.":
+    "Tienes la clave robada en esta ejecución. Se creó en esta pestaña y nadie más la tiene.",
+  "To": "Para",
+  "Amount in test XLM": "Cantidad en XLM de prueba",
+  "Send with the stolen key": "Enviar con la clave robada",
+  "Pay the landlord 200": "Pagar 200 al casero",
+  "Close": "Cerrar",
+  "The answer comes from the contracts on testnet.":
+    "La respuesta viene de los contratos en testnet.",
+  "Asking the vault": "Preguntando a la bóveda",
+  "Paid. A saved recipient needs only one device.":
+    "Pagado. Un destinatario guardado solo necesita un dispositivo.",
+  "Refused on the ledger: {refusal}.": "Rechazado en la cadena: {refusal}.",
+  "Refused before sending: {refusal}. This key alone pays nobody new.":
+    "Rechazado antes de enviarse: {refusal}. Esta clave sola no paga a nadie nuevo.",
+  "This is not a Stellar address. It starts with G or C and has 56 characters.":
+    "Esto no es una dirección de Stellar. Empieza por G o C y tiene 56 caracteres.",
+  "Enter an amount above 0, with at most 7 decimals.":
+    "Escribe una cantidad mayor que 0, con 7 decimales como máximo.",
+  "The vault does not hold that much.": "La bóveda no tiene tanto.",
+  "This account does not exist on testnet.": "Esta cuenta no existe en testnet.",
   "The live run stopped. {reason} The recording works without the network.":
     "La ejecución en vivo se detuvo. {reason} La grabación funciona sin la red.",
 

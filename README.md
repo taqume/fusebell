@@ -100,7 +100,7 @@ npm removed the malicious `@nx/devkit` within hours. We use only its public sign
 
 **In the browser**
 
-1. **Play the thief.** Two accounts, the same stolen key, one press for each step. Every step links to its transaction.
+1. **Play the thief.** Two accounts, the same stolen key, one press for each step. Every step links to its transaction. After a fresh run, try to steal with that run's own key, any amount to any address.
 2. **Break the proof.** Change one character of npm's signature. The contract refuses it.
 3. **Scan your project.** Drop your lock file, or try ours. It stays in your browser and meets the same rules as `fusebell gate`. It also names past hijacks that your version ranges accept.
 4. **Check a package.** See who can publish it, and how often our rule would have raised a false alarm.

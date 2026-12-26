@@ -509,7 +509,7 @@ test("reduced motion shows the result at once", async ({ page }) => {
   await expect(page.locator("#hero-bell")).not.toHaveClass(/ready/);
 });
 
-test("a fresh run on testnet ends like the recording", async ({ page }) => {
+test("a fresh run on testnet ends like the recording, and its visitor may try to steal", async ({ page, problems }) => {
   test.setTimeout(LIVE);
   await page.goto(DEMO);
   await page.getByRole("button", { name: "Run it fresh on testnet" }).press("Enter");
@@ -518,6 +518,39 @@ test("a fresh run on testnet ends like the recording", async ({ page }) => {
   await expect(balance(page, "plain")).toHaveText("2,000");
   await expect(balance(page, "vault")).toHaveText("4,800");
   await expect(page.locator("#steps a")).toHaveCount(6);
+
+  // The visitor goes on with the key of this very run.
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.getByRole("button", { name: "Now steal it yourself" }).click();
+  const [to, sum, answer] = ["#theft-to", "#theft-sum", "#theft-answer"].map((id) => page.locator(id));
+  const send = page.getByRole("button", { name: "Send with the stolen key" });
+  const thief = await to.inputValue();
+  for (const [address, amount, text] of [
+    ["GABC", "10", "This is not a Stellar address."],
+    [thief, "0", "Enter an amount above 0"],
+    [thief, "0.00000001", "Enter an amount above 0"],
+    [thief, "4801", "The vault does not hold that much."],
+    [Keypair.random().publicKey(), "10", "This account does not exist on testnet."],
+    [thief, "0.0000001", "Refused before sending: Incident."],
+    [thief, "3000", "Refused before sending: Incident."],
+  ]) {
+    await to.fill(address);
+    await sum.fill(amount);
+    await send.click();
+    await expect(answer).toContainText(text, ANSWER);
+  }
+  await expect(answer.locator("a")).toHaveCount(0);
+  await page.getByRole("button", { name: "Pay the landlord 200" }).click();
+  await expect(answer).toHaveText("Paid. A saved recipient needs only one device. Transaction", { timeout: 60_000 });
+  await expectNoSidewaysScroll(page);
+  await page.context().route("https://soroban-testnet.stellar.org/**", (route) => route.abort());
+  await send.click();
+  await expect(answer).toHaveText("Stellar's testnet does not answer right now. Try again in a minute.");
+  problems.length = 0;
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#own-theft")).toBeHidden();
+  await page.getByRole("button", { name: "Play the recording again" }).click();
+  await expect(page.getByRole("button", { name: "Now steal it yourself" })).toHaveCount(0);
 });
 
 test("the contract on testnet judges the signature", async ({ page }) => {

@@ -42,8 +42,12 @@ export interface AttackResult {
   plain: string;
   vault: string;
   thief: string;
+  /** The recipient that the vault's owner saved. */
+  landlord: string;
   owner: string;
   events: AttackEvent[];
+  /** Pays from the vault with the key that was stolen in this run. Nobody else ever has that key. */
+  steal: (to: string, amount: bigint) => Promise<Receipt>;
 }
 
 export interface Deployment {
@@ -239,5 +243,14 @@ export async function runAttack(options: AttackOptions): Promise<AttackResult> {
       await sleep(2);
     }
   }
-  return { plain: user.publicKey(), vault, thief: thief.publicKey(), owner, events };
+  return {
+    plain: user.publicKey(),
+    vault,
+    thief: thief.publicKey(),
+    landlord: landlord.publicKey(),
+    owner,
+    events,
+    steal: async (to, amount) =>
+      submit(server, await fromVault(thief, transfer(token, { from: vault, to, amount }))),
+  };
 }

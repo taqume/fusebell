@@ -340,6 +340,26 @@
           <div id="status-body" class="status"></div>
         </div>
       </section>
+
+      <dialog id="own-theft" aria-labelledby="own-theft-title" closedby="any">
+        <h3 id="own-theft-title">Now steal it yourself</h3>
+        <p>
+          You hold the key that was stolen in this run. It was made in this tab, and nobody else has
+          it.
+        </p>
+        <form>
+          <label for="theft-to">To</label>
+          <input id="theft-to" required spellcheck="false" autocomplete="off" autocapitalize="off" />
+          <label for="theft-sum">Amount in test XLM</label>
+          <input id="theft-sum" type="number" min="0" step="any" inputmode="decimal" required />
+          <div class="buttons">
+            <button type="submit">Send with the stolen key</button>
+            <button type="button" class="plain-button" id="theft-rent">Pay the landlord 200</button>
+          </div>
+        </form>
+        <p id="theft-answer" role="status"></p>
+        <button type="button" class="plain-button" id="theft-close">Close</button>
+      </dialog>
     </main>
 
     <footer>

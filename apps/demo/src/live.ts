@@ -1,4 +1,5 @@
 import {
+  CallRefused,
   TESTNET,
   assessDependencyRule,
   createServer,
@@ -8,6 +9,7 @@ import {
   isSignedByNpm,
   measureCoverage,
   parseSpec,
+  policy as policyContract,
   readBuilder,
   readHeartbeat,
   readRecord,
@@ -17,12 +19,13 @@ import {
   type PackageRef,
   type RecordState,
 } from "@fusebell/core";
+import { Asset, StrKey } from "@stellar/stellar-sdk/base";
 import axios from "../data/axios-1.14.1.json";
 import nx from "../data/nx-devkit-21.5.0.json";
 import npmKeys from "../data/npm-keys.json";
 import { Problem } from "./language.js";
 import deployment from "../../../deployment.json";
-import { runAttack, type AttackEvent } from "./attack.js";
+import { runAttack, type AttackEvent, type AttackResult } from "./attack.js";
 
 /** Everything that needs the network. It brings Stellar's SDK along, so it is loaded on demand. */
 
@@ -43,6 +46,47 @@ export const runLiveAttack = (onEvent: (event: AttackEvent) => void) =>
     window: REPLAY_WINDOW,
     onEvent,
   });
+
+/** The policy's own word for a refusal, with the transaction if it got as far as the ledger. */
+export type Theft = { paid: string } | { refusal: string; hash?: string };
+
+const STROOPS = 10_000_000n;
+
+/** A visitor's own try with the key stolen in their run. The answer is the contract's. */
+export async function tryToSteal(run: AttackResult, to: string, sum: string): Promise<Theft> {
+  const recipient = to.trim();
+  if (!StrKey.isValidEd25519PublicKey(recipient) && !StrKey.isValidContract(recipient)) {
+    throw new Problem("This is not a Stellar address. It starts with G or C and has 56 characters.");
+  }
+  const [, whole, decimals = ""] = /^(\d+)(?:\.(\d{1,7}))?$/.exec(sum.trim()) ?? [];
+  const amount = whole ? BigInt(whole) * STROOPS + BigInt(decimals.padEnd(7, "0")) : 0n;
+  if (amount === 0n) throw new Problem("Enter an amount above 0, with at most 7 decimals.");
+  // The token itself refuses these two before the vault is asked, and that would prove nothing.
+  const { balanceEntry } = await server.getSACBalance(run.vault, Asset.native(), TESTNET.networkPassphrase);
+  if (amount > BigInt(balanceEntry?.amount ?? 0)) throw new Problem("The vault does not hold that much.");
+  if (recipient.startsWith("G")) await requireAccount(recipient);
+
+  const refused = ({ errors }: { errors: number[] }, hash?: string): Theft => {
+    const name = errors.map((code) => policyContract.Errors[code as 1]?.message).find(Boolean);
+    return { refusal: name ?? errors.join(", "), ...(hash && { hash }) };
+  };
+  try {
+    const receipt = await run.steal(recipient, amount);
+    return receipt.succeeded ? { paid: receipt.hash } : refused(receipt, receipt.hash);
+  } catch (error) {
+    if (error instanceof CallRefused && error.errors.length) return refused(error);
+    throw error;
+  }
+}
+
+async function requireAccount(address: string): Promise<void> {
+  try {
+    await server.getAccount(address);
+  } catch (error) {
+    if (!/not found/i.test((error as Error).message)) throw error;
+    throw new Problem("This account does not exist on testnet.");
+  }
+}
 
 /** The network's error for a signature that does not fit. Any other error says nothing about it. */
 const WRONG_SIGNATURE = /Error\(Crypto/;

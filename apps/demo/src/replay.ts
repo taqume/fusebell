@@ -1,9 +1,10 @@
 import recorded from "../data/recorded-run.json";
-import type { AttackEvent, Step } from "./attack.js";
+import type { AttackEvent, AttackResult, Step } from "./attack.js";
 import { explain, get, make, transactionLink, wait } from "./dom.js";
 import { clearCoins, fly } from "./flight.js";
 import { amount, locale, onLanguage, say, t, write, type Message } from "./language.js";
 import { ringRope } from "./rope.js";
+import { openTheft, startTheft } from "./steal.js";
 
 /** The theft on two accounts, one scene for each step. A recorded and a live run look alike. */
 
@@ -115,6 +116,9 @@ const day = () =>
 /** The step that the visitor's next press shows, if the visitor is stepping through the run. */
 let next: Step | undefined;
 
+/** The fresh run on the stage. Its visitor may go on with its stolen key. */
+let fresh: AttackResult | undefined;
+
 /** A newer playback makes an older one stop. */
 let playback = 0;
 const balances: Record<Holder, number> = { ...START };
@@ -137,6 +141,7 @@ function setBalance(holder: Holder, value: number, slowly = false): void {
 
 function reset(live = false): void {
   next = undefined;
+  fresh = undefined;
   clearCoins(stage);
   write(stealLabel, STEAL);
   board.dataset.steps = "";
@@ -243,6 +248,10 @@ function jump(step: Step): void {
 
 /** The visitor plays the thief: one press for each step, in the order of the recording. */
 async function steal(): Promise<void> {
+  if (fresh) {
+    openTheft(fresh);
+    return;
+  }
   const step = next ?? ORDER[0]!;
   if (!next) {
     playback++;
@@ -302,7 +311,7 @@ async function runFresh(): Promise<void> {
   let shown = Promise.resolve<unknown>(undefined);
   try {
     const { runLiveAttack } = await import("./live.js");
-    await runLiveAttack((event) => {
+    const run = await runLiveAttack((event) => {
       shown = shown.then(() => {
         if (own !== playback) return;
         show(event);
@@ -316,6 +325,8 @@ async function runFresh(): Promise<void> {
       });
     });
     await shown;
+    fresh = run;
+    write(stealLabel, "Now steal it yourself");
     write(
       note,
       "Done. The thief took 3,000 without Fusebell and nothing from the vault. Every step links to its transaction.",
@@ -333,6 +344,7 @@ async function runFresh(): Promise<void> {
 
 export function startReplay(): void {
   listSteps();
+  startTheft();
   reset();
   // The scene has its first words before anybody comes near.
   show(RECORDED.get(ORDER[0]!)!, false);
@@ -345,6 +357,7 @@ export function startReplay(): void {
   get("#play").addEventListener("click", () => {
     if (stealButton.disabled) return;
     next = undefined;
+    fresh = undefined;
     void steal();
   });
   freshButton.addEventListener("click", () => void runFresh());
