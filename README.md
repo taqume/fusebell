@@ -11,7 +11,7 @@ When thieves hijack a wallet's code, a bot proves it on Stellar. From then on, a
 
 Until that proof arrives, a thief with one device can send new recipients no more than the daily limit. Anything larger waits 24 hours, and a proof in that time cancels it.
 
-**[▶ Try it live](https://fusebell.vercel.app)** (no wallet, no install) · **[2-minute video](https://www.youtube.com/watch?v=sqEdF6cIg0I)** · **[Contract on testnet](https://stellar.expert/explorer/testnet/contract/CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU)**
+**[▶ Try it live](https://fusebell.vercel.app)** (no wallet, no install) · **[Scan your project](https://fusebell.vercel.app/#scan)** · **[2-minute video](https://www.youtube.com/watch?v=sqEdF6cIg0I)** · **[Contract on testnet](https://stellar.expert/explorer/testnet/contract/CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU)**
 
 [![One stolen key, two accounts: one loses 3,000, the other refuses the thief](docs/media/replay.gif)](https://fusebell.vercel.app/#replay)
 
@@ -102,7 +102,7 @@ npm removed the malicious `@nx/devkit` within hours. We use only its public sign
 
 1. **Play the thief.** Two accounts, the same stolen key, one press for each step. Every step links to its transaction.
 2. **Break the proof.** Change one character of npm's signature. The contract refuses it.
-3. **Scan your project.** Drop your lock file, or try ours. It stays in your browser and meets the same rules as `fusebell gate`.
+3. **Scan your project.** Drop your lock file, or try ours. It stays in your browser and meets the same rules as `fusebell gate`. It also names past hijacks that your version ranges accept.
 4. **Check a package.** See who can publish it, and how often our rule would have raised a false alarm.
 
 The site and its approval page speak English, Turkish and Spanish.
@@ -161,6 +161,7 @@ It reads your `package-lock.json` and stops on releases younger than 72 hours, o
 - **1,066** past releases of 71 popular packages measured. The dependency rule is offered for 27 of them, where it would have raised a false alarm on 0.7% of releases. A false alarm never freezes money: saved recipients work as usual, new ones need the second device.
 - In the build records of **823** releases of those 27 packages, every signature is right and no repository's number ever changed, although three were renamed.
 - npm's real signatures on **20 malicious releases from known attacks**, including chalk, debug, axios, xrpl and @ensdomains/ensjs, are all accepted as proof.
+- We ran the gate on a mobile wallet we built before Fusebell. All **918** dependencies passed. Four of them (debug, error-ex, is-arrayish, simple-swizzle) were locked one release before the versions hijacked on 8 September 2025, and the project's ranges accept those versions.
 - Someone outside the team, invited by us, built a vault on the live site with their own Varial (formerly Freighter) key and passkey, and [paid with both](https://stellar.expert/explorer/testnet/tx/99f2a48b382ef52681c01f40d7b66bb91fe11b46e7e5de2356f8a1b5abe6d203).
 - **Our own CLI is protected by Fusebell.** Since 1.1.0, every release needs [two approvals on Stellar](https://stellar.expert/explorer/testnet/tx/76cf80558e579310ce56eeb0745f2d8102ddb26439678a8f471e8d92c6b88e9f) before npm lists it.
 - **83 contract tests**, most of them attacks, plus 51 end-to-end tests. CI runs them on every push.

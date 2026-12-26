@@ -206,6 +206,12 @@ The same contract accepts npm's signatures on 20 malicious releases from known a
 cargo test -p fusebell-registry every_known_hijack_pays
 ```
 
+## Past hijacks
+
+The site's project scan compares the version ranges in a lock file with [36 past releases](../apps/demo/data/past-hijacks.json): the 20 above and the 18 [of 8 September 2025](https://www.aikido.dev/blog/npm-debug-and-chalk-packages-compromised), with chalk and debug in both. The dates are npm's own, and npm has removed them all. The signatures of the other 16 were not tried, because npm deletes a signature together with its release.
+
+On 27 December 2026 we ran `fusebell gate` on the lock file of a mobile wallet that we built before Fusebell. It answered `OK  918 dependencies checked`. The scan then named debug, error-ex, is-arrayish and simple-swizzle: each was locked at the release right before the hijacked one, and the ranges accept that one too.
+
 ## False alarms
 
 How often would the dependency rule have called a healthy release foreign?
