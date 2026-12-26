@@ -61,8 +61,8 @@ export const es: Record<Message, string> = {
   "The bot is paid": "El bot cobra",
   "The bot gets paid": "El bot cobra",
 
-  "A transfer of 3,000 is valid on both accounts. The vault's daily limit is 4,000 here on purpose, so only the proof can stop it.":
-    "Una transferencia de 3.000 es válida en ambas cuentas. El límite diario de la bóveda es aquí 4.000 a propósito: solo la prueba puede detenerla.",
+  "Both accounts allow 3,000. We set the daily limit to 4,000, so only the proof can stop it.":
+    "Ambas cuentas permiten 3.000. Pusimos el límite diario en 4.000: solo la prueba lo detiene.",
   "The contract verifies npm's real signature on @nx/devkit 21.5.0.":
     "El contrato verifica la firma real de npm sobre @nx/devkit 21.5.0.",
   "Same key, same amount, signed before the proof. Anyone new now needs the second device.":

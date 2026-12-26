@@ -36,7 +36,7 @@ const STEPS: Record<Step, Scene> = {
   ready: {
     title: "The thief has the user's key",
     headline: "The thief has the key",
-    text: "A transfer of 3,000 is valid on both accounts. The vault's daily limit is 4,000 here on purpose, so only the proof can stop it.",
+    text: "Both accounts allow 3,000. We set the daily limit to 4,000, so only the proof can stop it.",
   },
   claimed: {
     title: "A bot brings npm's signature",
