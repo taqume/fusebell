@@ -336,6 +336,30 @@ test("no page is wider than a small phone, in any language", async ({ page }) =>
   }
 });
 
+test("a late answer about a package does not move what is below it", async ({ context, page }) => {
+  let asked, answer, answered;
+  await answerAboutPackage(context);
+  await context.route("https://registry.npmjs.org/**", async (route) => {
+    asked = true;
+    await answered;
+    await route.fallback();
+  });
+  for (const width of [320, 768, 1280]) {
+    asked = false;
+    answered = new Promise((resolve) => (answer = resolve));
+    await page.setViewportSize({ width, height: 640 });
+    await page.goto(DEMO);
+    await page.locator("#package-form").scrollIntoViewIfNeeded();
+    await expect.poll(() => asked).toBe(true);
+    await page.waitForSelector("#status-body dl");
+    const place = () => page.evaluate(() => document.querySelector("#status").offsetTop);
+    const before = await place();
+    answer();
+    await page.waitForSelector(".covered", ANSWER);
+    expect(await place(), `${width} px`).toBe(before);
+  }
+});
+
 test("the scene keeps its shape at every width", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const language of ["en", "tr", "es"]) {
@@ -524,23 +548,27 @@ test("the contract on testnet judges the signature", async ({ page }) => {
   await expectNoSidewaysScroll(page);
 });
 
-test("a package's publishers and records are shown", async ({ context, page, problems }) => {
-  const time = { [release.version]: "2026-12-01T00:00:00.000Z" };
+/** npm's answers about the package that the page asks for first. */
+async function answerAboutPackage(context, recordStatus = () => 200) {
   const headers = { "access-control-allow-origin": "*" };
-  let recordsAnswer = true;
   await context.route("https://registry.npmjs.org/**", (route) => {
     if (route.request().url().includes("/attestations/")) {
-      return route.fulfill({ status: recordsAnswer ? 200 : 503, headers, json: attestations });
+      return route.fulfill({ status: recordStatus(), headers, json: attestations });
     }
     const json = {
       name: release.name,
       maintainers: [{ name: "alice" }, { name: "<b>bob</b>" }],
       "dist-tags": { latest: release.version },
       versions: { [release.version]: release },
-      time,
+      time: { [release.version]: "2026-12-01T00:00:00.000Z" },
     };
     return route.fulfill({ headers, json });
   });
+}
+
+test("a package's publishers and records are shown", async ({ context, page, problems }) => {
+  let recordsAnswer = true;
+  await answerAboutPackage(context, () => (recordsAnswer ? 200 : 503));
   await page.goto(`${DEMO}/#package`);
   const answer = page.locator("#package-answer");
   await page.getByRole("button", { name: "Check", exact: true }).click();

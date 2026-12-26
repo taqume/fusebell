@@ -1510,6 +1510,23 @@ textarea {
   min-height: 24rem;
 }
 
+/* npm answers late. The answer has its room from the start, or it would push the page away. */
+#package-answer {
+  min-height: 33.5rem;
+}
+
+@media (max-width: 64rem) {
+  #package-answer {
+    min-height: 30.5rem;
+  }
+}
+
+@media (max-width: 36rem) {
+  #package-answer {
+    min-height: 40rem;
+  }
+}
+
 .report > * + * {
   margin-top: 1rem;
 }
