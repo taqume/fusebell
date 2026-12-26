@@ -1,6 +1,6 @@
 import { createHash, createPublicKey, randomBytes, verify } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { authDigest, queuePayment, transfer } from "@fusebell/core";
+import { authDigest, cancelPayment, queuePayment, renewVault, transfer } from "@fusebell/core";
 import { Address, Networks, StrKey, hash, xdr } from "@stellar/stellar-sdk/base";
 import { APPROVE, DEMO, addPasskeyDevice, expect, test } from "./sites.js";
 
@@ -150,6 +150,28 @@ test("shows an announcement as what it is", async ({ context }) => {
     credentialId: [1],
   });
   await expect(page.getByRole("heading")).toHaveText("Announce a payment of 2.5");
+});
+
+test("a cancellation cannot be mistaken for a payment", async ({ context }) => {
+  const order = { to: RECIPIENT, amount: 5_000_000_000n };
+  const { page } = await open(context, {
+    type: "sign",
+    preimage: preimageOf(cancelPayment(VAULT, policy, order)),
+    credentialId: [1],
+  });
+  await expect(page.getByRole("heading")).toHaveText("Cancel the waiting payment of 500");
+  await expect(page.getByText(RECIPIENT, { exact: true })).toBeVisible();
+  await expect(page.getByText("Nothing is paid.")).toBeVisible();
+});
+
+test("an unlock says that it cancels every waiting payment", async ({ context }) => {
+  const { page } = await open(context, {
+    type: "sign",
+    preimage: preimageOf(renewVault(VAULT, policy)),
+    credentialId: [1],
+  });
+  await expect(page.getByRole("heading")).toHaveText("Unlock the vault and cancel what waits");
+  await expect(page.getByText("Every payment that waits in the vault's queue is cancelled.")).toBeVisible();
 });
 
 test("ignores requests from any other site", async ({ context, problems }) => {

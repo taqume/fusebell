@@ -174,6 +174,15 @@ function describe({ order }: Approval): HTMLElement[] {
           "The amount is in your vault's token, read with seven decimals. After the waiting time, one device can send it.",
         ),
       ];
+    case "cancel":
+      return [
+        heading(`Cancel the waiting payment of ${order.amount}`),
+        facts([["Was meant for", order.to, "address"]]),
+        element(
+          "p",
+          "Nothing is paid. The payment leaves the queue, and one device can no longer send it. The amount is in your vault's token, read with seven decimals.",
+        ),
+      ];
     case "save":
       return [
         heading("Save a recipient"),
@@ -182,8 +191,11 @@ function describe({ order }: Approval): HTMLElement[] {
       ];
     case "unlock":
       return [
-        heading("Unlock the vault"),
-        element("p", "The incident is over. One device can pay new recipients again."),
+        heading("Unlock the vault and cancel what waits"),
+        element(
+          "p",
+          "Every payment that waits in the vault's queue is cancelled. If an incident locked the vault, one device can pay new recipients again. Stellar refuses this while an incident is open.",
+        ),
       ];
   }
 }

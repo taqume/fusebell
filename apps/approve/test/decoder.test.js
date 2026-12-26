@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   TESTNET,
   authDigest,
+  cancelPayment,
   queuePayment,
   renewVault,
   saveRecipient,
@@ -51,7 +52,7 @@ function preimageOf(operation, vault, change = {}) {
 
 const read = (preimage, policy = POLICY) => readOrder(decodeRequest(preimage), policy);
 
-test("the page reads and signs exactly what the official SDK wrote, 4,000 random orders", async () => {
+test("the page reads and signs exactly what the official SDK wrote, 5,000 random orders", async () => {
   for (let i = 0; i < 1_000; i++) {
     const vault = contract();
     const to = [account, muxed, contract][i % 3]();
@@ -60,6 +61,7 @@ test("the page reads and signs exactly what the official SDK wrote, 4,000 random
     const orders = [
       [transfer(TEST_XLM, { from: vault, to, amount: units }), { kind: "pay", to }],
       [queuePayment(vault, POLICY, { to, amount: units }), { kind: "queue", to }],
+      [cancelPayment(vault, POLICY, { to, amount: units }), { kind: "cancel", to }],
       [saveRecipient(vault, POLICY, to), { kind: "save", to }],
       [renewVault(vault, POLICY), { kind: "unlock" }],
     ];
@@ -94,6 +96,9 @@ test("requests the page does not fully understand are refused", () => {
     );
   const own = [Address.fromString(vault).toScVal(), nativeToScVal(0, { type: "u32" })];
   const otherVault = Address.fromString(contract()).toScVal();
+  const payment = [Address.fromString(to).toScVal(), nativeToScVal(5n, { type: "i128" })];
+  const otherRule = nativeToScVal(1, { type: "u32" });
+  const nothing = nativeToScVal(0n, { type: "i128" });
   const hidden = invocationOf(pay(TEST_XLM));
   const cases = [
     [/unknown contract/, preimageOf(renewVault(vault, contract()), vault)],
@@ -105,6 +110,14 @@ test("requests the page does not fully understand are refused", () => {
     [/not positive/, preimageOf(pay(TEST_XLM, { amount: -5n }), vault)],
     [/another account/, preimageOf(execute(POLICY, "renew", [otherVault, own[1]]), vault)],
     [/expected form/, preimageOf(execute(POLICY, "renew", [...own, own[1]]), vault)],
+    [/unknown contract/, preimageOf(cancelPayment(vault, contract(), { to, amount: 5n }), vault)],
+    [/another account/, preimageOf(execute(POLICY, "cancel", [otherVault, own[1], ...payment]), vault)],
+    [/another account/, preimageOf(execute(POLICY, "cancel", [own[0], otherRule, ...payment]), vault)],
+    [/expected form/, preimageOf(execute(POLICY, "cancel", own), vault)],
+    [/expected form/, preimageOf(execute(POLICY, "cancel", [...own, payment[0]]), vault)],
+    [/expected form/, preimageOf(execute(POLICY, "cancel", [...own, ...payment.toReversed()]), vault)],
+    [/expected form/, preimageOf(execute(POLICY, "cancel", [...own, ...payment, own[1]]), vault)],
+    [/not positive/, preimageOf(execute(POLICY, "cancel", [...own, payment[0], nothing]), vault)],
     [/not for Stellar testnet/, preimageOf(pay(TEST_XLM), vault, { network: Networks.PUBLIC })],
     [/not for a vault/, preimageOf(pay(TEST_XLM), to)],
     [/hides further calls/, preimageOf(pay(TEST_XLM), vault, { subInvocations: [hidden] })],

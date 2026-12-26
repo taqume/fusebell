@@ -98,7 +98,16 @@ export function queuePayment(
   return callPolicy(vault, policy, "queue", [address(payment.to), i128(payment.amount)]);
 }
 
-/** Unlocks the vault after every incident is closed. */
+/** Takes one announced payment back. Needs both devices. */
+export function cancelPayment(
+  vault: string,
+  policy: string,
+  payment: { to: string; amount: bigint },
+): xdr.Operation {
+  return callPolicy(vault, policy, "cancel", [address(payment.to), i128(payment.amount)]);
+}
+
+/** Unlocks the vault after every incident is closed, and voids every payment announced so far. */
 export function renewVault(vault: string, policy: string): xdr.Operation {
   return callPolicy(vault, policy, "renew", []);
 }

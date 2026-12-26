@@ -8,7 +8,7 @@ const TESTNET_ID = "cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ec
 export const TEST_XLM = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
 
 export type Order =
-  | { kind: "pay" | "queue"; to: string; amount: string }
+  | { kind: "pay" | "queue" | "cancel"; to: string; amount: string }
   | { kind: "save"; to: string }
   | { kind: "unlock" };
 
@@ -55,9 +55,9 @@ function orderOf(
       const [to] = expectTypes(rest, ["address"]);
       return { kind: "save", to: to as string };
     }
-    if (name === "queue") {
+    if (name === "queue" || name === "cancel") {
       const [to, amount] = expectTypes(rest, ["address", "i128"]);
-      return { kind: "queue", to: to as string, amount: formatAmount(amount as bigint) };
+      return { kind: name, to: to as string, amount: formatAmount(amount as bigint) };
     }
   }
   throw new Error("This page does not know this kind of request");
