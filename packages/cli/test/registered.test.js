@@ -82,6 +82,25 @@ test("a reported release is refused, however old it is", (t) => {
   assert.equal(status, 1);
 });
 
+test("an open incident stops every version of the package until the team closes it", (t) => {
+  // A guard's `panic` opens an incident too. It names no version.
+  const { releases } = approved(IN_TIME);
+  for (const version of ["1.0.0", "1.0.1"]) {
+    const open = gate(t, version, { record: { releases, open: true } });
+    assert.match(open.stdout, /wallet has an open incident on Stellar/);
+    assert.doesNotMatch(open.stdout, /OK/);
+    assert.equal(open.status, 1);
+    assert.equal(gate(t, version, { record: { releases } }).status, 0);
+  }
+});
+
+test("an open incident is never overlooked because Stellar does not answer", (t) => {
+  const record = { ...approved(IN_TIME), open: true };
+  const { status, stdout } = gate(t, "1.0.1", { record, down: ["rpc.example"] });
+  assert.equal(stdout, "");
+  assert.equal(status, 2);
+});
+
 test("a release older than the record passes, but still has to be old enough", (t) => {
   const { status, stdout } = gate(t, "1.0.0");
   assert.match(stdout, /OK {2}wallet@1\.0\.0 is older than its team's record/);

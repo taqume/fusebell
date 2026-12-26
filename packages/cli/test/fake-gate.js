@@ -43,13 +43,13 @@ const instance = new xdr.ScContractInstance({
 });
 store(xdr.ScVal.scvLedgerKeyContractInstance(), xdr.ScVal.scvContractInstance(instance));
 
-for (const { name, owner, dependency, baseline = [], releases = {} } of records) {
+for (const { name, owner, dependency, open = false, baseline = [], releases = {} } of records) {
   const id = bytes(recordId(name, owner));
   const mode = dependency ? variant("Dependency", number(1_800, "u64"), bytes(utf8("1"))) : variant("Own");
   store(variant("Rule", id), struct({ fee: number(1, "i128"), mode }));
   const status = { count: number(0, "u32"), pending: number(0, "u32") };
-  const no = xdr.ScVal.scvBool(false);
-  store(variant("Status", id), struct({ ...status, open: no, paid: no }));
+  const bool = (value) => xdr.ScVal.scvBool(value);
+  store(variant("Status", id), struct({ ...status, open: bool(open), paid: bool(false) }));
   store(variant("Baseline", id), bytes(buildBaseline(baseline)));
   for (const [version, release] of Object.entries(releases)) {
     const { approvedAt, integrity } = release;

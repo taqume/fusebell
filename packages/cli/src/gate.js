@@ -190,7 +190,7 @@ export async function gate(file) {
  * Judges the dependencies whose team registered them. The team's guard release on npm names its
  * account, so nobody has to configure it.
  */
-async function judgeRegistered(registry, dependencies, packages) {
+export async function judgeRegistered(registry, dependencies, packages) {
   const guarded = packages.flatMap((pkg) => {
     // Removed versions count too: a thief must not be able to take the team's guard away.
     const owners = pkg.allVersions.map(guardOwner).filter(Boolean);
@@ -211,6 +211,11 @@ async function judgeRegistered(registry, dependencies, packages) {
       const record = await readRecord(server, registry, { name, owner });
       // Without a record of its own package, a guard release says nothing.
       if (!record || record.window !== null) return;
+      // A guard's `panic` names no version, so an open incident is about all of them.
+      if (record.open) {
+        judged.reasons.push(`${name} has an open incident on Stellar`);
+        return;
+      }
       const installed = dependencies.filter((dependency) => dependency.name === name);
       const versions = [...new Set(installed.map(({ version }) => version))];
       const states = await readReleases(server, registry, { name, owner }, versions);

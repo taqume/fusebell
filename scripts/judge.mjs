@@ -1,7 +1,7 @@
 // Repeats the attack on Stellar testnet with fresh accounts and checks the README's results.
 //   npm run judge               about two minutes
 //   npm run judge -- --offline  checks the stored evidence only
-import { randomBytes } from "node:crypto";
+import { generateKeyPairSync, randomBytes, sign } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import {
   CallRefused,
@@ -10,6 +10,8 @@ import {
   buildBaseline,
   fromBase64,
   fromHex,
+  getPackage,
+  guardVersion,
   nextLedger,
   policy as policyContract,
   prepareVaultCall,
@@ -21,9 +23,11 @@ import {
   renewVault,
   sealHash,
   sendCall,
+  signedMessage,
   submit,
   toBase64,
   toHex,
+  toRawSignature,
   transfer,
   utf8,
   vaultArguments,
@@ -38,6 +42,7 @@ import {
   npmSignatures,
   recordedReleases,
 } from "./lib/evidence.mjs";
+import { judgeRegistered } from "../packages/cli/src/gate.js";
 import { XLM, create, createAccounts, explorer, send, server, upload, xlm } from "./lib/testnet.mjs";
 
 /** Seconds. The main deployment uses 900, 1800 and 86400. */
@@ -96,6 +101,28 @@ function expectRefused(receipt, code) {
   return link;
 }
 
+/** For a new registry with this run's short waiting times. */
+function constructorArguments(npmKey) {
+  const seconds = (value) => nativeToScVal(value, { type: "u64" });
+  return [
+    nativeToScVal(npmKey),
+    nativeToScVal(publicKeyPoint(REKOR_KEY)),
+    Address.fromString(XLM).toScVal(),
+    seconds(APPROVAL_LAG),
+    seconds(WINDOW),
+  ];
+}
+
+/** A key that signs the way npm does. */
+function rehearsalKey() {
+  const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  return {
+    publicKey: publicKeyPoint(publicKey.export({ type: "spki", format: "der" }).toString("base64")),
+    sign: (name, version, integrity) =>
+      toRawSignature(sign("sha256", utf8(signedMessage(name, version, integrity)), privateKey)),
+  };
+}
+
 async function replay() {
   console.log(
     "Fusebell on Stellar testnet, with fresh accounts.\n" +
@@ -112,10 +139,11 @@ async function replay() {
 
   // team watches the hijacked package, other watches a healthy package. hunter is honest, liar is not.
   // `user` is the key that gets stolen. `victim` is the same user without Fusebell.
-  const [team, other, hunter, liar, user, victim, thief, guard] = await createAccounts(8);
+  // `maker` registers a package of their own.
+  const [team, other, hunter, liar, user, victim, thief, guard, maker] = await createAccounts(9);
   const secondDevice = Keypair.random();
 
-  let registry, policy, verifier, vaultHash;
+  let registry, policy, verifier, registryHash, vaultHash;
   await row(1, "Accounts and contracts", async () => {
     const uploads = await Promise.all([
       upload(team, "registry"),
@@ -123,21 +151,15 @@ async function replay() {
       upload(user, "vault"),
       upload(liar, "verifier_ed25519"),
     ]);
+    registryHash = uploads[0].wasmHash;
     vaultHash = uploads[2].wasmHash;
-    const seconds = (value) => nativeToScVal(value, { type: "u64" });
     [registry, policy, verifier] = await Promise.all([
-      create(team, uploads[0].wasmHash, [
-        nativeToScVal(npmKey),
-        nativeToScVal(publicKeyPoint(REKOR_KEY)),
-        Address.fromString(XLM).toScVal(),
-        seconds(APPROVAL_LAG),
-        seconds(WINDOW),
-      ]),
+      create(team, registryHash, constructorArguments(npmKey)),
       create(hunter, uploads[1].wasmHash, []),
       create(liar, uploads[3].wasmHash, []),
     ]);
     return {
-      text: "8 new accounts, all wasm files match SHA256SUMS",
+      text: "9 new accounts, all wasm files match SHA256SUMS",
       link: explorer.contract(registry.address),
     };
   });
@@ -182,7 +204,7 @@ async function replay() {
     };
   };
 
-  await Promise.all([protectedAccount(), unprotectedAccount(), falseClaim(), otherRepository(), ownPackage()]);
+  await Promise.all([protectedAccount(), unprotectedAccount(), falseClaim(), otherRepository(), ownPackage(), releaseGate()]);
 
   async function protectedAccount() {
     const watched = { name: hijacked.name, owner: team.publicKey() };
@@ -369,6 +391,46 @@ async function replay() {
       const settled = await settle(target);
       expect(settled.returnValue === BOUNTY, "no bounty");
       return { text: "does not count, bounty paid", link: explorer.transaction(settled.hash) };
+    });
+  }
+
+  /**
+   * What `fusebell gate` says about a dependency whose own team registered it. Only npm can sign the
+   * guard release that a team registers with, so this row has a registry with a key of our own.
+   */
+  function releaseGate() {
+    return row(14, "Release gate on a dependency with an open incident", async () => {
+      const npm = rehearsalKey();
+      const { address } = await create(maker, registryHash, constructorArguments(npm.publicKey));
+      const publicKey = maker.publicKey();
+      const client = new registryContract.Client({ contractId: address, ...TESTNET, server, publicKey });
+      const call = async (method, args) => sendCall(server, await client[method](args), maker);
+      const { name, integrity } = healthy;
+      const version = guardVersion(publicKey);
+      await call("claim", {
+        name: utf8(name),
+        version: utf8(version),
+        integrity: utf8(integrity),
+        signature: npm.sign(name, version, integrity),
+        baseline: buildBaseline(["17.4.0"]),
+        fee: BOUNTY,
+      });
+      const own = record(healthy, maker);
+      await call("guards", { ...own, list: [publicKey] });
+      const { hash } = await call("panic", { ...own, guard: publicKey });
+
+      const { allVersions, ...pkg } = await getPackage(name);
+      const registered = { ...pkg, allVersions: [...allVersions, version] };
+      const gate = () => judgeRegistered(address, [{ name, version: "17.4.0" }], [registered]);
+      const { reasons } = await gate();
+      expect(reasons.join() === `${name} has an open incident on Stellar`, "it did not stop");
+      await call("clear", own);
+      const closed = await gate();
+      expect(!closed.reasons.length && closed.approved.length, `still refused: ${closed.reasons}`);
+      return {
+        text: "stops, and passes once the team closes it (rehearsed with a test key as npm's)",
+        link: explorer.transaction(hash),
+      };
     });
   }
 
