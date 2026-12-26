@@ -274,6 +274,51 @@ for (const language of ["en", "tr", "es"]) {
   });
 }
 
+test("the scene keeps its shape at every width", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const language of ["en", "tr", "es"]) {
+    await page.goto(`${DEMO}/?lang=${language}`);
+    await page.locator('[data-step="refused"] button').click();
+    for (let width = 320; width <= 1440; width += 40) {
+      await page.setViewportSize({ width, height: 800 });
+      const faults = await page.evaluate(() => {
+        const boxOf = (node) => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return range.getBoundingClientRect();
+        };
+        const bell = document.querySelector("#guarded .bell").getBoundingClientRect();
+        const covered = [...document.querySelectorAll("#guarded :is(h3, span, b)")].filter((text) => {
+          const { left, right, top, bottom } = boxOf(text);
+          return left < bell.right && right > bell.left && top < bell.bottom && bottom > bell.top;
+        });
+        const broken = [...document.querySelectorAll("#plain-theft, #guarded-theft")].filter(
+          (text) => boxOf(text).height > 1.5 * parseFloat(getComputedStyle(text).lineHeight),
+        );
+        const outside = [...document.querySelectorAll(".account :is(dd, dt)")].filter(
+          (text) => boxOf(text).right > text.closest(".account").getBoundingClientRect().right,
+        );
+        const narrow = [...document.querySelectorAll("#run-note")].filter(
+          (text) => text.offsetWidth < 150,
+        );
+        const marks = [...document.querySelectorAll("#marks li")];
+        const crowded = marks.filter((mark, i) => {
+          const [box, next] = [mark, marks[i + 1] ?? mark].map((of) => boxOf(of.lastChild));
+          return mark !== marks.at(-1) && box.right > next.left && box.bottom > next.top;
+        });
+        const bar = document.querySelector(".top");
+        const beyond = [...bar.querySelectorAll("button, a")].filter(
+          (part) =>
+            part.checkVisibility({ visibilityProperty: true }) &&
+            part.getBoundingClientRect().right > bar.getBoundingClientRect().right,
+        );
+        return [...covered, ...broken, ...outside, ...narrow, ...crowded, ...beyond].map((text) => text.textContent);
+      });
+      expect(faults, `${language}, ${width} px`).toEqual([]);
+    }
+  }
+});
+
 test("no English text is left in the other languages", async ({ page }) => {
   const read = async (language) => {
     await page.goto(`${DEMO}/?lang=${language}`);

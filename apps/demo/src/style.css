@@ -588,6 +588,7 @@ nav a[aria-current] {
 
 /* Both accounts have the same lines, so that only the difference stands out. */
 .account {
+  container: account / inline-size;
   position: relative;
   padding: 1.25rem 1.5rem 0.375rem;
   color: var(--ink);
@@ -607,6 +608,14 @@ nav a[aria-current] {
   gap: 0.75rem;
   margin-block: 0.625rem;
   color: var(--quiet);
+}
+
+/* In a narrow account the bell would hang over the words beside the balance. */
+@container account (max-width: 30rem) {
+  .balance {
+    flex-direction: column;
+    gap: 0;
+  }
 }
 
 .balance b {
@@ -633,7 +642,25 @@ nav a[aria-current] {
 
 .account dd {
   font-weight: 600;
+  flex-shrink: 0;
   text-align: right;
+  white-space: nowrap;
+}
+
+/* Without room beside each other, the answer stands below its question. */
+@container account (max-width: 18rem) {
+  .account dl > div {
+    display: grid;
+    grid-template-columns: auto;
+    justify-items: start;
+    gap: 0;
+    padding-block: 0.375rem;
+  }
+
+  .account dd {
+    text-align: left;
+    white-space: normal;
+  }
 }
 
 .bell {
@@ -1884,21 +1911,64 @@ footer p:first-child {
   }
 }
 
+@media (max-width: 78rem) {
+  #marks {
+    height: 7.5rem;
+  }
+
+  #marks li {
+    width: 17%;
+    line-height: 1.35;
+  }
+}
+
+@media (max-width: 72rem) {
+  .controls {
+    grid-template-columns: 19.5rem 1fr auto;
+  }
+
+  .controls p {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+
+  .controls :nth-child(3) {
+    justify-self: end;
+  }
+}
+
 @media (max-width: 64rem) {
   :root {
     --edge: 2.75rem;
   }
 
+  /* The accounts stay beside each other, and the money falls into the pockets below. */
   .accounts {
-    gap: 1.75rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1.5rem;
+  }
+
+  .pockets {
+    grid-area: 2 / 1 / 3 / -1;
+    grid-template: auto / repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .pockets dt {
+    text-align: center;
+  }
+
+  .pockets dd,
+  #thief dd {
+    font-size: 1.625rem;
+  }
+
+  .gate {
+    left: -1rem;
+    height: 100%;
   }
 
   .run-label {
     font-size: 0.9375rem;
-  }
-
-  .gate {
-    left: -1.125rem;
   }
 
   .split,
@@ -1913,14 +1983,42 @@ footer p:first-child {
   .report {
     min-height: 0;
   }
-}
 
-@media (max-width: 52rem) {
-  :root {
-    --bar: 3.5rem;
-    --edge: 1rem;
+  /* The seal stands above the characters, so that a visitor sees it break. */
+  #proof .split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
 
+  #proof .split > :first-child {
+    display: contents;
+  }
+
+  #proof .answer {
+    grid-template-columns: min(8.5rem, 34vw) minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 1rem;
+    margin-top: 1.25rem;
+    text-align: left;
+  }
+
+  #proof .answer > [role] {
+    min-height: 9.5rem;
+    align-content: center;
+  }
+
+  #proof .verdict {
+    font-size: min(2.25rem, 8vw);
+  }
+
+  #proof :is(.tiles, .buttons, details) {
+    order: 1;
+  }
+}
+
+/* The longest names of the sections need this much room beside the languages. */
+@media (max-width: 62rem) {
   .top {
     padding-inline: 1.25rem 0.75rem;
   }
@@ -1981,35 +2079,12 @@ footer p:first-child {
     padding: 0;
     text-align: center;
   }
+}
 
-  /* The accounts stay beside each other, and the money falls into the pockets below. */
-  .accounts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem 1.5rem;
-  }
-
-  .pockets {
-    grid-area: 2 / 1 / 3 / -1;
-    grid-template: auto / repeat(3, minmax(0, 1fr));
-    gap: 0.5rem;
-  }
-
-  .pockets dt {
-    text-align: center;
-  }
-
-  .pockets dd,
-  #thief dd {
-    font-size: 1.625rem;
-  }
-
-  .gate {
-    left: -1rem;
-    height: 100%;
-  }
-
-  .account dl > div {
-    grid-template-columns: auto;
+@media (max-width: 52rem) {
+  :root {
+    --bar: 3.5rem;
+    --edge: 1rem;
   }
 
   .tell {
@@ -2017,17 +2092,27 @@ footer p:first-child {
     align-content: end;
   }
 
-  .account .bell {
+  .account .bell,
+  .account .waves {
+    top: 3.25rem;
     right: 1rem;
     width: 4.5rem;
   }
 
-  .controls {
-    grid-template-columns: 1fr auto auto;
+  .account .waves {
+    height: 5rem;
   }
 
-  .controls p {
-    grid-area: 2 / 1 / 3 / -1;
+  .controls {
+    grid-template-columns: auto 1fr;
+  }
+
+  .push {
+    grid-column: 1 / -1;
+  }
+
+  .scene .plain-button {
+    justify-self: start;
   }
 
   .hero {
@@ -2088,38 +2173,6 @@ footer p:first-child {
 
   #clock {
     line-height: 1;
-  }
-
-  /* The seal stands above the characters, so that a visitor sees it break. */
-  #proof .split {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-
-  #proof .split > :first-child {
-    display: contents;
-  }
-
-  #proof .answer {
-    grid-template-columns: min(8.5rem, 34vw) minmax(0, 1fr);
-    align-items: center;
-    justify-items: start;
-    gap: 1rem;
-    margin-top: 1.25rem;
-    text-align: left;
-  }
-
-  #proof .answer > [role] {
-    min-height: 9.5rem;
-    align-content: center;
-  }
-
-  #proof .verdict {
-    font-size: min(2.25rem, 8vw);
-  }
-
-  #proof :is(.tiles, .buttons, details) {
-    order: 1;
   }
 
   .tabs {
@@ -2225,19 +2278,9 @@ footer p:first-child {
     line-height: 1.25;
   }
 
-  .account dl > div {
-    display: grid;
-    gap: 0;
-    padding-block: 0.375rem;
-  }
-
-  .account dd {
-    text-align: left;
-  }
-
   .account .bell,
   .account .waves {
-    top: 2.375rem;
+    top: 3.75rem;
     right: 0.625rem;
     width: 1.875rem;
   }
