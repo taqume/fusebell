@@ -428,6 +428,16 @@ test("the bell answers a visitor", async ({ page }) => {
   await expect(page.locator("#hero-bell")).toHaveClass(/ready/, ANSWER);
 });
 
+test("the bell is not built while a visitor goes on, only when they stay with it", async ({ page }) => {
+  await page.goto(DEMO);
+  await page.getByRole("button", { name: "With Fusebell, the transfer is refused" }).click();
+  await expect(page.locator("#steps [aria-current]")).toContainText("Same key, same amount");
+  await page.waitForTimeout(1_500);
+  await expect(page.locator("#hero-bell")).not.toHaveClass(/ready/);
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(page.locator("#hero-bell")).toHaveClass(/ready/, ANSWER);
+});
+
 test("the bell rests on a computer that draws it slowly, until it is rung", async ({ page }) => {
   await page.addInitScript(() => {
     window.drawn = 0;

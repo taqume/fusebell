@@ -5,6 +5,9 @@ import { startRope } from "./rope.js";
 
 /** The bell that a visitor can ring, and the commands to copy. */
 
+/** How long a visitor has to do nothing before the bell is built. */
+const QUIET_MS = 1_000;
+
 const reportFee = () =>
   Number(evidence.measured.reportFee).toLocaleString(locale(), { maximumFractionDigits: 7 });
 
@@ -68,14 +71,32 @@ export function startHero(): void {
         stage.classList.add("ready");
       })
       .catch(() => {});
-  // Building it blocks a slow page, so it is not built for somebody who is already further down.
-  const seen = new IntersectionObserver(([entry]) => {
-    if (!entry?.isIntersecting) return;
-    seen.disconnect();
-    void load();
-  });
+  // Without a graphics card, building it blocks the page for a second or more. So it waits until it is
+  // in sight and the visitor has done nothing for a moment.
+  let visible = false;
+  let quiet = 0;
+  const done = new AbortController();
+  const wait = () => {
+    clearTimeout(quiet);
+    if (!visible) return;
+    quiet = window.setTimeout(() => {
+      done.abort();
+      seen.disconnect();
+      void load();
+    }, QUIET_MS);
+  };
+  const seen = new IntersectionObserver(
+    ([entry]) => {
+      visible = Boolean(entry?.isIntersecting);
+      wait();
+    },
+    { threshold: 0.5 },
+  );
   if (!calm && document.createElement("canvas").getContext("webgl2")) {
-    setTimeout(() => seen.observe(stage), 200);
+    seen.observe(stage);
+    for (const action of ["pointerdown", "keydown", "scroll"]) {
+      addEventListener(action, wait, { passive: true, signal: done.signal });
+    }
   }
 
   for (const button of document.querySelectorAll<HTMLElement>("[data-copy]")) {
