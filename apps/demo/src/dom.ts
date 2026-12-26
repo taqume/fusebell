@@ -45,6 +45,10 @@ export const addressLink = (address: string) =>
     address,
   );
 
+/** `1 incident`, `2 incidents`. */
+export const count = (amount: number, noun: string) =>
+  `${amount} ${noun}${amount === 1 ? "" : "s"}`;
+
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** What went wrong, in words a visitor can act on. */

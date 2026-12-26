@@ -466,6 +466,7 @@ nav a:hover {
 
 .controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   grid-column: 1 / -1;
   gap: 0.75rem 1.25rem;
@@ -473,6 +474,10 @@ nav a:hover {
 
 .controls button {
   flex: none;
+}
+
+.controls p {
+  flex: 1 0 100%;
 }
 
 /* A door-bell push: a brass ring around a porcelain cap. */
@@ -539,6 +544,42 @@ nav a:hover {
 
 .board[data-steps~="stolen"] #plain-theft {
   background: var(--alarm);
+}
+
+/* Three ways in, the same as in the README. */
+
+#roles {
+  padding-block: clamp(4rem, 8vw, 6.5rem) 0;
+}
+
+.roles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem 2.5rem;
+  margin-top: 2.25rem;
+}
+
+.roles article {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  justify-items: start;
+  gap: 0.875rem;
+  padding-top: 1.25rem;
+  border-top: 2px solid var(--glaze);
+}
+
+.roles h3 {
+  font-size: 1.75rem;
+}
+
+.roles code {
+  font: 400 1rem ui-monospace, Menlo, Consolas, monospace;
+  color: var(--glaze);
+}
+
+.roles a {
+  grid-row: 4;
+  font-weight: 600;
 }
 
 /* Our own incident, along its real time. */
@@ -742,6 +783,12 @@ textarea {
 
 #proof {
   background: #dfe8e4;
+  /* The halves of a broken seal are wider than a phone. */
+  overflow-x: clip;
+}
+
+#proof details {
+  margin-top: 1rem;
 }
 
 .tiles {
@@ -840,6 +887,12 @@ textarea {
 
 .field input {
   margin: 0;
+}
+
+.measured {
+  margin-bottom: 1rem;
+  font-size: 1.1875rem;
+  font-weight: 600;
 }
 
 .examples {
@@ -943,7 +996,7 @@ dd {
 }
 
 #own :is(b, dd):not(.known) {
-  color: #6b7f77;
+  color: #5f736b;
 }
 
 #own dd:not(.known) {
@@ -974,6 +1027,14 @@ dd {
   margin-bottom: 0.375rem;
   font-size: 1.5rem;
   line-height: 1.25;
+}
+
+/* A step that has to wait is an outline. Fading it would make its label hard to read. */
+.vault-steps button:disabled {
+  opacity: 1;
+  color: var(--quiet);
+  background: transparent;
+  border-color: #9db0a8;
 }
 
 .vault-steps .buttons {
@@ -1314,11 +1375,8 @@ footer p:first-child {
     height: auto;
   }
 
-  .controls {
-    flex-wrap: wrap;
-  }
-
-  .split {
+  .split,
+  .roles {
     grid-template-columns: minmax(0, 1fr);
   }
 

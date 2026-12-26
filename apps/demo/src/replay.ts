@@ -63,12 +63,23 @@ const STEPS: Record<
 };
 const ORDER = Object.keys(STEPS) as Step[];
 
+/** What a visitor presses to see these steps. The first one follows "Steal", the last one is alone. */
+const PRESS: Partial<Record<Step, string>> = {
+  claimed: "Let a bot prove the hijack",
+  stolen: "Steal without Fusebell",
+  refused: "Steal with Fusebell",
+  rent: "Pay the rent",
+};
+const STEAL = "Steal 3,000";
+
 const RESULT = "The thief took 3,000 without Fusebell and nothing from the vault.";
 
 const board = get(".board");
 const list = get("#steps");
 const label = get("#run-label");
 const note = get("#run-note");
+const stealButton = get<HTMLButtonElement>("#steal");
+const stealLabel = get("#steal-label");
 const freshButton = get<HTMLButtonElement>("#fresh");
 const againButton = get<HTMLButtonElement>("#again");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -83,6 +94,9 @@ const day = new Date(recorded.events[0]!.at).toLocaleDateString("en-GB", {
   month: "long",
   year: "numeric",
 });
+
+/** The step that the visitor's next press shows, if the visitor is stepping through the run. */
+let next: Step | undefined;
 
 /** A newer playback makes an older one stop. */
 let playback = 0;
@@ -104,6 +118,8 @@ function setBalance(account: Account, amount: number, slowly = false): void {
 }
 
 function reset(title: string, live = false): void {
+  next = undefined;
+  stealLabel.textContent = STEAL;
   board.dataset.steps = "";
   delete board.dataset.now;
   for (const [line, text] of Object.entries(LINES)) get(`#${line}`).textContent = text;
@@ -173,6 +189,34 @@ function jump(step: Step): void {
   }
 }
 
+/** The visitor plays the thief: one press for each step, in the order of the recording. */
+async function steal(): Promise<void> {
+  const step = next ?? ORDER[0]!;
+  if (!next) {
+    playback++;
+    delete board.dataset.playing;
+    reset(`Recorded testnet run, ${day}`);
+    note.textContent = "Each press shows what happened next in the recorded run.";
+    void board.offsetWidth;
+  }
+  show(RECORDED.get(step)!);
+  next = ORDER[ORDER.indexOf(step) + 1]!;
+  const label = PRESS[next];
+  if (label) {
+    stealLabel.textContent = label;
+    return;
+  }
+  // Nobody has to press for the bounty. The contract pays it when the time is over.
+  const own = playback;
+  const last = next;
+  next = undefined;
+  stealLabel.textContent = STEAL;
+  await wait(STEP_MS);
+  if (own !== playback) return;
+  show(RECORDED.get(last)!);
+  note.textContent = RESULT;
+}
+
 async function play(): Promise<void> {
   const own = ++playback;
   reset(`Recorded testnet run, ${day}`);
@@ -195,6 +239,7 @@ async function play(): Promise<void> {
 async function runFresh(): Promise<void> {
   const own = ++playback;
   delete board.dataset.playing;
+  stealButton.disabled = true;
   freshButton.disabled = true;
   againButton.disabled = true;
   reset("Live on testnet", true);
@@ -219,6 +264,7 @@ async function runFresh(): Promise<void> {
   } catch (error) {
     note.textContent = `The live run stopped. ${explain(error)} The recording works without the network.`;
   } finally {
+    stealButton.disabled = false;
     freshButton.disabled = false;
     againButton.disabled = false;
   }
@@ -227,6 +273,7 @@ async function runFresh(): Promise<void> {
 export function startReplay(): void {
   listSteps();
   reset(`Recorded testnet run, ${day}`);
+  stealButton.addEventListener("click", () => void steal());
   freshButton.addEventListener("click", () => void runFresh());
   againButton.addEventListener("click", () => void play());
   const seen = new IntersectionObserver(

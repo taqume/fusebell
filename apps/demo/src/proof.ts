@@ -1,4 +1,5 @@
 import axios from "../data/axios-1.14.1.json";
+import nx from "../data/nx-devkit-21.5.0.json";
 import { explain, get, make } from "./dom.js";
 
 /** The visitor edits npm's signature, and the contract on testnet answers. */
@@ -92,6 +93,11 @@ export function startProof(): void {
   });
   get("#restore").addEventListener("click", () => {
     field.value = axios.signature;
+    askSoon();
+  });
+  // npm made this one too, but for @nx/devkit. The contract is asked about axios.
+  get("#foreign").addEventListener("click", () => {
+    field.value = nx.signature;
     askSoon();
   });
   const seen = new IntersectionObserver(

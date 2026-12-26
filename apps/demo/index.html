@@ -80,15 +80,50 @@
               </dl>
             </article>
             <div class="controls">
-              <button type="button" class="push" id="fresh">
-                <span class="cap" aria-hidden="true"></span>Run it fresh on testnet
+              <button type="button" class="push" id="steal">
+                <span class="cap" aria-hidden="true"></span><span id="steal-label">Steal 3,000</span>
               </button>
+              <button type="button" class="plain-button" id="fresh">Run it fresh on testnet</button>
               <button type="button" class="plain-button" id="again">Play the recording again</button>
               <p id="run-note" role="status">
                 A fresh run makes new accounts in your browser and takes about a minute. You need no
                 wallet.
               </p>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="roles" aria-labelledby="roles-title">
+        <div class="wide">
+          <h2 id="roles-title">Start with what you do</h2>
+          <div class="roles">
+            <article>
+              <h3>I install npm packages</h3>
+              <p>
+                See who can publish a package. Then let the gate stop releases that are too fresh or
+                that a registered team never approved.
+              </p>
+              <code>npx fusebell gate</code>
+              <a href="#package">Check a package</a>
+            </article>
+            <article>
+              <h3>I ship a wallet</h3>
+              <p>
+                Two of three teammates approve each release on Stellar. A bounty waits for whoever
+                proves one that they did not.
+              </p>
+              <code>npx fusebell init</code>
+              <a href="https://github.com/taqume/fusebell#add-it-to-your-wallet">Read the setup</a>
+            </article>
+            <article>
+              <h3>I hold money</h3>
+              <p>
+                Build a vault with your own keys and test money. Try to pay someone new with one
+                device, then with both.
+              </p>
+              <a href="#vault">Build your own vault</a>
+            </article>
           </div>
         </div>
       </section>
@@ -127,7 +162,11 @@
               <button type="button" id="restore" class="plain-button">
                 Restore npm's signature
               </button>
+              <button type="button" id="foreign" class="plain-button">
+                Use another package's signature
+              </button>
             </div>
+            <p class="fine">Simulated, no transaction. The contract on testnet gives the answer.</p>
             <details>
               <summary>Edit it as text</summary>
               <label for="signature">npm's signature</label>
@@ -160,6 +199,7 @@
         <div class="wide split">
           <div>
             <h2 id="package-title">Check a package</h2>
+            <p class="measured" id="measured"></p>
             <p>
               Fusebell can watch a dependency whose author never joined: every release has to carry a
               signed record of the build that published it. That is fair only for packages that

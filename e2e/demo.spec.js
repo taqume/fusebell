@@ -75,6 +75,35 @@ test("a visitor can go to any step of the recording", async ({ page }) => {
   await expect(page.locator("#steps a")).toHaveCount(1);
 });
 
+test("a visitor plays the thief, in the order of the recording", async ({ page }) => {
+  await page.goto(DEMO);
+  await page.locator(".board").scrollIntoViewIfNeeded();
+  await page.waitForSelector(".board[data-playing]");
+  const board = page.locator(".board");
+  const steps = [
+    ["Steal 3,000", "ready"],
+    ["Let a bot prove the hijack", "claimed"],
+    ["Steal without Fusebell", "stolen"],
+    ["Steal with Fusebell", "refused"],
+    ["Pay the rent", "rent"],
+  ];
+  await page.locator("#steal").focus();
+  let shown = "";
+  for (const [label, step] of steps) {
+    await expect(page.locator("#steal")).toHaveText(label);
+    await page.keyboard.press("Enter");
+    shown += ` ${step}`;
+    await expect(board).toHaveAttribute("data-steps", shown);
+    await expect(board).not.toHaveAttribute("data-playing");
+  }
+  await expect(page.locator("#run-label")).toContainText("Recorded testnet run");
+  await expect(balance(page, "plain")).toHaveText("2,000");
+  await expect(balance(page, "vault")).toHaveText("4,800");
+  await expect(board).toHaveAttribute("data-steps", `${shown} settled`);
+  await expect(page.locator("#steps a")).toHaveCount(6);
+  await expect(page.locator("#steal")).toHaveText("Steal 3,000");
+});
+
 test("the light beside the steps never stops or turns back, and the titles stay", async ({ page }) => {
   await page.goto(DEMO);
   await page.locator(".board").scrollIntoViewIfNeeded();
@@ -183,11 +212,21 @@ test("the contract on testnet judges the signature", async ({ page }) => {
   await expect(answer).toContainText("Error(Crypto");
   await page.getByRole("button", { name: "Restore npm's signature" }).click();
   await expect(answer).toHaveAttribute("data-state", "valid", ANSWER);
+  await page.getByRole("button", { name: "Use another package's signature" }).click();
+  await expect(answer).toHaveAttribute("data-state", "refused", ANSWER);
+  await expect(answer).toContainText("Error(Crypto");
+  await page.getByRole("button", { name: "Restore npm's signature" }).click();
+  await expect(answer).toHaveAttribute("data-state", "valid", ANSWER);
   await page.locator("#tiles span").first().click();
   await expect(answer).toHaveAttribute("data-state", "refused", ANSWER);
   await page.getByText("Edit it as text").click();
   await page.locator("#signature").fill("abc");
   await expect(answer).toContainText("This text has 3 characters");
+  // The broken seal is the widest thing on a phone.
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByRole("button", { name: "Use another package's signature" }).click();
+  await expect(answer).toHaveAttribute("data-state", "refused", ANSWER);
+  await expectNoSidewaysScroll(page);
 });
 
 test("a package's publishers and records are shown", async ({ context, page, problems }) => {
@@ -210,16 +249,17 @@ test("a package's publishers and records are shown", async ({ context, page, pro
   await page.goto(DEMO);
   const answer = page.locator("#package-answer");
   await page.getByRole("button", { name: "Check", exact: true }).click();
-  await expect(answer).toContainText("2 account(s): alice, <b>bob</b>");
+  await expect(answer).toContainText("2 accounts: alice, <b>bob</b>");
   await expect(answer).toContainText("Valid");
   await expect(answer).toContainText("1 of 1 stable releases (100%)");
+  await expect(page.locator("#measured")).toHaveText(/^\d+ of \d+ npm packages .*Measured on \d+ \w+ 2026$/);
   await expect(answer).toContainText("does not offer its dependency rule");
   await expect(answer).toContainText("github.com/stellar/js-stellar-sdk, GitHub's number 33684726");
 
   recordsAnswer = false;
   await page.getByRole("button", { name: "Check", exact: true }).click();
   await expect(answer).toContainText("npm does not say");
-  await expect(answer).toContainText("2 account(s)");
+  await expect(answer).toContainText("2 accounts");
   problems.length = 0;
 });
 
@@ -249,7 +289,7 @@ test("the status shows what the registry says now", async ({ page }) => {
   const server = createServer(TESTNET);
   for (const [i, ref] of evidence.packages.entries()) {
     const { count } = await readRecord(server, evidence.registry, ref);
-    const text = new RegExp(`, ${count} incident\\(s\\) so far$`);
+    const text = new RegExp(`\\. ${count || "No"} incidents? so far$`);
     await expect(page.locator(`#record-${i}`)).toHaveText(text, ANSWER);
   }
 });

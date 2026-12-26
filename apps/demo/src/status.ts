@@ -1,6 +1,6 @@
 import deployment from "../../../deployment.json";
 import evidence from "../../../docs/evidence.json";
-import { addressLink, facts, get, make, transactionLink } from "./dom.js";
+import { addressLink, count, facts, get, make, transactionLink } from "./dom.js";
 
 /** The watchers' last signs of life, proven incidents and the contracts. */
 
@@ -56,7 +56,8 @@ async function showPackages(): Promise<void> {
         if (!record) throw new Error(`${ref.name} has no record`);
         const alarm = record.open ? "Incident open" : record.pending ? "Claim open" : "";
         cell.className = alarm ? "problem" : "alive";
-        cell.textContent = `${alarm || "Quiet"}, ${record.count} incident(s) so far`;
+        const past = record.count ? count(record.count, "incident") : "No incident";
+        cell.textContent = `${alarm || "Quiet now"}. ${past} so far`;
       } catch {
         cell.className = "problem";
         cell.textContent = "Testnet does not answer right now";

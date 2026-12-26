@@ -1,4 +1,5 @@
-import { facts, get, make } from "./dom.js";
+import measured from "../../../docs/measurements/stellar-packages.json";
+import { count, facts, get, make } from "./dom.js";
 import type { PackageReport } from "./live.js";
 
 const form = get<HTMLFormElement>("#package-form");
@@ -23,7 +24,7 @@ function render(report: PackageReport): void {
   const { releases, falseAlarms, offered } = rule;
   const more = maintainers.length - NAMES;
   const judgement = offered
-    ? `Fusebell offers its dependency rule here. On the last ${releases} releases it would have raised ${falseAlarms.length} false alarm(s).`
+    ? `Fusebell offers its dependency rule here. On the last ${releases} releases it would have raised ${count(falseAlarms.length, "false alarm")}.`
     : `Fusebell does not offer its dependency rule here: ${
         recorded === 0
           ? "no stable release has a publish record, so a missing one says nothing."
@@ -40,7 +41,7 @@ function render(report: PackageReport): void {
     facts([
       [
         "Can publish",
-        `${maintainers.length} account(s): ${maintainers.slice(0, NAMES).join(", ")}${more > 0 ? ` and ${more} more` : ""}`,
+        `${count(maintainers.length, "account")}: ${maintainers.slice(0, NAMES).join(", ")}${more > 0 ? ` and ${more} more` : ""}`,
       ],
       ["npm's signature", signed ? "Valid" : "Not valid or missing"],
       ["This release was built by", describeBuilder(report.builtBy)],
@@ -77,7 +78,19 @@ async function check(): Promise<void> {
   }
 }
 
+const METHOD = "https://github.com/taqume/fusebell/blob/main/docs/EVIDENCE.md#packages-built-on-stellar";
+
+function showMeasurement(): void {
+  const { packages, withoutRecord, measuredAt } = measured;
+  const day = new Date(measuredAt).toLocaleDateString("en-GB", { dateStyle: "long", timeZone: "UTC" });
+  get("#measured").append(
+    `${withoutRecord} of ${packages} npm packages built on Stellar's SDK have no signed publish record on their latest release. Check yours. `,
+    make("a", { href: METHOD, target: "_blank", rel: "noreferrer" }, `Measured on ${day}`),
+  );
+}
+
 export function startLookup(): void {
+  showMeasurement();
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     void check();
