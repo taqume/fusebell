@@ -11,7 +11,7 @@ When a crypto wallet's code is hijacked, the first bot to prove it on Stellar ea
 
 Until that proof arrives, a thief with one device can send new recipients no more than the daily limit. Anything larger waits 24 hours, and a proof in that time cancels it.
 
-**[▶ Try it live](https://fusebell.vercel.app)** (no wallet, no install) · **[2-minute video](https://www.youtube.com/watch?v=Tc9nykdl2d8)** · **[Contract on testnet](https://stellar.expert/explorer/testnet/contract/CDZCVMIAM7AN5E553H4E2HJQ3BZWZSSXR3EN754HPLMD557ODFZ4LVL2)**
+**[▶ Try it live](https://fusebell.vercel.app)** (no wallet, no install) · **[2-minute video](https://www.youtube.com/watch?v=sqEdF6cIg0I)** · **[Contract on testnet](https://stellar.expert/explorer/testnet/contract/CDZCVMIAM7AN5E553H4E2HJQ3BZWZSSXR3EN754HPLMD557ODFZ4LVL2)**
 
 [![One stolen key, two accounts: one loses 3,000, one refuses](docs/media/replay.gif)](https://fusebell.vercel.app/#replay)
 
