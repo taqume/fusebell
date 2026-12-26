@@ -1,10 +1,12 @@
 import evidence from "../../../docs/evidence.json";
 import { get } from "./dom.js";
+import { locale, write } from "./language.js";
 
 /** The bell that a visitor can ring, and the command to copy. */
 
 const COMMAND = "npx fusebell init";
-const NOTE = `You rang it for free. A thief's release costs the bot ${evidence.measured.reportFee} XLM to report, and it needs npm's signature.`;
+const reportFee = () =>
+  Number(evidence.measured.reportFee).toLocaleString(locale(), { maximumFractionDigits: 7 });
 
 let audio: AudioContext | undefined;
 
@@ -43,7 +45,11 @@ export function startHero(): void {
     void stage.offsetWidth;
     stage.classList.add("rung");
     sound();
-    get("#ring-note").textContent = NOTE;
+    write(
+      get("#ring-note"),
+      "You rang it for free. A thief's release costs the bot {fee} XLM to report, and it needs npm's signature.",
+      { fee: reportFee },
+    );
   };
   get("#ring").addEventListener("click", ring);
   canvas.addEventListener("click", ring);
@@ -64,10 +70,10 @@ export function startHero(): void {
   get("#copy").addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(COMMAND);
-      copied.textContent = "Copied";
+      write(copied, "Copied");
     } catch {
-      copied.textContent = "Select it to copy";
+      write(copied, "Select it to copy");
     }
-    setTimeout(() => (copied.textContent = "Copy"), 2_500);
+    setTimeout(() => write(copied, "Copy"), 2_500);
   });
 }

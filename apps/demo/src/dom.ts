@@ -1,3 +1,5 @@
+import { t } from "./language.js";
+
 /** Finds an element that index.html is known to contain. */
 export function get<T extends HTMLElement = HTMLElement>(selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -28,7 +30,7 @@ export function facts(rows: [string, Child][]): HTMLElement {
 
 const EXPLORER = "https://stellar.expert/explorer/testnet";
 
-export const transactionLink = (hash: string, text = "Transaction") =>
+export const transactionLink = (hash: string, text: Child = "Transaction") =>
   make("a", { href: `${EXPLORER}/tx/${hash}`, target: "_blank", rel: "noreferrer" }, text);
 
 /** Links a contract or account. A long address is cut at the edge, its title shows all of it. */
@@ -58,10 +60,10 @@ export function explain(error: unknown): string {
   const text = typeof message === "string" ? message : String(error);
   // The parts of an older page are gone after an update of the site.
   if (/dynamically imported module|importing a module/i.test(text)) {
-    return "This page could not load its next part. Reload it and try again.";
+    return t("This page could not load its next part. Reload it and try again.");
   }
   if (/fetch|network ?error|load failed|timed? ?out/i.test(text)) {
-    return "Stellar's testnet does not answer right now. Try again in a minute.";
+    return t("Stellar's testnet does not answer right now. Try again in a minute.");
   }
   return text;
 }

@@ -58,10 +58,8 @@ test("the story and the accounts fit on a small laptop's screen", async ({ page 
   await page.goto(DEMO);
   await page.locator(".board").scrollIntoViewIfNeeded();
   await expect(page.locator("#run-note")).toContainText("The thief took", ANSWER);
-  const [bar, board] = await page.evaluate(() =>
-    [".top", ".board"].map((selector) => document.querySelector(selector).offsetHeight),
-  );
-  expect(bar + board).toBeLessThanOrEqual(720);
+  // The bar floats above the scene, which leaves room for it.
+  expect(await page.locator(".board").evaluate((board) => board.offsetHeight)).toBeLessThanOrEqual(720);
 });
 
 test("a visitor can go to any step of the recording", async ({ page }) => {
@@ -70,6 +68,7 @@ test("a visitor can go to any step of the recording", async ({ page }) => {
   await expect(balance(page, "plain")).toHaveText("2,000");
   await expect(balance(page, "vault")).toHaveText("5,000");
   await expect(page.locator("#steps [aria-current]")).toContainText("Same key, same amount");
+  await expect(balance(page, "thief")).toHaveText("3,000");
   await page.getByRole("button", { name: "The thief has the user's key" }).click();
   await expect(balance(page, "plain")).toHaveText("5,000");
   await expect(page.locator("#steps a")).toHaveCount(1);
@@ -104,6 +103,59 @@ test("a visitor plays the thief, in the order of the recording", async ({ page }
   await expect(page.locator("#steal")).toHaveText("Play the thief");
 });
 
+test("each step changes the scene, and refused money comes back", async ({ page }) => {
+  await page.goto(DEMO);
+  const scene = page.locator("#replay");
+  await page.getByRole("button", { name: "With Fusebell, the transfer is refused" }).click();
+  await expect(page.locator(".coin")).toHaveText("3,000");
+  await expect(scene).toHaveAttribute("data-scene", "refused");
+  await expect(page.getByText("Refused", { exact: true }).first()).toBeVisible();
+  await expect(page.locator(".coin")).toHaveCount(0);
+  await expect(balance(page, "vault")).toHaveText("5,000");
+  await expect(balance(page, "thief")).toHaveText("3,000");
+  const green = await scene.evaluate((element) => getComputedStyle(element).backgroundColor);
+  await page.getByRole("button", { name: "Without Fusebell, the money is gone" }).click();
+  await expect(scene).toHaveAttribute("data-scene", "stolen");
+  await expect(scene).not.toHaveCSS("background-color", green);
+});
+
+test("a visitor changes the language without losing the page", async ({ page }) => {
+  await page.goto(DEMO);
+  await page.evaluate(() => (window.samePage = true));
+  await page.getByRole("button", { name: "With Fusebell, the transfer is refused" }).click();
+  await expect(balance(page, "plain")).toHaveText("2,000");
+  const before = await page.evaluate(() => scrollY);
+  await page.getByRole("button", { name: "Language" }).click();
+  await page.getByRole("button", { name: "Türkçe" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "tr");
+  await expect(page.locator("#steps [aria-current] strong")).toHaveText("Reddedildi");
+  await expect(balance(page, "plain")).toHaveText("2.000");
+  expect(await page.evaluate(() => window.samePage)).toBe(true);
+  expect(await page.evaluate(() => scrollY)).toBe(before);
+  await page.reload();
+  await expect(page.locator("h1")).toHaveText("Kendi hacklenmene ödül koy");
+  await page.goto(`${DEMO}/?lang=es`);
+  await expect(page.locator("h1")).toHaveText("Ponle recompensa a tu propio hackeo");
+});
+
+test("on a phone, the menu holds the sections and the languages", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(DEMO);
+  const status = page.getByRole("link", { name: "Status", exact: true });
+  await expect(status).toBeHidden();
+  const menu = page.getByRole("button", { name: "Menu" });
+  await menu.click();
+  await expect(page.getByRole("button", { name: "Español" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(status).toBeHidden();
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await status.click();
+  await expect(status).toBeHidden();
+  await expect(page.locator("#status-title")).toBeInViewport();
+  await expect(page.locator('nav a[href="#status"]')).toHaveAttribute("aria-current", "true");
+});
+
 test("an error that the network explains is shown in its words", async ({ context, page, problems }) => {
   await context.route(/soroban-testnet\.stellar\.org/, (route) =>
     route.fulfill({
@@ -117,7 +169,7 @@ test("an error that the network explains is shown in its words", async ({ contex
   problems.length = 0;
 });
 
-test("the light beside the steps never stops or turns back, and the titles stay", async ({ page }) => {
+test("the light along the steps never stops or turns back, and the titles stay", async ({ page }) => {
   await page.goto(DEMO);
   await page.locator(".board").scrollIntoViewIfNeeded();
   await page.waitForSelector(".board[data-playing]");
@@ -125,7 +177,7 @@ test("the light beside the steps never stops or turns back, and the titles stay"
     const list = document.querySelector("#steps");
     const samples = [];
     while (samples.length < 50) {
-      const light = Number(getComputedStyle(list, "::after").scale.split(" ")[1]);
+      const light = Number(getComputedStyle(list, "::after").scale.split(" ")[0]);
       samples.push({ light, height: list.offsetHeight });
       await new Promise((done) => setTimeout(done, 100));
     }

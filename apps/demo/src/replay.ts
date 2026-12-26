@@ -1,11 +1,14 @@
 import recorded from "../data/recorded-run.json";
 import type { AttackEvent, Step } from "./attack.js";
 import { explain, get, make, transactionLink, wait } from "./dom.js";
+import { clearCoins, fly } from "./flight.js";
+import { amount, locale, onLanguage, say, t, write, type Message } from "./language.js";
 
-/** The board and the story beside it. Both show a recorded or a live run alike. */
+/** The theft on two accounts, one scene for each step. A recorded and a live run look alike. */
 
-const START = { plain: 5_000, vault: 5_000 };
-type Account = keyof typeof START;
+/** What everybody holds before the theft. */
+const START = { plain: 5_000, vault: 5_000, thief: 0, landlord: 0, bot: 0 };
+type Holder = keyof typeof START;
 
 /** The lines of the two accounts before anything has happened. */
 const LINES = {
@@ -16,55 +19,71 @@ const LINES = {
   "guarded-devices": "One device",
   "guarded-theft": "Not sent yet",
   "guarded-rent": "Not sent yet",
-};
+} satisfies Record<string, Message>;
 type Line = keyof typeof LINES;
 
-const STEPS: Record<
-  Step,
-  {
-    title: string;
-    text: string;
-    /** What the accounts say from this step on. */
-    lines?: Partial<Record<Line, string>>;
-    moves?: Partial<Record<Account, number>>;
-  }
-> = {
+interface Scene {
+  /** Its name in the list of steps. */
+  title: Message;
+  headline: Message;
+  text: Message;
+  /** What the accounts say from this step on. */
+  lines?: Partial<Record<Line, Message>>;
+  moves?: Partial<Record<Holder, number>>;
+  /** What crosses the stage. A gate sends it back. */
+  coin?: { text: Message | number; from: string; to: string; gate?: string };
+}
+
+const STEPS: Record<Step, Scene> = {
   ready: {
     title: "The thief has the user's key",
+    headline: "The thief has the key",
     text: "Both accounts hold about 5,000 test XLM. A transfer of 3,000 is valid on each of them at this moment.",
   },
   claimed: {
     title: "A bot brings npm's signature",
+    headline: "A bot proves the hijack",
     text: "The contract verifies npm's real signature on @nx/devkit 21.5.0. A build record from nx's repository could still disprove it.",
     lines: { "guarded-warning": "npm's signature verified", "guarded-devices": "Two devices" },
+    coin: { text: "npm's signature", from: "#bot dd", to: "#guarded .bell" },
   },
   stolen: {
     title: "Without Fusebell, the money is gone",
+    headline: "3,000 stolen",
     text: "The thief sends 3,000 to a new address.",
     lines: { "plain-theft": "Stolen" },
-    moves: { plain: 2_000 },
+    moves: { plain: 2_000, thief: 3_000 },
+    coin: { text: 3_000, from: "#plain b", to: "#thief dd" },
   },
   refused: {
     title: "With Fusebell, the transfer is refused",
+    headline: "Refused",
     text: "Same key, same amount, signed before the proof. The vault now wants the second device for anyone new.",
     lines: { "guarded-theft": "Refused" },
+    coin: { text: 3_000, from: "#guarded b", to: "#thief dd", gate: ".gate" },
   },
   rent: {
     title: "Rent still goes out",
+    headline: "The rent still goes out",
     text: "The landlord is a saved recipient, so one device can pay 200.",
     lines: { "guarded-rent": "Paid" },
-    moves: { vault: 4_800 },
+    moves: { vault: 4_800, landlord: 200 },
+    coin: { text: 200, from: "#guarded b", to: "#landlord dd" },
   },
   settled: {
     title: "The bot is paid",
+    headline: "The bot gets paid",
     text: "Nobody produced that build record in time. The claim becomes an incident, and the bounty goes to the bot.",
     lines: { "guarded-warning": "Incident, bot paid" },
+    // The bot also gets its own deposit of 50 back, which is not a bounty.
+    moves: { bot: 50 },
+    coin: { text: 50, from: "#guarded .bell", to: "#bot dd" },
   },
 };
 const ORDER = Object.keys(STEPS) as Step[];
 
 /** What a visitor presses to see these steps, after "Play the thief". The last one comes by itself. */
-const PRESS: Partial<Record<Step, string>> = {
+const PRESS: Partial<Record<Step, Message>> = {
   claimed: "Let a bot prove the hijack",
   stolen: "Steal without Fusebell",
   refused: "Steal with Fusebell",
@@ -72,9 +91,9 @@ const PRESS: Partial<Record<Step, string>> = {
 };
 const STEAL = "Play the thief";
 
-const RESULT = "The thief took 3,000 without Fusebell and nothing from the vault.";
-
+const scene = get("#replay");
 const board = get(".board");
+const stage = get(".accounts");
 const list = get("#steps");
 const label = get("#run-label");
 const note = get("#run-note");
@@ -83,48 +102,54 @@ const stealLabel = get("#steal-label");
 const freshButton = get<HTMLButtonElement>("#fresh");
 const againButton = get<HTMLButtonElement>("#again");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
-/** The title of a step is read first, then its account changes. */
-const REACT_MS = 500;
 const COUNT_MS = 500;
 /** How long a step stays, so that its text can be read. The lead in style.css takes as long. */
 const STEP_MS = 3_400;
 const RECORDED = new Map((recorded.events as AttackEvent[]).map((event) => [event.step, event]));
-const day = new Date(recorded.events[0]!.at).toLocaleDateString("en-GB", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
+const day = () =>
+  new Date(recorded.events[0]!.at).toLocaleDateString(locale(), {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 
 /** The step that the visitor's next press shows, if the visitor is stepping through the run. */
 let next: Step | undefined;
 
 /** A newer playback makes an older one stop. */
 let playback = 0;
-const balances: Record<Account, number> = { ...START };
+const balances: Record<Holder, number> = { ...START };
+const holders = Object.keys(START) as Holder[];
 
-function setBalance(account: Account, amount: number, slowly = false): void {
-  const field = get(`[data-balance="${account}"]`);
-  const from = balances[account];
-  balances[account] = amount;
+function setBalance(holder: Holder, value: number, slowly = false): void {
+  const field = get(`[data-balance="${holder}"]`);
+  const from = balances[holder];
+  balances[holder] = value;
   const start = performance.now();
   const tick = (now: number) => {
     // Another step may have set it again.
-    if (balances[account] !== amount) return;
+    if (balances[holder] !== value) return;
     const done = slowly ? Math.min(1, Math.max(0, now - start) / COUNT_MS) : 1;
-    field.textContent = Math.round(from + (amount - from) * done).toLocaleString("en-US");
+    field.textContent = amount(from + (value - from) * done);
     if (done < 1) requestAnimationFrame(tick);
   };
   tick(start);
 }
 
-function reset(title: string, live = false): void {
+function reset(live = false): void {
   next = undefined;
-  stealLabel.textContent = STEAL;
+  clearCoins(stage);
+  write(stealLabel, STEAL);
   board.dataset.steps = "";
   delete board.dataset.now;
-  for (const [line, text] of Object.entries(LINES)) get(`#${line}`).textContent = text;
-  label.textContent = `${title}. Balances in test XLM, rounded`;
-  for (const [account, amount] of Object.entries(START)) setBalance(account as Account, amount);
+  delete scene.dataset.scene;
+  for (const [line, text] of Object.entries(LINES)) write(get(`#${line}`), text);
+  label.replaceChildren(
+    live ? say("Live on testnet") : say("Recorded testnet run, {day}", { day }),
+    ". ",
+    say("Balances in test XLM, rounded"),
+  );
+  for (const holder of holders) setBalance(holder, START[holder]);
   for (const item of list.children) {
     item.removeAttribute("aria-current");
     item.querySelector("button")!.disabled = live;
@@ -132,55 +157,80 @@ function reset(title: string, live = false): void {
   }
 }
 
-/** The steps stay in the page, so that one can close while the next one opens. */
+/** All scenes stay in the page, one over the other, so that nothing moves when they change. */
 function listSteps(): void {
   list.append(
     ...ORDER.map((step) => {
-      const { title, text } = STEPS[step];
-      const button = make("button", { type: "button" }, title);
+      const { title, headline, text } = STEPS[step];
+      const button = make("button", { type: "button" }, make("span", {}, say(title)));
       button.addEventListener("click", () => jump(step));
-      const item = make("li", {}, button, make("p", {}, `${text} `));
+      const told = make("p", {}, say(text), " ");
+      const item = make(
+        "li",
+        {},
+        button,
+        make("div", { className: "tell" }, make("strong", {}, say(headline)), told),
+      );
       item.dataset.step = step;
       return item;
     }),
   );
 }
 
-/** Fills the lead beside the steps up to this one. A fraction is on the way to the next. */
+/** Fills the lead between the steps up to this one. */
 function fillTo(index: number): void {
   list.style.setProperty("--fill", String(Math.min(1, index / (ORDER.length - 1))));
 }
 
-/** Adds one step to the board. Only the newest one moves. */
+/** What the language changes besides the texts: the size of the headlines and the names of the links. */
+function fitLanguage(): void {
+  for (const step of ORDER) {
+    const item = get(`[data-step="${step}"]`);
+    item.style.setProperty("--letters", String(t(STEPS[step].headline).length));
+    const link = item.querySelector("a");
+    if (link) link.ariaLabel = t("Transaction: {step}", { step: t(STEPS[step].title) });
+  }
+}
+
+/** Adds one step to the scene. Money moves first, and everything else changes when it lands. */
 function show({ step, hash }: AttackEvent, moving = !calm.matches): void {
-  const { title, lines = {}, moves = {} } = STEPS[step];
-  for (const item of list.children) item.removeAttribute("aria-current");
+  const { lines = {}, moves = {}, coin } = STEPS[step];
   const item = get(`[data-step="${step}"]`);
-  item.setAttribute("aria-current", "step");
-  const link = transactionLink(hash);
-  link.ariaLabel = `Transaction: ${title}`;
-  item.querySelector("p")!.append(link);
+  item.querySelector("p")!.append(transactionLink(hash, say("Transaction")));
+  fitLanguage();
   // During the recording the lead is already on its way, so that it never stops.
   fillTo(ORDER.indexOf(step) + ("playing" in board.dataset ? 1 : 0));
   const own = playback;
-  const move = () => {
-    if (own !== playback) return;
-    board.dataset.steps += ` ${step}`;
-    board.dataset.now = step;
-    for (const [line, text] of Object.entries(lines)) get(`#${line}`).textContent = text;
-    for (const [account, amount] of Object.entries(moves)) {
-      setBalance(account as Account, amount, moving);
+  const change = (leaving: boolean) => {
+    for (const [holder, value] of Object.entries(moves) as [Holder, number][]) {
+      if (value < START[holder] === leaving) setBalance(holder, value, moving);
     }
   };
-  if (moving) setTimeout(move, REACT_MS);
-  else move();
+  const land = () => {
+    if (own !== playback) return;
+    for (const other of list.children) other.removeAttribute("aria-current");
+    item.setAttribute("aria-current", "step");
+    board.dataset.steps += ` ${step}`;
+    board.dataset.now = step;
+    scene.dataset.scene = step;
+    for (const [line, text] of Object.entries(lines)) write(get(`#${line}`), text);
+    change(false);
+  };
+  change(true);
+  if (!moving || !coin) {
+    land();
+    return;
+  }
+  const text = typeof coin.text === "number" ? document.createTextNode(amount(coin.text)) : say(coin.text);
+  const gate = coin.gate ? get(coin.gate) : undefined;
+  void fly(stage, { text, from: get(coin.from), to: get(coin.to), gate }, land);
 }
 
 /** Stops the playback and shows the recording as it was at this step. */
 function jump(step: Step): void {
   playback++;
   delete board.dataset.playing;
-  reset(`Recorded testnet run, ${day}`);
+  reset();
   // The browser has to see the board without the step, or its movement would not start again.
   void board.offsetWidth;
   const until = ORDER.indexOf(step);
@@ -195,31 +245,31 @@ async function steal(): Promise<void> {
   if (!next) {
     playback++;
     delete board.dataset.playing;
-    reset(`Recorded testnet run, ${day}`);
-    note.textContent = "Each press shows what happened next in the recorded run.";
+    reset();
+    write(note, "Each press shows what happened next in the recorded run.");
     void board.offsetWidth;
   }
   show(RECORDED.get(step)!);
   next = ORDER[ORDER.indexOf(step) + 1]!;
-  const label = PRESS[next];
-  if (label) {
-    stealLabel.textContent = label;
+  const press = PRESS[next];
+  if (press) {
+    write(stealLabel, press);
     return;
   }
   // Nobody has to press for the bounty. The contract pays it when the time is over.
   const own = playback;
   const last = next;
   next = undefined;
-  stealLabel.textContent = STEAL;
+  write(stealLabel, STEAL);
   await wait(STEP_MS);
   if (own !== playback) return;
   show(RECORDED.get(last)!);
-  note.textContent = RESULT;
+  write(note, "The thief took 3,000 without Fusebell and nothing from the vault.");
 }
 
 async function play(): Promise<void> {
   const own = ++playback;
-  reset(`Recorded testnet run, ${day}`);
+  reset();
   delete board.dataset.playing;
   fillTo(0);
   // The browser has to see the empty lead, or it would run back instead of starting again.
@@ -233,7 +283,10 @@ async function play(): Promise<void> {
     if (own !== playback) return;
   }
   delete board.dataset.playing;
-  note.textContent = `${RESULT} A fresh run takes about a minute.`;
+  write(
+    note,
+    "The thief took 3,000 without Fusebell and nothing from the vault. A fresh run takes about a minute.",
+  );
 }
 
 async function runFresh(): Promise<void> {
@@ -242,8 +295,8 @@ async function runFresh(): Promise<void> {
   stealButton.disabled = true;
   freshButton.disabled = true;
   againButton.disabled = true;
-  reset("Live on testnet", true);
-  note.textContent = "Creating accounts, a vault and a bounty. This takes about half a minute.";
+  reset(true);
+  write(note, "Creating accounts, a vault and a bounty. This takes about half a minute.");
   // Several steps may arrive with one ledger. They are shown one after the other.
   let shown = Promise.resolve<unknown>(undefined);
   try {
@@ -253,16 +306,23 @@ async function runFresh(): Promise<void> {
         if (own !== playback) return;
         show(event);
         if (event.step === "claimed") {
-          note.textContent =
-            "The claim is open. Anyone could disprove it now, so the bot waits 20 seconds for its money.";
+          write(
+            note,
+            "The claim is open. Anyone could disprove it now, so the bot waits 20 seconds for its money.",
+          );
         }
         return calm.matches ? undefined : wait(STEP_MS / 2);
       });
     });
     await shown;
-    note.textContent = `Done. ${RESULT} Every step links to its transaction.`;
+    write(
+      note,
+      "Done. The thief took 3,000 without Fusebell and nothing from the vault. Every step links to its transaction.",
+    );
   } catch (error) {
-    note.textContent = `The live run stopped. ${explain(error)} The recording works without the network.`;
+    write(note, "The live run stopped. {reason} The recording works without the network.", {
+      reason: () => explain(error),
+    });
   } finally {
     stealButton.disabled = false;
     freshButton.disabled = false;
@@ -272,7 +332,12 @@ async function runFresh(): Promise<void> {
 
 export function startReplay(): void {
   listSteps();
-  reset(`Recorded testnet run, ${day}`);
+  fitLanguage();
+  reset();
+  onLanguage(() => {
+    fitLanguage();
+    for (const holder of holders) setBalance(holder, balances[holder]);
+  });
   stealButton.addEventListener("click", () => void steal());
   freshButton.addEventListener("click", () => void runFresh());
   againButton.addEventListener("click", () => void play());
@@ -284,5 +349,5 @@ export function startReplay(): void {
     },
     { threshold: 0.5 },
   );
-  seen.observe(get(".accounts"));
+  seen.observe(stage);
 }

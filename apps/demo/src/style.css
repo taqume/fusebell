@@ -84,43 +84,156 @@ h2 {
 .skip:focus {
   left: 1rem;
   top: 1rem;
-  z-index: 3;
+  z-index: 4;
   padding: 0.5rem 1rem;
   color: var(--ink);
   background: var(--plate);
 }
 
+/* The bar lies on the first screen. Further down it floats above the page as one piece. */
+
 .top {
   --focus: var(--amber);
-  position: sticky;
-  top: 0;
-  z-index: 2;
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 2rem;
+  gap: 1rem 2rem;
   height: var(--bar);
   padding-inline: max(1.5rem, (100% - 74rem) / 2);
   color: var(--porcelain);
+}
+
+.top::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0.375rem max(0.5rem, (100% - 76.5rem) / 2);
   background: var(--night);
+  border: 1px solid var(--glaze);
+  border-radius: 2rem;
+  opacity: 0;
+}
+
+.top.afloat::before {
+  opacity: 1;
 }
 
 .logo img {
   display: block;
 }
 
-nav {
+.menu,
+nav,
+.language > button,
+#menu-button {
   display: flex;
-  gap: 1.5rem;
+  align-items: center;
+}
+
+.menu {
+  gap: 1.25rem;
+}
+
+nav {
+  gap: 0.25rem;
 }
 
 nav a {
-  padding-block: 0.5rem;
+  padding: 0.375rem 0.875rem;
   text-decoration: none;
+  white-space: nowrap;
+  border-radius: 1.5rem;
 }
 
 nav a:hover {
   color: var(--amber);
+}
+
+nav a[aria-current] {
+  color: var(--amber);
+  background: var(--deep);
+}
+
+.top svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#menu-button {
+  display: none;
+}
+
+.language {
+  position: relative;
+}
+
+.language > button,
+#menu-button {
+  justify-content: center;
+  gap: 0.375rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  color: var(--porcelain);
+  background: none;
+  border: 0;
+}
+
+.language > button:hover,
+#menu-button:hover {
+  color: var(--amber);
+}
+
+#languages {
+  position: absolute;
+  top: calc(100% + 0.625rem);
+  right: -0.5rem;
+  display: grid;
+  min-width: 10rem;
+  padding: 0.5rem;
+  background: var(--night);
+  border: 1px solid var(--glaze);
+  border-radius: 1.25rem;
+  visibility: hidden;
+  opacity: 0;
+}
+
+#languages[data-open] {
+  visibility: visible;
+  opacity: 1;
+}
+
+#languages button {
+  min-height: 2.75rem;
+  text-align: left;
+  color: var(--porcelain);
+  background: none;
+  border: 0;
+  border-radius: 1rem;
+}
+
+#languages button:hover {
+  background: var(--deep);
+}
+
+#languages button[aria-pressed="true"] {
+  color: var(--amber);
+  background: var(--deep);
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* The first screen: a bell that hangs from the top of the page. */
@@ -129,7 +242,8 @@ nav a:hover {
   --focus: var(--amber);
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  min-height: min(calc(100svh - var(--bar)), 54rem);
+  min-height: min(100svh, 58rem);
+  padding-block-start: var(--bar);
   padding-inline: max(1.5rem, (100% - 74rem) / 2);
   color: var(--porcelain);
   background: var(--night);
@@ -272,111 +386,151 @@ nav a:hover {
   color: var(--mist);
 }
 
-/* The replay: the story beside two accounts, together on one screen. */
+/* The theft: one screen that changes its light with each step. Money moves, then all of it answers. */
 
 #replay {
-  --focus: var(--amber);
-  color: var(--porcelain);
-  background: var(--glaze);
+  /* Night. The thief has the key and nobody knows. */
+  --scene: var(--night);
+  --on: var(--porcelain);
+  --soft: var(--mist);
+  --lead: var(--amber);
+  --focus: var(--lead);
+  color: var(--on);
+  background: var(--scene);
+  overflow: clip;
+}
+
+/* The bell rings. */
+#replay[data-scene="claimed"] {
+  --scene: var(--amber);
+  --on: var(--ink);
+  --soft: #3f3410;
+  --lead: var(--ink);
+}
+
+/* The money is gone. */
+#replay[data-scene="stolen"] {
+  --scene: #9c1d16;
+  --on: #fff;
+  --soft: #ffdcd6;
+}
+
+/* The vault holds. */
+#replay:is([data-scene="refused"], [data-scene="rent"]) {
+  --scene: var(--glaze);
+  --on: #fff;
+  --soft: #cfe3db;
+}
+
+#replay[data-scene="settled"] {
+  --scene: var(--deep);
 }
 
 .board {
+  isolation: isolate;
   display: grid;
-  grid-template-columns: 21rem minmax(0, 1fr);
   align-content: center;
-  gap: 3.5rem;
-  min-height: min(calc(100svh - var(--bar)), 54rem);
-  padding-block: 1.5rem;
+  gap: clamp(0.625rem, 1.9vh, 1.75rem);
+  min-height: min(100svh, 60rem);
+  padding-block: calc(var(--bar) + 0.75rem) 1rem;
 }
 
-.story h2 {
-  font-size: clamp(2.25rem, 3.4vw, 3rem);
+.scene-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+}
+
+.scene-title h2 {
+  font-size: 1.625rem;
+  letter-spacing: 0;
 }
 
 .run-label {
-  margin-top: 0.75rem;
-  color: var(--mist);
+  color: var(--soft);
 }
 
+/* The steps along one lead, and below them the open one. All open texts share one place. */
 .steps {
-  /* Every title and every open text has the same height, so that nothing else moves. */
-  --title: 2.75rem;
-  --text: 5.5rem;
   position: relative;
   isolation: isolate;
-  min-height: calc(var(--title) * 6 + var(--text));
-  margin-top: 1.25rem;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  row-gap: clamp(0.75rem, 2.6vh, 2rem);
   padding: 0;
   list-style: none;
 }
 
 .steps li {
+  display: contents;
+}
+
+.steps::before,
+.steps::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0.4375rem;
+  left: 0.4375rem;
+  width: calc(100% * 5 / 6);
+  height: 0.25rem;
+  background: var(--on);
+  opacity: 0.22;
+}
+
+.steps::after {
+  background: var(--lead);
+  opacity: 1;
+  transform-origin: left;
+  scale: var(--fill, 0) 1;
+}
+
+.steps button {
   position: relative;
-  padding-left: 1.75rem;
+  grid-row: 1;
+  min-height: 0;
+  padding: 1.5rem 1rem 0.125rem 0;
+  font: 600 1.0625rem/1.15 var(--condensed);
+  text-align: left;
+  text-wrap: balance;
+  vertical-align: top;
+  color: var(--soft);
+  background: none;
+  border: 0;
+  border-radius: 0;
 }
 
-/* The lead that joins the steps, and a lamp for each of them. */
-.steps li:not(:last-child)::before,
-.steps::after {
-  content: "";
-  position: absolute;
-  top: calc(var(--title) / 2);
-  left: 0.3125rem;
-  width: 0.25rem;
+.steps button span {
+  display: block;
   height: 100%;
-  background: var(--deep);
 }
 
-/* The steps before the open one are closed, so its lamp always ends up where the light is. */
-.steps::after {
-  height: calc(var(--title) * 5);
-  background: var(--amber);
-  transform-origin: top;
-  scale: 1 var(--fill, 0);
-}
-
-.steps li::after {
+.steps button::before {
   content: "";
   position: absolute;
-  z-index: 1;
-  top: calc(var(--title) / 2 - 0.4375rem);
+  top: 0.125rem;
   left: 0;
   width: 0.875rem;
   height: 0.875rem;
   border-radius: 50%;
-  background: var(--deep);
+  background: color-mix(in srgb, var(--on) 30%, var(--scene));
 }
 
-.steps li:has(~ [aria-current])::after {
-  background: var(--amber);
-  scale: 0.7;
+.steps li:has(~ [aria-current]) button::before {
+  background: var(--lead);
 }
 
-.steps [aria-current]::after {
-  background: var(--amber);
-  box-shadow: 0 0 0 0.3125rem rgb(244 178 35 / 0.35);
+.steps [aria-current] button::before {
+  background: var(--lead);
+  outline: 0.3125rem solid color-mix(in srgb, var(--lead) 35%, transparent);
   scale: 1.15;
 }
 
-.steps button {
-  width: 100%;
-  min-height: 0;
-  height: var(--title);
-  padding: 0;
-  font: 600 1.1875rem/1 var(--condensed);
-  text-align: left;
-  white-space: nowrap;
-  color: var(--mist);
-  background: none;
-  border: 0;
-}
-
-.steps button:hover {
-  background: none;
-}
-
 .steps :is([aria-current] button, button:not(:disabled):hover) {
-  color: #fff;
+  color: var(--on);
+  background: none;
 }
 
 .steps button:disabled {
@@ -384,47 +538,73 @@ nav a:hover {
   cursor: default;
 }
 
-.steps p {
-  height: 0;
-  overflow: hidden;
-  opacity: 0;
+.tell {
+  grid-area: 2 / 1 / 3 / -1;
+  display: grid;
+  grid-template-columns: auto minmax(19rem, 1fr);
+  align-items: end;
+  gap: 0.5rem 2.5rem;
   visibility: hidden;
 }
 
-.steps [aria-current] p {
-  height: var(--text);
-  opacity: 1;
+[aria-current] > .tell {
   visibility: visible;
 }
 
+/* A short headline is a loud one. replay.ts counts its letters. */
+.tell strong {
+  font: 700 min(7rem, 14vh, 58vw / (var(--letters) * 0.46), 42rem / (var(--letters) * 0.46)) / 1.05
+    var(--condensed);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  transform-origin: left bottom;
+}
+
+.tell p {
+  max-width: 34rem;
+  font-size: 1.125rem;
+  line-height: 1.35;
+  color: var(--soft);
+}
+
+.tell a {
+  color: var(--on);
+  white-space: nowrap;
+}
+
 .accounts {
-  align-self: center;
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr) minmax(8.5rem, 11rem) minmax(0, 1fr);
+  gap: 2.5rem;
 }
 
 /* Both accounts have the same lines, so that only the difference stands out. */
 .account {
   position: relative;
-  padding: 1.75rem 1.75rem 1rem;
+  padding: 1.25rem 1.5rem 0.375rem;
   color: var(--ink);
   background: var(--porcelain);
   border-radius: 1rem;
 }
 
 .account h3 {
-  font-size: 1.625rem;
+  font-size: 1.5rem;
 }
 
 .balance {
-  margin-block: 1.5rem 1.25rem;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-block: 0.625rem;
   color: var(--quiet);
 }
 
 .balance b {
   display: block;
-  font: 700 clamp(3.5rem, 6vw, 5rem) / 1 var(--condensed);
+  font: 700 clamp(3rem, min(5.4vw, 10vh), 5rem) / 1 var(--condensed);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   color: var(--ink);
@@ -435,7 +615,7 @@ nav a:hover {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 3.25rem;
+  min-height: 2.25rem;
   padding: 0;
   border-top: 1px solid var(--line);
 }
@@ -459,17 +639,110 @@ nav a:hover {
 .account .bell {
   position: absolute;
   top: 0;
-  right: 1.75rem;
-  width: 6rem;
+  right: 1.5rem;
+  width: 6.5rem;
   filter: grayscale(1) opacity(0.45);
+}
+
+.account .waves {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 1.5rem;
+  width: 6.5rem;
+  height: 7rem;
+}
+
+.account .waves i {
+  top: 50%;
+  border-color: var(--on);
+}
+
+/* Where the money goes. Everybody new stands behind the gate, the landlord does not. */
+.pockets {
+  display: grid;
+  grid-template-rows: 1.4fr 1fr 1fr;
+  gap: 0.625rem;
+}
+
+.pockets > div {
+  display: grid;
+  grid-template-columns: auto;
+  gap: 0;
+  align-content: center;
+  justify-items: center;
+  padding: 0.375rem;
+  border: 0;
+  color: var(--soft);
+  background: color-mix(in srgb, var(--on) 9%, transparent);
+  border-radius: 1rem;
+}
+
+.pockets dt {
+  line-height: 1.2;
+  color: inherit;
+}
+
+.pockets dd {
+  font: 700 1.75rem/1.1 var(--condensed);
+  font-variant-numeric: tabular-nums;
+  color: var(--on);
+}
+
+#thief dd {
+  font-size: 2.5rem;
+}
+
+/* The second device: closed for anyone new from the proof on. */
+.gate {
+  position: absolute;
+  top: 0;
+  left: -1.5rem;
+  width: 0.5rem;
+  height: 41%;
+  border-radius: 0.25rem;
+  background: var(--lead);
+  transform-origin: top;
+  scale: 1 0;
+}
+
+.board[data-steps~="claimed"] .gate {
+  scale: 1 1;
+}
+
+.coin {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  height: 2.75rem;
+  margin: -1.375rem -4.5rem;
+  width: 9rem;
+  font: 700 1.5rem/1 var(--condensed);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+
+  /* The coin is as wide as its text, and its middle is where it flies. */
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 1rem;
+    background: var(--brass);
+    border: 0.1875rem solid #f3dc9a;
+    border-radius: 1.5rem;
+  }
+
+  color: var(--ink);
 }
 
 .controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  grid-column: 1 / -1;
-  gap: 0.75rem 1.25rem;
+  gap: 0.5rem 1.5rem;
 }
 
 .controls button {
@@ -477,7 +750,11 @@ nav a:hover {
 }
 
 .controls p {
-  flex: 1 0 100%;
+  flex: 1 1 18rem;
+  min-height: 2lh;
+  align-content: center;
+  line-height: 1.35;
+  color: var(--soft);
 }
 
 /* A door-bell push: a brass ring around a porcelain cap. */
@@ -485,10 +762,11 @@ nav a:hover {
   display: inline-flex;
   align-items: center;
   gap: 0.75rem;
-  min-height: 3.25rem;
-  padding: 0 1.5rem 0 0.375rem;
+  min-height: 3.5rem;
+  padding: 0 1.75rem 0 0.5rem;
+  font-size: 1.1875rem;
   color: var(--ink);
-  background: var(--porcelain);
+  background: var(--plate);
   border: 0;
   border-radius: 2rem;
 }
@@ -511,7 +789,7 @@ nav a:hover {
 
 #replay .plain-button {
   padding-inline: 0;
-  color: var(--porcelain);
+  color: var(--on);
   border-color: transparent;
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -520,12 +798,8 @@ nav a:hover {
 
 /* What the ledger has confirmed so far. */
 
-.board[data-steps~="claimed"] #guarded {
-  box-shadow: 0 0 0 0.25rem var(--amber);
-
-  .bell {
-    filter: none;
-  }
+.board[data-steps~="claimed"] #guarded .bell {
+  filter: none;
 }
 
 .board[data-steps~="stolen"] #plain [data-balance] {
@@ -1182,7 +1456,25 @@ footer p:first-child {
     animation: arrive 0.8s calc(var(--order) * 0.12s) cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
   }
 
-  .account,
+  .top::before,
+  .menu,
+  #languages {
+    transition:
+      opacity 0.25s,
+      visibility 0.25s,
+      translate 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  #replay {
+    transition:
+      background-color 0.45s,
+      color 0.45s;
+  }
+
+  .gate {
+    transition: scale 0.45s 0.15s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
   .account .bell,
   .seal .whole,
   .tiles span {
@@ -1210,7 +1502,7 @@ footer p:first-child {
     animation: ring 1.4s ease-out;
   }
 
-  .rung .waves i {
+  :is(.rung, .board[data-now="claimed"]) .waves i {
     animation-name: spread;
     animation-duration: 1.8s;
     animation-timing-function: ease-out;
@@ -1224,21 +1516,23 @@ footer p:first-child {
     animation: press 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
   }
 
-  .steps p {
-    transition:
-      height 0.5s cubic-bezier(0.4, 0, 0.2, 1),
-      opacity 0.35s,
-      visibility 0.5s;
+  /* The headline lands together with the money. */
+  [aria-current] > .tell strong {
+    animation: land 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .board[data-now="refused"] .gate {
+    animation: struck 0.45s ease-out;
   }
 
   .steps button {
     transition: color 0.4s;
   }
 
-  .steps li::after {
+  .steps button::before {
     transition:
       background-color 0.4s,
-      box-shadow 0.4s,
+      outline-color 0.4s,
       scale 0.4s;
   }
 
@@ -1281,6 +1575,22 @@ footer p:first-child {
   from {
     opacity: 0;
     translate: 0 2.5rem;
+  }
+}
+
+@keyframes land {
+  from {
+    scale: 1.12;
+    opacity: 0;
+  }
+}
+
+@keyframes struck {
+  20% {
+    translate: -0.625rem 0;
+  }
+  55% {
+    translate: 0.25rem 0;
   }
 }
 
@@ -1342,37 +1652,16 @@ footer p:first-child {
 }
 
 @media (max-width: 64rem) {
-  .board {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    gap: 1.25rem;
-    min-height: 0;
-    padding-block: 2rem;
+  .accounts {
+    gap: 1.75rem;
   }
 
-  /* Only the step on the board is told, so that both stay on one screen. */
-  .steps li {
-    display: none;
-    padding: 0;
+  .run-label {
+    font-size: 0.9375rem;
   }
 
-  .steps li:not(:last-child)::before,
-  .steps li::after,
-  .steps::after {
-    content: none;
-  }
-
-  .steps [aria-current] {
-    display: block;
-  }
-
-  .steps {
-    --title: 2.25rem;
-    min-height: 8.5rem;
-  }
-
-  .steps [aria-current] p {
-    height: auto;
+  .gate {
+    left: -1.125rem;
   }
 
   .split,
@@ -1395,14 +1684,108 @@ footer p:first-child {
   }
 
   .top {
-    padding-inline: 1rem;
+    padding-inline: 1.25rem 0.75rem;
+  }
+
+  #menu-button {
+    display: flex;
+  }
+
+  .menu {
+    position: absolute;
+    top: 100%;
+    inset-inline: 0.5rem;
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    background: var(--night);
+    border: 1px solid var(--glaze);
+    border-radius: 1.5rem;
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 -0.5rem;
+  }
+
+  .menu[data-open] {
+    visibility: visible;
+    opacity: 1;
+    translate: none;
   }
 
   nav {
-    gap: 1.25rem;
-    overflow-x: auto;
-    white-space: nowrap;
-    scrollbar-width: none;
+    display: grid;
+  }
+
+  nav a {
+    padding: 0.625rem 1rem;
+    font-size: 1.1875rem;
+  }
+
+  /* The sheet has room for all three languages. */
+  .language > button {
+    display: none;
+  }
+
+  #languages {
+    position: static;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.25rem;
+    min-width: 0;
+    padding: 0.75rem 0 0;
+    border: 0;
+    border-top: 1px solid var(--glaze);
+    border-radius: 0;
+    visibility: inherit;
+    opacity: 1;
+  }
+
+  #languages button {
+    padding: 0;
+    text-align: center;
+  }
+
+  /* The accounts stay beside each other, and the money falls into the pockets below. */
+  .accounts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1.5rem;
+  }
+
+  .pockets {
+    grid-area: 2 / 1 / 3 / -1;
+    grid-template: auto / repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .pockets dt {
+    text-align: center;
+  }
+
+  .pockets dd,
+  #thief dd {
+    font-size: 1.625rem;
+  }
+
+  .gate {
+    left: -1rem;
+    height: 100%;
+  }
+
+  .account dl > div {
+    grid-template-columns: auto;
+  }
+
+  .tell {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: end;
+  }
+
+  .account .bell {
+    right: 1rem;
+    width: 4.5rem;
+  }
+
+  .tell strong {
+    font-size: min(5.5rem, (100vw - 2rem) / (var(--letters) * 0.46));
   }
 
   .hero {
@@ -1459,57 +1842,135 @@ footer p:first-child {
 }
 
 @media (max-width: 34rem) {
-  .story h2 {
-    font-size: 1.75rem;
+  .board {
+    align-content: start;
+    gap: 0.75rem;
+    padding-block: calc(var(--bar) + 0.5rem) 1.25rem;
+  }
+
+  .scene-title,
+  .controls {
+    display: contents;
+  }
+
+  /* The next press is always under the thumb. */
+  .push {
+    position: sticky;
+    z-index: 1;
+    bottom: 0.75rem;
+  }
+
+  .controls .plain-button {
+    justify-self: start;
+    min-height: 2.75rem;
   }
 
   .run-label {
-    margin-top: 0.375rem;
+    order: 1;
     font-size: 0.9375rem;
-    line-height: 1.3;
   }
 
+  /* Six lamps with room for a thumb. The open step says its name in large letters. */
   .steps {
-    min-height: 8.5rem;
-    margin-top: 0.5rem;
+    row-gap: 0;
   }
 
-  .board {
-    gap: 0.75rem;
-    padding-block: 1.25rem;
+  .steps::before,
+  .steps::after {
+    top: 1.25rem;
+    left: calc(100% / 12);
   }
 
-  .accounts {
-    grid-template-columns: minmax(0, 1fr);
+  .steps button {
+    height: 2.75rem;
+    padding: 0;
+  }
+
+  .steps button::before {
+    top: calc(50% - 0.4375rem);
+    left: calc(50% - 0.4375rem);
+  }
+
+  .steps button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tell {
+    align-content: start;
+    gap: 0.375rem;
+  }
+
+  .tell strong {
+    font-size: min(3.25rem, (100vw - 2rem) / (var(--letters) * 0.46));
+  }
+
+  .tell p {
+    font-size: 1rem;
+  }
+
+  .coin {
+    width: 7.5rem;
+    height: 2.25rem;
+    margin: -1.125rem -3.75rem;
+    font-size: 1.1875rem;
+  }
+
+  .pockets dt {
+    font-size: 0.875rem;
   }
 
   .account {
-    padding: 1rem 1.25rem 0.25rem;
+    padding: 0.75rem 0.75rem 0.25rem;
+  }
+
+  .account h3 {
+    font-size: 1.125rem;
   }
 
   .balance {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-block: 0.75rem 0.25rem;
+    display: block;
+    margin-block: 0.5rem;
+    font-size: 0.9375rem;
+    line-height: 1.2;
   }
 
   .balance b {
-    font-size: 2.25rem;
+    font-size: min(2.5rem, 10vw);
   }
 
-  /* The story above tells of the warning, and both accounts have to fit on one screen. */
-  .board .account dl > div:first-child {
+  .account dl {
+    font-size: 0.9375rem;
+    line-height: 1.25;
+  }
+
+  /* The headline, the bell and the pockets show the other lines. */
+  .board .account dl > div:not(:nth-child(2)) {
     display: none;
   }
 
   .account dl > div {
-    min-height: 2.5rem;
+    display: grid;
+    gap: 0;
+    padding-block: 0.375rem;
   }
 
-  .account .bell {
-    right: 1.25rem;
-    width: 2.75rem;
+  .account dd {
+    text-align: left;
+  }
+
+  .account .bell,
+  .account .waves {
+    top: 2.375rem;
+    right: 0.625rem;
+    width: 1.875rem;
+  }
+
+  .account .waves {
+    height: 2.5rem;
   }
 
   .tiles {

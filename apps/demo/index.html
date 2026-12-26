@@ -16,13 +16,34 @@
     <a class="skip" href="#replay">Skip to the replay</a>
     <header class="top">
       <a class="logo" href="#top"><img src="/logo-dark.svg" alt="Fusebell" width="141" height="38" /></a>
-      <nav aria-label="Sections">
-        <a href="#replay">Replay</a>
-        <a href="#proof">Break the proof</a>
-        <a href="#package">Check a package</a>
-        <a href="#vault">Your vault</a>
-        <a href="#status">Status</a>
-      </nav>
+      <button type="button" id="menu-button" aria-expanded="false" aria-controls="menu">
+        <span class="unseen">Menu</span>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path d="M4 8h16" />
+          <path d="M4 16h16" />
+        </svg>
+      </button>
+      <div class="menu" id="menu">
+        <nav aria-label="Sections">
+          <a href="#replay">Replay</a>
+          <a href="#proof">Break the proof</a>
+          <a href="#package">Check a package</a>
+          <a href="#vault">Your vault</a>
+          <a href="#status">Status</a>
+        </nav>
+        <div class="language">
+          <button type="button" id="language" aria-expanded="false" aria-controls="languages">
+            <span class="unseen">Language</span>
+            <span id="language-now">EN</span>
+            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4l4 4 4-4" /></svg>
+          </button>
+          <div id="languages" role="group" aria-label="Language">
+            <button type="button" data-language="en" lang="en">English</button>
+            <button type="button" data-language="tr" lang="tr">Türkçe</button>
+            <button type="button" data-language="es" lang="es">Español</button>
+          </div>
+        </div>
+      </div>
     </header>
 
     <main id="top">
@@ -52,11 +73,11 @@
 
       <section id="replay" aria-labelledby="replay-title">
         <div class="board wide" data-steps="">
-          <div class="story">
+          <div class="scene-title">
             <h2 id="replay-title">One stolen key, two accounts</h2>
             <p id="run-label" class="run-label">Recorded testnet run</p>
-            <ol id="steps" class="steps" aria-label="Steps of the run"></ol>
           </div>
+          <ol id="steps" class="steps" aria-label="Steps of the run"></ol>
 
           <div class="accounts">
             <article class="account" id="plain">
@@ -68,8 +89,15 @@
                 <div><dt>Thief's transfer of 3,000</dt><dd id="plain-theft">Not sent yet</dd></div>
               </dl>
             </article>
+            <dl class="pockets">
+              <div id="thief"><dt>Thief</dt><dd data-balance="thief">0</dd></div>
+              <div id="landlord"><dt>Landlord</dt><dd data-balance="landlord">0</dd></div>
+              <div id="bot"><dt>Bot's bounty</dt><dd data-balance="bot">0</dd></div>
+            </dl>
             <article class="account" id="guarded">
+              <i class="gate" aria-hidden="true"></i>
               <h3>With Fusebell</h3>
+              <div class="waves" aria-hidden="true"><i></i><i></i><i></i></div>
               <img class="bell" src="/art/bell.webp" alt="" width="320" height="352" />
               <p class="balance">User's balance <b data-balance="vault">5,000</b></p>
               <dl>
@@ -79,17 +107,18 @@
                 <div><dt>Rent of 200</dt><dd id="guarded-rent">Not sent yet</dd></div>
               </dl>
             </article>
-            <div class="controls">
-              <button type="button" class="push" id="steal">
-                <span class="cap" aria-hidden="true"></span><span id="steal-label">Play the thief</span>
-              </button>
-              <button type="button" class="plain-button" id="fresh">Run it fresh on testnet</button>
-              <button type="button" class="plain-button" id="again">Play the recording again</button>
-              <p id="run-note" role="status">
-                A fresh run makes new accounts in your browser and takes about a minute. You need no
-                wallet.
-              </p>
-            </div>
+          </div>
+
+          <div class="controls">
+            <button type="button" class="push" id="steal">
+              <span class="cap" aria-hidden="true"></span><span id="steal-label">Play the thief</span>
+            </button>
+            <button type="button" class="plain-button" id="fresh">Run it fresh on testnet</button>
+            <button type="button" class="plain-button" id="again">Play the recording again</button>
+            <p id="run-note" role="status">
+              A fresh run makes new accounts in your browser and takes about a minute. You need no
+              wallet.
+            </p>
           </div>
         </div>
       </section>
