@@ -122,6 +122,23 @@ The registry does not count it:
 
 Version 1.0.0, the package's first, was published by hand and has no build record at all, so the watcher [caught it as well](https://stellar.expert/explorer/testnet/tx/6e660a2ce85b5363542ea7d02fbd401e59ba31306e726bc887d60558484006ae). That claim was [settled](https://stellar.expert/explorer/testnet/tx/4da1272108499007bd09f33509b1bed62f55b8ace6b690e5afb544fcee2fbeed) and the incident [closed](https://stellar.expert/explorer/testnet/tx/b6970360f8c27e31e734899b8fc65e4a2f4e17df2fe694a7ecfdb7fc31730444) before the one above.
 
+## A cancelled payment
+
+A thief with one device may announce a large payment, because announcing pays nothing. The owner sees it waiting and takes it back with both devices. On 26 December 2026 we tried it on the main policy contract with [a new account](https://stellar.expert/explorer/testnet/contract/CAVAWVG73YOUQYU7TIH42OYUJBFDZHYFZ7H2IQVV6RF7E47NG37RCZLU), whose queue waits 15 seconds instead of 24 hours. Each theft was signed while it was valid and sent after the cancellation.
+
+| Time (UTC) | What happened | Transaction |
+|---|---|---|
+| 17:09:40 | The thief announced 1,000 XLM with the stolen device | [`ecc5c00e`](https://stellar.expert/explorer/testnet/tx/ecc5c00ebefdb38aba910a9f88a9d49ad97b0f901a234659b118f2d5e1ff847d) |
+| 17:09:45 | The thief announced 3,000 XLM | [`0daf6e81`](https://stellar.expert/explorer/testnet/tx/0daf6e8156733a6dacf4c247f032de5932b4f83e7d084e1e9b9c3c80d35fa6c5) |
+| 17:10:10 | The waiting time was over. The user cancelled the first payment with two devices | [`2c2b352d`](https://stellar.expert/explorer/testnet/tx/2c2b352db90ed64add5dae602f00caa1ce911506712d53d829a0bdce73a22679) |
+| 17:10:15 | The thief sent it. **Refused**, `NotQueued` | [`19d1875b`](https://stellar.expert/explorer/testnet/tx/19d1875b903dceee6b97774b2aaabc33aae2ea0016b39e7d178b73e5b64ed9a1) |
+| 17:10:20 | The user cancelled everything that still waited, with one call and two devices | [`25e6dcff`](https://stellar.expert/explorer/testnet/tx/25e6dcff2c0bf69f371e6ad4f6e875d9e9ff0709a83104c4b66f6498dd6f5722) |
+| 17:10:25 | The thief sent the second payment. **Refused**, `NotQueued` | [`eab326e3`](https://stellar.expert/explorer/testnet/tx/eab326e36f3ee3809067791a0089c9aa8abdc1c3f195b10c3918bf54ed5eb3d8) |
+
+One device alone could not cancel: the contract refused it before sending, `SecondDeviceRequired`. `npm run evidence:cancel` repeats all of it.
+
+The live site does the same with a visitor's keys. In [this vault](https://stellar.expert/explorer/testnet/contract/CDRZ7PH5K2WQG3IFT7TKRWU7C24ZDETMTAEWZT5FWZTQFFJQULLPU6GN), a test key in Varial's place announced [one payment](https://stellar.expert/explorer/testnet/tx/70e54af208b5ba9e32446d01eb1407ab50bf8c56a6e52b11b9bc8364cb4c2410) and [another](https://stellar.expert/explorer/testnet/tx/cb6fe3fd739d47b45ff3723b9770813ba9f3607a67d9c47ead2c649bcb12c31d). A browser's test authenticator held the passkey. Then both devices cancelled [the first](https://stellar.expert/explorer/testnet/tx/b42353de1cb9c438f8e8741f28f8d9d685b58f8be7b28744ff652ecd7f837ea9) and [everything left](https://stellar.expert/explorer/testnet/tx/ab32d166093ba06d19a1d537b01d76c43f63c0cef0fd7fb8ab1a1aef65e0d0a3) through the separate approval page.
+
 ## A Smart Account Kit wallet
 
 [Smart Account Kit](https://github.com/stellar/smart-account-kit) 0.11.1 made [this wallet](https://stellar.expert/explorer/testnet/contract/CADMGLTNKZ4AKJXC7O2QI55KT3GXPIGJ4NKBCM7UG5IWJCW6AHWDR5HK) on 24 December 2026 (UTC) in a browser. Its account contract and passkey verifier are the ones the kit recommends for testnet. Only the policy is ours. A browser's test authenticator held both passkeys.

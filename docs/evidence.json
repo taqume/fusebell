@@ -81,7 +81,7 @@
       "tested": 8064
     },
     "contractTests": 75,
-    "endToEndTests": 24,
+    "endToEndTests": 27,
     "judgeSeconds": 102
   },
   "links": {
@@ -231,5 +231,26 @@
     }
   ],
   "demoVault": "CC574DKVTJIEFRXCPNFBTDDOSDHXOPYNF5PVQZWBZZPIP5PQAXQCGZNT",
-  "recordedAt": "2026-12-25T20:15:05.369Z"
+  "recordedAt": "2026-12-25T20:15:05.369Z",
+  "cancelled": {
+    "vault": "CAVAWVG73YOUQYU7TIH42OYUJBFDZHYFZ7H2IQVV6RF7E47NG37RCZLU",
+    "recordedAt": "2026-12-26T17:10:26.790Z",
+    "transactions": {
+      "queued": "ecc5c00ebefdb38aba910a9f88a9d49ad97b0f901a234659b118f2d5e1ff847d",
+      "queuedOther": "0daf6e8156733a6dacf4c247f032de5932b4f83e7d084e1e9b9c3c80d35fa6c5",
+      "cancelled": "2c2b352db90ed64add5dae602f00caa1ce911506712d53d829a0bdce73a22679",
+      "refused": "19d1875b903dceee6b97774b2aaabc33aae2ea0016b39e7d178b73e5b64ed9a1",
+      "cancelledAll": "25e6dcff2c0bf69f371e6ad4f6e875d9e9ff0709a83104c4b66f6498dd6f5722",
+      "refusedOther": "eab326e36f3ee3809067791a0089c9aa8abdc1c3f195b10c3918bf54ed5eb3d8"
+    },
+    "site": {
+      "vault": "CDRZ7PH5K2WQG3IFT7TKRWU7C24ZDETMTAEWZT5FWZTQFFJQULLPU6GN",
+      "transactions": {
+        "queued": "70e54af208b5ba9e32446d01eb1407ab50bf8c56a6e52b11b9bc8364cb4c2410",
+        "queuedOther": "cb6fe3fd739d47b45ff3723b9770813ba9f3607a67d9c47ead2c649bcb12c31d",
+        "cancelled": "b42353de1cb9c438f8e8741f28f8d9d685b58f8be7b28744ff652ecd7f837ea9",
+        "cancelledAll": "ab32d166093ba06d19a1d537b01d76c43f63c0cef0fd7fb8ab1a1aef65e0d0a3"
+      }
+    }
+  }
 }

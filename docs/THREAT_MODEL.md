@@ -41,6 +41,7 @@ Nobody else has a say. There is no admin key, no vote and no server between the 
 | Thief registers someone else's package | Two accounts that claim one package stop the gate. A registration younger than 72 hours speeds nothing up, and the output names the account that approved | registered.test.js |
 | The wallet lies about a payment | The second device signs on a page of another domain, which has no runtime dependency, decodes the request itself and refuses what it cannot show | [approve.spec.js](../e2e/approve.spec.js) |
 | Passkey used by another site | The verifier contract compares the hash of the page's domain | [verifier tests](../contracts/verifier-passkey/src/tests.rs) |
+| Thief announces a large payment and waits the 24 hours | The site lists what waits, and checks each payment on the ledger. The owner cancels one or all with both devices | [A cancelled payment](EVIDENCE.md#a-cancelled-payment) |
 | Shared exchange address | The customer number is part of the recipient | [policy tests](../contracts/policy/src/tests.rs) |
 | One watcher fails | Two run on different hosts with different keys, and any bot may join. The site shows their last sign of life | tick.test.js |
 
@@ -50,6 +51,8 @@ Where the protection ends, and what holds there.
 
 - **Before the first proof** a thief with one device can take the daily limit. Larger payments wait 24 hours in the queue.
 - **Around the end of the limit's window** two daily limits can be spent within minutes. The window lasts 24 hours from the first payment.
+- **A cancelled payment can be announced again** by whoever still holds the device. It waits another 24 hours, time to remove that device from the account.
+- **The list of waiting payments** takes the recipients' names from events, which testnet's RPC keeps for a week. Without them, it says that it cannot be read. Cancelling everything covers older payments too, but Stellar refuses that while an incident is open.
 - **A saved recipient** can always be paid with one device. Whoever saves a wrong address loses that protection.
 - **An authorised bad release** is not an incident. If two members approve malicious code, only the panic button is left.
 - **A package that no team registered** has no approvals to compare with. For its releases, the gate checks the age, the source and the file.
