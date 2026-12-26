@@ -368,7 +368,8 @@ test("a part of the page appears when a visitor scrolls to it, and its clock sta
   await expect(page.locator("#clock")).toHaveText("00.0");
   await moment.scrollIntoViewIfNeeded();
   await page.mouse.wheel(0, 300);
-  await expect(moment).toHaveCSS("opacity", "1");
+  // Without a graphics card, the bell above may block the page for seconds.
+  await expect(moment).toHaveCSS("opacity", "1", ANSWER);
   await expect(page.locator("#clock")).not.toHaveText("00.0");
   await page.locator("#status-title").scrollIntoViewIfNeeded();
   await expect(page.locator("#status-title")).toHaveCSS("opacity", "1");

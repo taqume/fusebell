@@ -99,7 +99,10 @@ const freshButton = get<HTMLButtonElement>("#fresh");
 const againButton = get<HTMLButtonElement>("#again");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const COUNT_MS = 500;
-/** How long a step stays, so that its text can be read. The lead in style.css takes as long. */
+/**
+ * How long a step stays, so that its text can be read. The lead in style.css takes a little longer,
+ * so that it does not stop when a slow page is late.
+ */
 const STEP_MS = 3_400;
 const RECORDED = new Map((recorded.events as AttackEvent[]).map((event) => [event.step, event]));
 const day = () =>

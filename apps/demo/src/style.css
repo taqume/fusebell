@@ -508,7 +508,10 @@ nav a[aria-current] {
   scale: var(--fill, 0) 1;
 }
 
+/* Above the headline, which is larger for a moment when it enters. */
 .steps button {
+  position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
   grid-row: 1;
@@ -1795,7 +1798,7 @@ footer p:first-child {
 
   /* One light runs along the whole lead, as long as the recording plays. */
   .board[data-playing] .steps::after {
-    transition: scale 3.4s linear;
+    transition: scale 3.7s linear;
   }
 
   .steps.empty::after {

@@ -68,7 +68,15 @@ export function startHero(): void {
         stage.classList.add("ready");
       })
       .catch(() => {});
-  if (!calm && document.createElement("canvas").getContext("webgl2")) setTimeout(() => void load(), 200);
+  // Building it blocks a slow page, so it is not built for somebody who is already further down.
+  const seen = new IntersectionObserver(([entry]) => {
+    if (!entry?.isIntersecting) return;
+    seen.disconnect();
+    void load();
+  });
+  if (!calm && document.createElement("canvas").getContext("webgl2")) {
+    setTimeout(() => seen.observe(stage), 200);
+  }
 
   for (const button of document.querySelectorAll<HTMLElement>("[data-copy]")) {
     const copied = button.querySelector("span")!;
