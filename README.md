@@ -13,7 +13,7 @@ Until that proof arrives, a thief with one device can send new recipients no mor
 
 **[▶ Try it live](https://fusebell.vercel.app)** (no wallet, no install) · **[2-minute video](https://www.youtube.com/watch?v=sqEdF6cIg0I)** · **[Contract on testnet](https://stellar.expert/explorer/testnet/contract/CDZCVMIAM7AN5E553H4E2HJQ3BZWZSSXR3EN754HPLMD557ODFZ4LVL2)**
 
-[![One stolen key, two accounts: one loses 3,000, one refuses](docs/media/replay.gif)](https://fusebell.vercel.app/#replay)
+[![One stolen key, two accounts: one loses 3,000, the other refuses the thief](docs/media/replay.gif)](https://fusebell.vercel.app/#replay)
 
 `npm run judge` repeats the attack on Stellar testnet with fresh accounts and checks it step by step against [the results below](#see-it-on-stellar). All it needs is Node 22.12 or later and an internet connection.
 
@@ -91,7 +91,7 @@ npm removed the malicious `@nx/devkit` within hours. We use only its public sign
 | npm's signatures | Real, from npm's public registry |
 | Our own unapproved release | Real: published on npm and caught by the hosted watcher |
 | The nx incident | A replay with npm's real signature from August 2025 |
-| The site's first animation | A recorded testnet run. "Run it fresh on testnet" makes a new one |
+| The theft on the site | A recorded testnet run. "Run it fresh on testnet" makes a new one |
 | The user, the thief and the bots | Played by us, with test accounts |
 | Money | Test XLM |
 
@@ -99,9 +99,11 @@ npm removed the malicious `@nx/devkit` within hours. We use only its public sign
 
 **In the browser**
 
-1. **Replay the attack.** Two accounts, the same stolen key, the same theft. Watch both on testnet.
+1. **Play the thief.** Two accounts, the same stolen key, one press for each step. Every step links to its transaction.
 2. **Break the proof.** Change one character of npm's signature. The contract refuses it.
 3. **Check a package.** See who can publish it, and how often our rule would have raised a false alarm.
+
+The site and its approval page speak English, Turkish and Spanish.
 
 **In your terminal**
 
@@ -157,7 +159,7 @@ No account and no setup. It reads your `package-lock.json` and stops on releases
 - npm's real signatures on **20 malicious releases from known attacks**, including chalk, debug, axios, xrpl and @ensdomains/ensjs, are all accepted as proof.
 - Someone outside the team, invited by us, built a vault on the live site with their own Varial (formerly Freighter) key and passkey, and [paid with both](https://stellar.expert/explorer/testnet/tx/99f2a48b382ef52681c01f40d7b66bb91fe11b46e7e5de2356f8a1b5abe6d203).
 - **Our own CLI is protected by Fusebell.** Since 1.1.0, every release needs [two approvals on Stellar](https://stellar.expert/explorer/testnet/tx/76cf80558e579310ce56eeb0745f2d8102ddb26439678a8f471e8d92c6b88e9f) before npm lists it.
-- **75 contract tests**, most of them attacks, plus 27 end-to-end tests. CI runs them on every push.
+- **75 contract tests**, most of them attacks, plus 42 end-to-end tests. CI runs them on every push.
 - One of them plays random sequences of reports, claims, payouts and withdrawals. After every step, the registry holds exactly the bounties, deposits and waiting rewards it owes.
 - CI also rebuilds every contract from source and gets the [committed files](contracts/wasm/SHA256SUMS), byte for byte. The contracts on testnet run these files.
 
