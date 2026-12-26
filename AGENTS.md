@@ -2,6 +2,16 @@
 
 Proves unauthorised npm releases on Stellar testnet and makes subscribed smart accounts ask for a second device. Code, comments, commits and docs are in English.
 
+## How to run
+
+Node 22.12 or later. No environment variable, no key and no Docker.
+
+```sh
+npm ci && npm run judge
+```
+
+It repeats the attack on testnet with new accounts in about two minutes and prints PASS or FAIL for each check.
+
 ## Layout
 
 - `contracts/registry`: rules, bounties, proofs, incidents (soroban-sdk 30)

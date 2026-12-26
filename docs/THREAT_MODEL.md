@@ -62,7 +62,7 @@ Where the protection ends, and what holds there.
 - **The first watcher forgets.** Vercel may restart it at any time, and npm deletes a signature together with its release. The second watcher stores what it saw.
 - **npm changes its signing key:** reports signed with a new key count seven days after the team added it. The watcher warns at once and keeps the evidence.
 - **Sigstore replaces its certificate log or its authority's key:** claims about new releases could no longer be refuted on this registry. The watcher reports `degraded`, and teams should stop using the dependency rule until a new registry exists.
-- **Refutations can be copied on their way.** A false claimant can save their own deposit like this. The claim is cancelled either way.
+- **Refutations can be copied on their way**, and a false claimant can bring one themselves. Either saves them their deposit. The claim is cancelled all the same, and the team's own watcher usually brings the record first.
 - **Testnet only.** An audit comes before mainnet. Testnet is reset a few times a year. Then the contracts, the evidence and every record have to be [created again](DEPLOY.md). Copies of our transactions are kept in [transactions.json](transactions.json).
 
 If the system errs, the cost is a second device for new recipients, not lost money.

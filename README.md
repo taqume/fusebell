@@ -15,7 +15,7 @@ Until that proof arrives, a thief with one device can send new recipients no mor
 
 [![One stolen key, two accounts: one loses 3,000, one refuses](docs/media/replay.gif)](https://fusebell.vercel.app/#replay)
 
-`npm run judge` repeats the attack on Stellar testnet with fresh accounts and checks every result in [the table below](#see-it-on-stellar). All it needs is Node 22.12 or later and an internet connection.
+`npm run judge` repeats the attack on Stellar testnet with fresh accounts and checks it step by step against [the results below](#see-it-on-stellar). All it needs is Node 22.12 or later and an internet connection.
 
 ## The problem
 
@@ -27,9 +27,19 @@ A wallet is built from hundreds of npm packages. Steal one publishing account, a
 | Dec 2025 | A fake update of the [Trust Wallet browser extension](https://trustwallet.com/blog/announcements/trust-wallet-browser-extension-v268-incident-community-update) took about $8.5M from its users. The thieves had its store key, which Trust Wallet links to the npm worm of November |
 | Aug 2025 | The build tool [nx](https://nx.dev/blog/s1ngularity-postmortem) was hijacked for four hours. Its team noticed because the malicious releases lacked npm's publish record, the same gap that Fusebell proves on chain |
 
-Stellar knows the problem too. After the npm attack of September 2025, the Stellar Development Foundation [audited every project](https://stellar.org/blog/developers/npm-supply-chain-attack-response) in its GitHub organisation. We looked at 209 npm packages built on Stellar's SDK with at least 500 downloads a month. The latest release of 155 has no signed publish record, so a release from a stolen account would look like any other ([method](docs/EVIDENCE.md#packages-built-on-stellar)).
+After the npm attack of September 2025, the Stellar Development Foundation [audited every project](https://stellar.org/blog/developers/npm-supply-chain-attack-response) in its GitHub organisation. We looked at 209 npm packages built on Stellar's SDK with at least 500 downloads a month. The latest release of 155 has no signed publish record, so a release from a stolen account would look like any other ([method](docs/EVIDENCE.md#packages-built-on-stellar)).
 
-Bots already spot bad releases quickly. [Gatekeeper](https://github.com/lb2002/gatekeeper), for example, reports flagging confirmed malware about a minute after publication, and [NpmGuard](https://github.com/kryczkal/EthCannes2026) publishes AI audits of packages on chain. But a warning does not stop a transfer. **Fusebell connects proof to the money.** It needs no opinion about the code. npm's own signature is checked against what was allowed, and the accounts react by themselves. A valid npm record is not enough either: for a dependency, the contract also checks which GitHub repository built the release.
+Bots already spot bad releases quickly. [Gatekeeper](https://github.com/lb2002/gatekeeper), for example, reports flagging confirmed malware about a minute after publication, and [NpmGuard](https://github.com/kryczkal/EthCannes2026) publishes AI audits of packages on chain. But a warning does not stop a transfer. **Fusebell connects proof to the money.** npm's own signature is checked against what was allowed, and the accounts react by themselves. A valid npm record is not enough either: for a dependency, the contract also checks which GitHub repository built the release.
+
+## Who it is for
+
+| Who | When they need it | What they run |
+|---|---|---|
+| A developer who installs npm packages | Before every install | `npx fusebell gate`, with no account and no setup |
+| A team that ships a wallet or an SDK | Before its next release | `npx fusebell init`, with two teammates |
+| A wallet that uses smart accounts | When it wants its users covered | [Two calls](#add-it-to-your-wallet): a second device and the policy |
+
+Each step works without the next one.
 
 ## How it works
 
@@ -73,7 +83,19 @@ The evidence is npm's own signature, checked inside the contract. Nobody votes, 
 
 npm removed the malicious `@nx/devkit` within hours. We use only its public signature, never its code.
 
-## Try it
+## What is real
+
+| Part | State |
+|---|---|
+| Contracts and transactions | Live on Stellar testnet. CI rebuilds the contracts from source |
+| npm's signatures | Real, from npm's public registry |
+| Our own unapproved release | Real: published on npm and caught by the hosted watcher |
+| The nx incident | A replay with npm's real signature from August 2025 |
+| The site's first animation | A recorded testnet run. "Run it fresh on testnet" makes a new one |
+| The user, the thief and the bots | Played by us, with test accounts |
+| Money | Test XLM |
+
+## How to run
 
 **In the browser**
 
@@ -88,7 +110,7 @@ git clone https://github.com/taqume/fusebell
 cd fusebell && npm ci && npm run judge
 ```
 
-It takes about 2 minutes and prints PASS or FAIL with an explorer link for every row above. The waiting times are shortened for the run; the rules are the same. No Docker, no Rust, no keys to set up.
+It takes about 2 minutes and prints PASS or FAIL for 13 checks, each with an explorer link. Twelve run afresh. One looks up the release of our own package, which is on the ledger already. The waiting times are shortened for the run; the rules are the same. No Docker, no Rust, no keys to set up.
 
 **In your own project**
 
@@ -96,7 +118,7 @@ It takes about 2 minutes and prints PASS or FAIL with an explorer link for every
 npx fusebell gate
 ```
 
-No account and no setup. It reads your `package-lock.json` and stops on releases younger than 72 hours, on files npm does not list, and on any release that its registered team did not approve on Stellar. The same check in GitHub Actions, before `npm ci`:
+No account and no setup. It reads your `package-lock.json` and stops on releases younger than 72 hours, on files npm does not list, and on any release that its registered team did not approve on Stellar. A version that its team approved in time does not have to wait the 72 hours, once the team's own registration is that old. The same check in GitHub Actions, before `npm ci`:
 
 ```yaml
 - uses: actions/checkout@v6
@@ -108,7 +130,7 @@ No account and no setup. It reads your `package-lock.json` and stops on releases
 - **Proof on chain.** Stellar verifies npm's P-256 signatures natively. One proof costs about 0.05 XLM.
 - **Accounts with rules.** The lock is a policy on a standard [OpenZeppelin smart account](https://docs.openzeppelin.com/stellar-contracts), not a new wallet.
 - **Works with today's keys.** An existing Stellar key, signed in Varial (formerly Freighter), can be the vault's first signer. A passkey on a separate approval page is the second.
-- **No server in the middle.** The account reads the incident counter during the payment itself. Nobody has to push a lock to it.
+- **No server in the middle.** The account reads the incident counter during the payment itself. Nobody has to push a lock to it. The Stellar Development Foundation [asks for](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) "technical safeguards that don't depend on a person being on call". This is one.
 
 ## What stops the thief
 
@@ -182,7 +204,6 @@ await kit.multiSigners.adminOperation(subscribe, bothPasskeys, { resolveContextR
 
 [main.js](examples/smart-account-kit/main.js) is the whole program. `npm run example:kit` opens it in your browser, and CI runs it with test passkeys.
 
-- **For:** teams that ship wallets and SDKs, who carry the loss today.
 - **Cost:** a refundable bounty the team chooses, and one fixed fee per incident.
 - **Open to other contracts:** a vault or lending pool can read the same incident counter with one call, `state(package, owner)`. We wrote the interface as a [draft SEP](docs/SEP.md).
 
