@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { buildBaseline, toBase64 } from "@fusebell/core";
+import { buildBaseline, judgeDependencies, readLockfile, toBase64 } from "@fusebell/core";
 import {
   Account,
   Address,
@@ -16,9 +16,8 @@ import {
 } from "@stellar/stellar-sdk/base";
 import {
   acceptedExceptions,
+  describeReason,
   findToAccept,
-  judgeDependencies,
-  readLockfile,
   readLockfiles,
 } from "../src/gate.js";
 import { changedDependencies } from "../src/release.js";
@@ -135,7 +134,8 @@ test("young, unknown and foreign dependencies stop a release", () => {
     dependency("gone"),
     dependency("git", { outside: true }),
   ];
-  const judge = (accepted) => judgeDependencies(dependencies, { releases, accepted, now: NOW });
+  const judge = (accepted) =>
+    judgeDependencies(dependencies, { releases, accepted, now: NOW }).map(describeReason);
   assert.deepEqual(judge(new Set()), [
     "swapped@1.0.0: the lock file does not name the file npm lists",
     "old@1.0.0: the lock file does not name the file npm lists",

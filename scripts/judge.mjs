@@ -12,6 +12,7 @@ import {
   fromHex,
   getPackage,
   guardVersion,
+  judgeRegistered,
   nextLedger,
   policy as policyContract,
   prepareVaultCall,
@@ -42,7 +43,6 @@ import {
   npmSignatures,
   recordedReleases,
 } from "./lib/evidence.mjs";
-import { judgeRegistered } from "../packages/cli/src/gate.js";
 import { XLM, create, createAccounts, explorer, send, server, upload, xlm } from "./lib/testnet.mjs";
 
 /** Seconds. The main deployment uses 900, 1800 and 86400. */
@@ -421,12 +421,12 @@ async function replay() {
 
       const { allVersions, ...pkg } = await getPackage(name);
       const registered = { ...pkg, allVersions: [...allVersions, version] };
-      const gate = () => judgeRegistered(address, [{ name, version: "17.4.0" }], [registered]);
+      const gate = () => judgeRegistered(server, address, [{ name, version: "17.4.0" }], [registered]);
       const { reasons } = await gate();
-      expect(reasons.join() === `${name} has an open incident on Stellar`, "it did not stop");
+      expect(reasons.length === 1 && reasons[0].kind === "open", "it did not stop");
       await call("clear", own);
       const closed = await gate();
-      expect(!closed.reasons.length && closed.approved.length, `still refused: ${closed.reasons}`);
+      expect(!closed.reasons.length && closed.approved.length, "it still stops");
       return {
         text: "stops, and passes once the team closes it (rehearsed with a test key as npm's)",
         link: explorer.transaction(hash),

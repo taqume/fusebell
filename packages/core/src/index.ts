@@ -14,3 +14,4 @@ export * from "./stellar.js";
 export * from "./registry-state.js";
 export * from "./vault-calls.js";
 export * from "./queue.js";
+export * from "./gate.js";
