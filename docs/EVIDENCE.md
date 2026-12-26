@@ -18,6 +18,7 @@ Everything here happened on Stellar testnet and can be repeated. Raw data: [evid
 | [`fusebell`](https://www.npmjs.com/package/fusebell) | The CLI | Every version since 1.0.2 was published from [publish.yml](../.github/workflows/publish.yml) with npm's publish record. The latest is 1.1.0. `npx fusebell check fusebell` shows it. The package is [linked to the team's account](https://stellar.expert/explorer/testnet/tx/33adf64f5ba702429576e023333eb4c976f9c264e07bbe0958a8c1021daea8fc) with npm's signature and has a [50 XLM bounty](https://stellar.expert/explorer/testnet/tx/feb50660390ff2784e815587a8c26b36bf2fcc00255d16f4595211e8077fb3bb). Two of the team's three keys [approved 1.1.0](https://stellar.expert/explorer/testnet/tx/76cf80558e579310ce56eeb0745f2d8102ddb26439678a8f471e8d92c6b88e9f) before npm listed it |
 | [`fusebell-demo-wallet`](https://www.npmjs.com/package/fusebell-demo-wallet) | Our own package, two of three members approve it | [Linked to the team's account](https://stellar.expert/explorer/testnet/tx/ba99c1d77949c3d64348e427a0d984febb34e53aed3f9000901b1a46fd20e40b) with npm's signature, [200 XLM bounty](https://stellar.expert/explorer/testnet/tx/ecd29c3003a02f038c80d575fcbf9a548af4366463ccbdc76e19a6cde687527c), [version 1.0.5 approved](https://stellar.expert/explorer/testnet/tx/c0138d64cd7ce8b5216de1db1cafd8c0044d1a7a058d679854d7901a258859a5) |
 | [`@stellar/stellar-sdk`](https://www.npmjs.com/package/@stellar/stellar-sdk) | A dependency we watch | A false claim against 17.5.0 was refuted with the build record of its own repository, [`c26c8b2d`](https://stellar.expert/explorer/testnet/tx/c26c8b2dfafa037546f12b01941eed43d958e334f6fb8bb1fa5d0639132361ff) |
+| [`fusebell-demo-dependency`](https://www.npmjs.com/package/fusebell-demo-dependency) | A dependency that only this repository may build | [Registered](https://stellar.expert/explorer/testnet/tx/0589a3e061323d0edbdbec2508914616503805da8f26258dead711a3a9579072) with a [100 XLM bounty](https://stellar.expert/explorer/testnet/tx/a0eb4409903319b57c23ce821e535e7af5f3b2812d2ee1490fc1919deb27bbfd). Each of its two incidents paid half of it. The release from another repository [was proven](#a-release-from-another-repository), [`f7a355e9`](https://stellar.expert/explorer/testnet/tx/f7a355e9da97accf10bacf9e31361de628c237bddb1d177172e2b415d973785d) |
 
 ## Transactions
 
@@ -94,6 +95,32 @@ Contracts here cannot be changed, so a new version is a new contract. Everything
 Nobody started the watcher by hand. It wakes once a minute. The clock starts when npm lists the release, the first moment anyone can see it. The account, its user and the thief are ours. `npm run evidence:own -- <version>` records such a run.
 
 It was the third catch. On the [earlier registries](#earlier-registries), the same watcher reported version 1.0.0 after 14 seconds, whose approval did not count yet, and the unapproved 1.0.2 after 15 seconds.
+
+## A release from another repository
+
+[`fusebell-demo-dependency`](https://www.npmjs.com/package/fusebell-demo-dependency) is a harmless package of ours that plays a wallet's dependency. Its record on Stellar names the one repository that may build it, [`taqume/fusebell`](https://github.com/taqume/fusebell), GitHub's number 1509269999. We then released version 1.0.2 from [another repository](https://github.com/taqume/fusebell-other-repo), number 1511920610, as a thief would. npm listed it on 25 December 2026 at 23:54:02 UTC.
+
+npm says its record is valid:
+
+```
+$ npm audit signatures
+1 package has a verified registry signature
+1 package has a verified attestation
+```
+
+The registry does not count it:
+
+| Time (UTC) | What happened | Transaction |
+|---|---|---|
+| 23:55:59 | The hosted watcher sealed npm's signature | [`3ef6be71`](https://stellar.expert/explorer/testnet/tx/3ef6be713729586de2ef7c1ce9968e4b35e34c1c0ad35303e77b267413c75ad1) |
+| 23:56:09 | It claimed the release, 2 minutes and 7 seconds after npm listed it. It wakes once a minute, and it leaves npm a minute to show a build record first | [`d6b04c7d`](https://stellar.expert/explorer/testnet/tx/d6b04c7dd5038294841bf8eaeb4f5a7e87ead74c8d04e4daad496baac5eda849) |
+| 00:00:39 | We showed the registry npm's valid record of this release. **Refused**, `InvalidBuildProof` | [`22f0dd56`](https://stellar.expert/explorer/testnet/tx/22f0dd56d61254aa933138ca9bbafa5f5019cdc10dec450e523f245fca24b09f) |
+| 00:26:19 | Nobody could refute the claim in 30 minutes, and the bot was paid 50 XLM | [`f7a355e9`](https://stellar.expert/explorer/testnet/tx/f7a355e9da97accf10bacf9e31361de628c237bddb1d177172e2b415d973785d) |
+| 00:26:24 | The team's account closed the incident | [`045ec7fb`](https://stellar.expert/explorer/testnet/tx/045ec7fb63c6722269b2f7d73246f500fbddbfa1434af24b237cddc62670e051) |
+
+**The release from the right repository stayed quiet.** Version 1.0.1 was [built in `taqume/fusebell`](https://github.com/taqume/fusebell/actions/runs/51866281703), and npm listed it at 23:48:44. The [second watcher](https://github.com/taqume/fusebell/actions/runs/51866777814) read its record and found it in order. Nobody claimed it.
+
+Version 1.0.0, the package's first, was published by hand and has no build record at all, so the watcher [caught it as well](https://stellar.expert/explorer/testnet/tx/6e660a2ce85b5363542ea7d02fbd401e59ba31306e726bc887d60558484006ae). That claim was [settled](https://stellar.expert/explorer/testnet/tx/4da1272108499007bd09f33509b1bed62f55b8ace6b690e5afb544fcee2fbeed) and the incident [closed](https://stellar.expert/explorer/testnet/tx/b6970360f8c27e31e734899b8fc65e4a2f4e17df2fe694a7ecfdb7fc31730444) before the one above.
 
 ## A Smart Account Kit wallet
 

@@ -19,6 +19,8 @@ Date: 2026-12-25
 
 **What stays the same.** The account policy, the vault and both verifiers. An approval that came too late is still exposed by Sigstore's Rekor log.
 
+**Tried on npm.** We [released a package of ours from another repository](../EVIDENCE.md#a-release-from-another-repository). npm called its record valid, the contract refused it.
+
 **Limits.**
 
 - Whoever can publish from the package's own repository gets the right record.

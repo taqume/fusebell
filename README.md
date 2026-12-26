@@ -63,6 +63,7 @@ The evidence is npm's own signature, checked inside the contract. Nobody votes, 
 | Rent to a saved recipient during the lock | paid | [`f6ef5147`](https://stellar.expert/explorer/testnet/tx/f6ef51479667bcc139710d18337c67cf40f2155cc337f5f09d66c24210ed79d8) |
 | False claim against a healthy package | cancelled, claimant loses the deposit | [`c26c8b2d`](https://stellar.expert/explorer/testnet/tx/c26c8b2dfafa037546f12b01941eed43d958e334f6fb8bb1fa5d0639132361ff) |
 | Our own npm package released without approval | caught by our watcher in 26 s, a thief refused on [an account that follows it](docs/EVIDENCE.md#our-own-package) | [`5c797346`](https://stellar.expert/explorer/testnet/tx/5c797346c167e79a56236d09dff85c4e89db7adcb356d867057d6efb6c161519) |
+| A dependency released from another repository, with a record [npm calls valid](docs/EVIDENCE.md#a-release-from-another-repository) | the contract [refused the record](https://stellar.expert/explorer/testnet/tx/22f0dd56d61254aa933138ca9bbafa5f5019cdc10dec450e523f245fca24b09f), bot paid | [`f7a355e9`](https://stellar.expert/explorer/testnet/tx/f7a355e9da97accf10bacf9e31361de628c237bddb1d177172e2b415d973785d) |
 
 | Contract | Testnet address |
 |---|---|
@@ -70,7 +71,7 @@ The evidence is npm's own signature, checked inside the contract. Nobody votes, 
 | Account policy | [`CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX`](https://stellar.expert/explorer/testnet/contract/CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX) |
 | Demo vault | [`CC574DKVTJIEFRXCPNFBTDDOSDHXOPYNF5PVQZWBZZPIP5PQAXQCGZNT`](https://stellar.expert/explorer/testnet/contract/CC574DKVTJIEFRXCPNFBTDDOSDHXOPYNF5PVQZWBZZPIP5PQAXQCGZNT) |
 
-npm removed this release within hours. We use only its public signature, never its code.
+npm removed the malicious `@nx/devkit` within hours. We use only its public signature, never its code.
 
 ## Try it
 

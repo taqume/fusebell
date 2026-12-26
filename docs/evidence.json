@@ -54,6 +54,20 @@
       "version": "1.0.4",
       "at": "2026-12-25T20:29:09.000Z",
       "hash": "5c797346c167e79a56236d09dff85c4e89db7adcb356d867057d6efb6c161519"
+    },
+    {
+      "registry": "CDZCVMIAM7AN5E553H4E2HJQ3BZWZSSXR3EN754HPLMD557ODFZ4LVL2",
+      "package": "fusebell-demo-dependency",
+      "version": "1.0.0",
+      "at": "2026-12-26T00:16:14.000Z",
+      "hash": "4da1272108499007bd09f33509b1bed62f55b8ace6b690e5afb544fcee2fbeed"
+    },
+    {
+      "registry": "CDZCVMIAM7AN5E553H4E2HJQ3BZWZSSXR3EN754HPLMD557ODFZ4LVL2",
+      "package": "fusebell-demo-dependency",
+      "version": "1.0.2",
+      "at": "2026-12-26T00:26:19.000Z",
+      "hash": "f7a355e9da97accf10bacf9e31361de628c237bddb1d177172e2b415d973785d"
     }
   ],
   "measured": {
@@ -98,6 +112,26 @@
       "unlocked": "be7d7638274b596368d57bb162c5aab0047f498a4b2643c28e93f18903532700",
       "after": "b9f0f1609c85b7fb8c44e39e9ed166a4331ad36a4ffa2d68736eb39c5c052ba3"
     }
+  },
+  "otherRepository": {
+    "registry": "CDZCVMIAM7AN5E553H4E2HJQ3BZWZSSXR3EN754HPLMD557ODFZ4LVL2",
+    "name": "fusebell-demo-dependency",
+    "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
+    "version": "1.0.2",
+    "integrity": "sha512-VBRpFBgsDSghENEzw9NKYf21yogD02W4h8H77/u7/V1Wwrqc3ioCaIUHBs0r8D+wUaNdybycc8C83MFO9GDh4Q==",
+    "repository": {
+      "allowed": "1509269999",
+      "builtBy": "1511920610"
+    },
+    "hunter": "GA3AXRQUKMN6KCGTWIN7TMO3NI33SXPCSS72DWEDUAEHWZ5KPBOXWWOA",
+    "seal": "3ef6be713729586de2ef7c1ce9968e4b35e34c1c0ad35303e77b267413c75ad1",
+    "claimed": "d6b04c7dd5038294841bf8eaeb4f5a7e87ead74c8d04e4daad496baac5eda849",
+    "recordRefused": "22f0dd56d61254aa933138ca9bbafa5f5019cdc10dec450e523f245fca24b09f",
+    "settled": "f7a355e9da97accf10bacf9e31361de628c237bddb1d177172e2b415d973785d",
+    "cleared": "045ec7fb63c6722269b2f7d73246f500fbddbfa1434af24b237cddc62670e051",
+    "publishedAt": "2026-12-25T23:54:02.435Z",
+    "claimedAt": "2026-12-25T23:56:09.000Z",
+    "settledAt": "2026-12-26T00:26:19.000Z"
   },
   "earlier": [
     {
