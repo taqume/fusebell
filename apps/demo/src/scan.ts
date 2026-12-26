@@ -1,7 +1,8 @@
 import type { Reason } from "@fusebell/core";
 import ownLockfile from "../../../package-lock.json?url";
 import { explain, get, make } from "./dom.js";
-import { Problem, follow, say, write } from "./language.js";
+import { Problem, follow, locale, say, write } from "./language.js";
+import type { PastMatch } from "./past.js";
 import type { Project, ScanResult } from "./scan-live.js";
 
 /** Reads a visitor's lock file in this browser and shows what `fusebell gate` would say about it. */
@@ -42,6 +43,13 @@ function describe(reason: Reason): Text {
     case "unapproved":
       return say("{id}: its team did not approve this file on Stellar in time", { id });
   }
+}
+
+function describePast({ name, version, published, locked }: PastMatch): Text {
+  const id = `${name}@${version}`;
+  if (locked.includes(version)) return say("{id} is in your lock file", { id });
+  const day = () => new Date(published).toLocaleDateString(locale(), { dateStyle: "medium", timeZone: "UTC" });
+  return say("{id}, {day}. You have {locked}", { id, day, locked: locked.join(", ") });
 }
 
 function fill(id: string, items: (Text | string)[] | null): void {
@@ -98,6 +106,7 @@ async function scan(read: () => Promise<string>): Promise<void> {
   const own = ++latest;
   running.abort();
   show(null);
+  fill("#scan-past", null);
   meter.style.width = "0";
   more.hidden = true;
   stop.hidden = true;
@@ -106,7 +115,10 @@ async function scan(read: () => Promise<string>): Promise<void> {
   try {
     const [text, { Project }] = await Promise.all([read(), import("./scan-live.js")]);
     if (text.length > MAX_BYTES) throw new Problem("This file is larger than 10 MB.");
-    if (own === latest) await round(new Project(text), own);
+    if (own !== latest) return;
+    const project = new Project(text);
+    fill("#scan-past", project.past.map(describePast));
+    await round(project, own);
   } catch (error) {
     if (own !== latest) return;
     state.className = "problem";

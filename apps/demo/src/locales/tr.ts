@@ -152,6 +152,11 @@ export const tr = {
   "Fusebell can watch it": "Fusebell izleyebilir",
   "Its releases carry a signed publish record. For the others, a missing record says nothing.":
     "Sürümlerinde imzalı yayın kaydı var. Diğerlerinde kaydın olmaması bir şey anlatmaz.",
+  "Past hijacks that fit your ranges": "Sürüm aralığına uyan eski saldırılar",
+  "npm has removed them. This does not say you installed one. It changes nothing in the result above.":
+    "npm hepsini kaldırdı. Birini kurduğun anlamına gelmez ve yukarıdaki sonucu değiştirmez.",
+  "{id} is in your lock file": "{id} kilit dosyanda var",
+  "{id}, {day}. You have {locked}": "{id}, {day}. Sende {locked} var",
   "Stop": "Durdur",
   "The same rules in your terminal and in CI.": "Aynı kurallar terminalinde ve CI'da.",
   "{id} does not come from npm's registry": "{id} npm'den gelmiyor",

@@ -146,6 +146,11 @@ export const es: Record<Message, string> = {
   "Fusebell can watch it": "Fusebell puede vigilarlo",
   "Its releases carry a signed publish record. For the others, a missing record says nothing.":
     "Sus versiones llevan un registro de publicación firmado. En las demás, que falte no significa nada.",
+  "Past hijacks that fit your ranges": "Ataques pasados que encajan en tus rangos",
+  "npm has removed them. This does not say you installed one. It changes nothing in the result above.":
+    "npm los retiró. No significa que hayas instalado uno y no cambia el resultado de arriba.",
+  "{id} is in your lock file": "{id} está en tu archivo de bloqueo",
+  "{id}, {day}. You have {locked}": "{id}, {day}. Tú tienes {locked}",
   "Stop": "Detener",
   "The same rules in your terminal and in CI.": "Las mismas reglas en tu terminal y en CI.",
   "{id} does not come from npm's registry": "{id} no viene de npm",

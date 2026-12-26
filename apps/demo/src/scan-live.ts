@@ -13,8 +13,10 @@ import {
   type Release,
 } from "@fusebell/core";
 import deployment from "../../../deployment.json";
+import knownHijacks from "../data/past-hijacks.json";
 import { Problem } from "./language.js";
 import { server } from "./live.js";
+import { findPastHijacks, type PastMatch } from "./past.js";
 
 /** Judges a visitor's lock file with the rules of `fusebell gate`. */
 
@@ -27,7 +29,11 @@ export interface ScanResult {
   asked: boolean;
 }
 
+const KNOWN = knownHijacks.flatMap(({ releases }) => releases);
+
 export class Project {
+  /** Known hijacks that this project's ranges accept. They change nothing in the gate's result. */
+  readonly past: PastMatch[];
   readonly #dependencies: Dependency[];
   /** Packages npm still has to answer for, those the project names itself first. */
   #waiting: string[];
@@ -46,6 +52,7 @@ export class Project {
         if (typeof name !== "string" || typeof version !== "string") throw new Error("no name");
         if (!outside) names.add(name);
       }
+      this.past = findPastHijacks(lockfile, KNOWN);
       this.#waiting = [...names].sort((a, b) => Number(direct.has(b)) - Number(direct.has(a)));
     } catch {
       throw new Problem("This is not a package-lock.json that npm 7 or later wrote.");

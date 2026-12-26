@@ -546,12 +546,12 @@ test("a package's publishers and records are shown", async ({ context, page, pro
 });
 
 /** A lock file and npm's answers for it. A package without an answer here gets npm's 404. */
-function lockFile(packages) {
+function lockFile(packages, dependencies = {}) {
   const entries = packages.map(({ name, version = "1.0.0", integrity = `sha512-${name}`, resolved }) => [
     `node_modules/${name}`,
     { version, integrity, resolved: resolved ?? `https://registry.npmjs.org/${name}.tgz` },
   ]);
-  return JSON.stringify({ packages: { "": {}, ...Object.fromEntries(entries) } });
+  return JSON.stringify({ packages: { "": { dependencies }, ...Object.fromEntries(entries) } });
 }
 
 async function answerAsNpm(context, answers) {
@@ -622,6 +622,44 @@ test("a lock file is scanned in the browser with the gate's rules", async ({ con
   await expect(state).toHaveText("5 paket incelendi");
   await expect(wait.first()).toHaveText("young@1.0.0 5 saatlik");
   problems.length = 0;
+});
+
+test("a scan names past hijacks that the project's ranges accept", async ({ context, page }) => {
+  await answerAsNpm(context, () => ({ extra: ["4.4.1", "1.3.2"] }));
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(`${DEMO}/#package`);
+  const packages = [
+    { name: "debug", version: "4.4.1" },
+    { name: "error-ex", version: "1.3.2" },
+    { name: "fine" },
+  ];
+  await pasteLockFile(page, lockFile(packages, { debug: "^4.3.0", "error-ex": "1.3.2", fine: "*" }));
+  const group = page.locator("#scan-past");
+  await expect(page.locator("#scan-state")).toHaveText("3 packages checked");
+  await expect(group.locator("b")).toHaveText("1");
+  await expect(page.locator("#scan-wait b")).toHaveText("0");
+  await group.locator("summary").click();
+  const line = group.locator("li");
+  await expect(line).toHaveText("debug@4.4.2, 8 Sept 2025. You have 4.4.1");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  // The narrow page keeps the languages in its menu.
+  await page.setViewportSize({ width: 1280, height: 740 });
+  for (const [name, text] of [
+    ["Türkçe", "debug@4.4.2, 8 Eyl 2025. Sende 4.4.1 var"],
+    ["Español", "debug@4.4.2, 8 sept 2025. Tú tienes 4.4.1"],
+  ]) {
+    await page.locator("#language").click();
+    await page.getByRole("button", { name }).click();
+    await expect(line).toHaveText(text);
+  }
+
+  // A hijacked version that is installed is no longer on npm, so the gate stops on it as well.
+  const locked = [{ name: "debug", version: "4.4.2" }];
+  await pasteLockFile(page, lockFile(locked, { debug: "^4.3.0" }));
+  await expect(line).toHaveText("debug@4.4.2 está en tu archivo de bloqueo");
+  await expect(page.locator("#scan-wait b")).toHaveText("1");
+  await pasteLockFile(page, "no JSON");
+  await expect(group.locator("b")).toHaveText("–");
 });
 
 test("a large project is scanned in rounds, and a scan can be stopped", async ({ context, page }) => {

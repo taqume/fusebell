@@ -7,6 +7,6 @@
     "rootDir": "src",
     "outDir": "build"
   },
-  "include": ["src/attack.ts"],
+  "include": ["src/attack.ts", "src/past.ts", "src/semver.d.ts"],
   "references": [{ "path": "../../packages/core" }]
 }
