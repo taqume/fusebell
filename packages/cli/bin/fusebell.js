@@ -17,6 +17,7 @@ Release
   sign <file> [--yes]     second member: show, sign and send a prepared transaction
   gate [file.tgz]         stop on dependencies that are young, reported or not approved by their
                           registered team, or on a file without approval. Works in any project
+  stage [stage-id]        compare the version that waits on npm with the approved file
   accept <package@version>  let one young dependency through, needs two members
 
 Watch
@@ -58,6 +59,7 @@ const COMMANDS = {
   approve: [1, 1, async ([file], options) => (await import("../src/release.js")).approve(file, options)],
   sign: [1, 1, async ([file], options) => (await import("../src/team.js")).signFile(file, options)],
   gate: [0, 1, async ([file]) => (await import("../src/gate.js")).gate(file)],
+  stage: [0, 1, async ([id]) => (await import("../src/stage.js")).stage(id)],
   accept: [1, 1, async ([id]) => (await import("../src/gate.js")).accept(id)],
   watch: [0, 0, async (_, options) => (await import("../src/records.js")).watch(options)],
   status: [0, 0, async () => (await import("../src/records.js")).status()],

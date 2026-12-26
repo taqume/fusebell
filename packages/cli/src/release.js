@@ -19,7 +19,7 @@ const GROWTH = 1.5;
 /** Build scripts belong to the release under review, so they must not see the signing key. */
 const { FUSEBELL_SECRET: _secret, FUSEBELL_IDENTITY: _identity, ...environment } = process.env;
 /** An `.npmrc` in the release could otherwise name a program of its own as git. */
-const BUILD_ENVIRONMENT = { ...environment, npm_config_git: "git" };
+export const BUILD_ENVIRONMENT = { ...environment, npm_config_git: "git" };
 
 const run = (command, args, cwd) =>
   execFileSync(command, args, {

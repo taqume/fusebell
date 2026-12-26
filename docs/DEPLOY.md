@@ -113,9 +113,7 @@ The CLI is registered in its own [fusebell.json](../packages/cli/fusebell.json),
 5. Compare what npm holds with the approved file:
 
    ```sh
-   npm stage list fusebell
-   npm stage download <id>
-   openssl dgst -sha512 -binary <file> | base64
+   node bin/fusebell.js stage
    ```
 
-   If the result equals the approved integrity after `sha512-`, approve the version with 2FA. If not, run `npm stage reject <id>`.
+   It downloads the waiting file without installing it, and checks it against the approval on Stellar. Then it prints the command to run: `npm stage approve <id>`, which asks for 2FA, or `npm stage reject <id>`. It needs `npm login` and npm 11.15.0 or later.

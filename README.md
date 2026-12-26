@@ -181,6 +181,7 @@ npx fusebell sign <file>               # a teammate signs the file that each tea
 npx fusebell fund 100                  # 100 XLM for the bounty, says if the team's account lacks any
 npx fusebell watch                     # your own watcher
 npx fusebell gate                      # release check for CI
+npx fusebell stage                     # is the version that waits on npm the file you approved?
 ```
 
 **Your users' accounts.** An existing OpenZeppelin smart account subscribes with two calls:

@@ -145,7 +145,7 @@ export async function gate(file) {
   }
 }
 
-async function judgeRecords({ registry, team, packages }) {
+export async function judgeRecords({ registry, team, packages }) {
   const states = await Promise.all(
     packages.map(async ({ name }) => {
       const record = await readRecord(server, registry, { name, owner: team });
@@ -158,7 +158,7 @@ async function judgeRecords({ registry, team, packages }) {
 }
 
 /** A release of our own package needs an approval of this file that already counts. */
-async function judgeRelease({ registry, team, packages }, file) {
+export async function judgeRelease({ registry, team, packages }, file) {
   const { name, version } = JSON.parse(readTarball(file).get("package.json"));
   const id = `${name}@${version}`;
   if (!packages.some((p) => p.rule === "own" && p.name === name)) return `${id} is not ours`;
