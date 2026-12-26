@@ -1,5 +1,4 @@
 import {
-  Address,
   Keypair,
   Operation,
   nativeToScVal,
@@ -9,14 +8,13 @@ import {
 import type { Server } from "@stellar/stellar-sdk/rpc";
 import { toHex, utf8 } from "./bytes.js";
 import { recordId, versionDigest } from "./evidence.js";
+import { contractDataKey, readEntries, variant } from "./ledger-entries.js";
 
 /**
  * Reads the registry's ledger entries directly. One request covers a whole package, while calling
  * the contract would take one simulation for every release.
  */
 
-/** Keys the RPC accepts in one request. */
-const MAX_KEYS = 200;
 /** Seconds between a team's `leave` and its `withdraw`. */
 export const WITHDRAWAL_NOTICE = 7 * 86_400;
 /** Data entry under which a watcher keeps its heartbeat. */
@@ -69,46 +67,12 @@ export interface ReleaseState {
 const RECORD_ENTRIES = ["Rule", "Status", "Pot", "Baseline", "ExtraKeys", "Leaving"];
 
 const text = (data: Uint8Array) => new TextDecoder().decode(data);
-const variant = (name: string, ...values: xdr.ScVal[]) =>
-  xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(name), ...values]);
 const bytes = (data: Uint8Array) => nativeToScVal(data, { type: "bytes" });
-
-function contractDataKey(
-  contract: string,
-  key: xdr.ScVal,
-  durability = xdr.ContractDataDurability.persistent,
-): xdr.LedgerKey {
-  return xdr.LedgerKey.contractData(
-    new xdr.LedgerKeyContractData({
-      contract: Address.fromString(contract).toScAddress(),
-      key,
-      durability,
-    }),
-  );
-}
 
 /** Ledger keys of a record, for paying its rent. Those without an entry do not exist yet. */
 export function recordKeys(registry: string, { name, owner }: PackageRef): xdr.LedgerKey[] {
   const id = bytes(recordId(name, owner));
   return RECORD_ENTRIES.map((key) => contractDataKey(registry, variant(key, id)));
-}
-
-/** Reads contract data entries. The result has the order of `keys`, with undefined for gaps. */
-async function readEntries(
-  server: Server,
-  contract: string,
-  keys: xdr.ScVal[],
-): Promise<unknown[]> {
-  const found = new Map<string, unknown>();
-  for (let at = 0; at < keys.length; at += MAX_KEYS) {
-    const wanted = keys.slice(at, at + MAX_KEYS).map((key) => contractDataKey(contract, key));
-    const { entries } = await server.getLedgerEntries(...wanted);
-    for (const { val } of entries) {
-      if (val.type !== "contractData") continue;
-      found.set(toHex(val.contractData.key.toXdr()), scValToNative(val.contractData.val));
-    }
-  }
-  return keys.map((key) => found.get(toHex(key.toXdr())));
 }
 
 export async function readRegistryConfig(
