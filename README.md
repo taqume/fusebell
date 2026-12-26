@@ -114,7 +114,7 @@ git clone https://github.com/taqume/fusebell
 cd fusebell && npm ci && npm run judge
 ```
 
-It needs Node 22.12 or later, takes about 2 minutes and prints PASS or FAIL for 14 checks, each with an explorer link. Thirteen run afresh. One looks up the release of our own package, which is on the ledger already. Waiting times are shortened, the rules are the same. No Docker, Rust or keys.
+It needs Node 22.12 or later, takes about 2 minutes and prints PASS or FAIL for 15 checks, each with an explorer link. Fourteen run afresh. One looks up the release of our own package, which is on the ledger already. Only npm can sign as npm, so the release gate's check (14) uses a test key in its place. Waiting times are shortened, the rules are the same. No Docker, Rust or keys.
 
 **In your own project**
 
@@ -145,7 +145,8 @@ It reads your `package-lock.json` and stops on releases younger than 72 hours, o
 | Thief publishes a dependency from a repository of their own | npm gives that release a valid record too. The contract accepts only the record of the package's own repository, known by a number that nobody else can get |
 | Thief hits a dependency | An open claim asks for the second device at once, while anyone can still disprove the claim |
 | Team is tricked into approving a bad file | The approval tool rebuilds the release and shows what changed. Any registered guard can press the panic button |
-| The package's own build pipeline is hijacked | Two teammates approve the exact file on Stellar, so a release that only the pipeline made is an incident. For a dependency, a registered guard can lock subscribed accounts with one call |
+| Your own build pipeline is hijacked | Two teammates approve the exact file on Stellar, so a release that only the pipeline made is an incident |
+| A dependency's own build pipeline is hijacked | Its record is the right one, so it cancels the claim. A registered guard then locks every account that follows the package with one call, and no record lifts that lock. [We played it](docs/EVIDENCE.md#a-hijacked-build-pipeline): the thief was refused, [`af40b6eb`](https://stellar.expert/explorer/testnet/tx/af40b6eb643808f8139a90d8176cb6ccc72a5354319895cc57285c4fd4577853), and the rent was paid |
 | A fresh dependency is poisoned | The release gate refuses dependencies younger than 72 hours or with an open incident |
 | The wallet screen lies about a payment | The approval page runs on its own domain, has no runtime dependencies, and decodes the payment itself |
 | Someone copies a bot's report | Reports are sealed first, then opened. A copy earns nothing |
@@ -162,7 +163,7 @@ It reads your `package-lock.json` and stops on releases younger than 72 hours, o
 - npm's real signatures on **20 malicious releases from known attacks**, including chalk, debug, axios, xrpl and @ensdomains/ensjs, are all accepted as proof.
 - Someone outside the team, invited by us, built a vault on the live site with their own Varial (formerly Freighter) key and passkey, and [paid with both](https://stellar.expert/explorer/testnet/tx/99f2a48b382ef52681c01f40d7b66bb91fe11b46e7e5de2356f8a1b5abe6d203).
 - **Our own CLI is protected by Fusebell.** Since 1.1.0, every release needs [two approvals on Stellar](https://stellar.expert/explorer/testnet/tx/76cf80558e579310ce56eeb0745f2d8102ddb26439678a8f471e8d92c6b88e9f) before npm lists it.
-- **81 contract tests**, most of them attacks, plus 49 end-to-end tests. CI runs them on every push.
+- **82 contract tests**, most of them attacks, plus 49 end-to-end tests. CI runs them on every push.
 - One of them plays random sequences of reports, claims, payouts and withdrawals. After every step, the registry holds exactly the bounties, deposits and waiting rewards it owes.
 - CI rebuilds every contract from source and gets the [committed files](contracts/wasm/SHA256SUMS), byte for byte. The contracts on testnet run these.
 

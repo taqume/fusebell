@@ -101,9 +101,9 @@
       "refused": 8064,
       "tested": 8064
     },
-    "contractTests": 81,
+    "contractTests": 82,
     "endToEndTests": 49,
-    "judgeSeconds": 103
+    "judgeSeconds": 104
   },
   "links": {
     "demo": "https://fusebell.vercel.app",

@@ -140,6 +140,22 @@ This is the present registry on 26 December 2026. The team registered the packag
 
 Version 1.0.0, the package's first, was published by hand and has no build record at all, so the watcher [caught it as well](https://stellar.expert/explorer/testnet/tx/6e660a2ce85b5363542ea7d02fbd401e59ba31306e726bc887d60558484006ae). That claim was [settled](https://stellar.expert/explorer/testnet/tx/4da1272108499007bd09f33509b1bed62f55b8ace6b690e5afb544fcee2fbeed) and the incident [closed](https://stellar.expert/explorer/testnet/tx/b6970360f8c27e31e734899b8fc65e4a2f4e17df2fe694a7ecfdb7fc31730444) before the one above.
 
+## A hijacked build pipeline
+
+A thief who controls a package's own pipeline gets the right build record for a bad release. That record cancels a true claim just as it cancels a false one. This is what a registered guard is for: one call locks every account that follows the package, and no record lifts that lock.
+
+Row 15 of `npm run judge` plays it with new accounts and short waiting times. The healthy `@stellar/stellar-sdk` 17.5.0 stands in for the bad release, because its real record is what the contract accepts. On 26 December 2026:
+
+| Time (UTC) | What happened | Transaction |
+|---|---|---|
+| 23:25:45 | A bot claimed the release | [`453d29bb`](https://stellar.expert/explorer/testnet/tx/453d29bb96b9686d0e8f1033114302b873e277e4a4974fb9a0bf9347b076ac71) |
+| 23:25:50 | The right repository's record cancelled the claim | [`b9f0fbd5`](https://stellar.expert/explorer/testnet/tx/b9f0fbd5af62882495ea784c71609948282bd32c29a9eff6ba9e9e7014892365) |
+| 23:25:55 | A guard raised panic | [`2636d5d5`](https://stellar.expert/explorer/testnet/tx/2636d5d5002c7086ff9cbcb1910121aacf6d127c73be32f2f5e381662cc73c9f) |
+| 23:26:00 | The thief sent 3,000 XLM, signed after the cancellation while it was valid. **Refused**, `Incident` | [`af40b6eb`](https://stellar.expert/explorer/testnet/tx/af40b6eb643808f8139a90d8176cb6ccc72a5354319895cc57285c4fd4577853) |
+| 23:26:05 | 200 XLM to a saved recipient, one device. Paid | [`75ce98dc`](https://stellar.expert/explorer/testnet/tx/75ce98dc6d484b1ae34e4af4c555fb44bbf8ccd8cd791848e115fcf91910456a) |
+
+[A test](../contracts/registry/src/tests/dependency.rs) covers the other order: a record that arrives while the lock is on changes nothing about it, `a_refutation_does_not_lift_a_guards_lock`.
+
 ## A cancelled payment
 
 A thief with one device may announce a large payment, because announcing pays nothing. The owner sees it waiting and takes it back with both devices. On 26 December 2026 we tried it on the main policy contract with [a new account](https://stellar.expert/explorer/testnet/contract/CCWMWVHBXFLGBPXCHMFAPWQICZTBKUMHJUAVK554L6XHSZHNYR6JI4RY), whose queue waits 15 seconds instead of 24 hours. Each theft was signed while it was valid and sent after the cancellation.

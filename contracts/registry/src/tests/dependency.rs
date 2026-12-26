@@ -131,3 +131,26 @@ fn panic_locks_accounts_without_spending_the_bounty() {
     s.client().clear(&name, &owner);
     assert_eq!(s.state("axios", &owner), (2, false, false));
 }
+
+/// Whoever controls a package's own pipeline gets the right record. A claim cannot stop that thief,
+/// a guard can: whatever is refuted afterwards, the lock stays until the owner closes it.
+#[test]
+fn a_refutation_does_not_lift_a_guards_lock() {
+    for (release, record) in builds() {
+        let s = Setup::real();
+        let owner = s.watch(release.name, &["0.0.1"]);
+        let (name, guard) = (s.b(release.name), Address::generate(&s.e));
+        s.client().guards(&name, &owner, &vec![&s.e, guard.clone()]);
+        s.accuse(&release, &owner, 1).unwrap();
+        s.client().panic(&name, &owner, &guard);
+        assert_eq!(s.state(release.name, &owner), (1, true, true));
+
+        assert_eq!(s.refute(&release, &owner, &record, &owner), Ok(HALF));
+        assert_eq!(s.state(release.name, &owner), (1, true, false));
+        s.advance(WINDOW * 100);
+        assert_eq!(s.state(release.name, &owner), (1, true, false));
+
+        s.client().clear(&name, &owner);
+        assert_eq!(s.state(release.name, &owner), (1, false, false));
+    }
+}

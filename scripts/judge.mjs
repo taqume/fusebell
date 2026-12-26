@@ -59,7 +59,8 @@ const POLICY_ERROR = codesByName(policyContract.Errors);
 const { networkPassphrase } = TESTNET;
 const started = Date.now();
 const results = new Map();
-const sleep = (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1_000));
+const sleep = (seconds) =>
+  new Promise((resolve) => setTimeout(resolve, Math.max(0, seconds) * 1_000));
 
 const offline = process.argv.includes("--offline");
 try {
@@ -139,9 +140,12 @@ async function replay() {
 
   // team watches the hijacked package, other watches a healthy package. hunter is honest, liar is not.
   // `user` is the key that gets stolen. `victim` is the same user without Fusebell.
-  // `maker` registers a package of their own.
-  const [team, other, hunter, liar, user, victim, thief, guard, maker] = await createAccounts(9);
-  const secondDevice = Keypair.random();
+  // `maker` registers a package of their own. `customer` follows a package whose own build pipeline
+  // is hijacked, and `reviewer` is that package's guard. `follower` watches a package that a thief
+  // builds elsewhere, and `witness` reports it. What runs at once needs accounts of its own.
+  const people = await createAccounts(13);
+  const [team, other, hunter, liar, user, victim, thief, guard, maker] = people;
+  const [customer, reviewer, follower, witness] = people.slice(9);
 
   let registry, policy, verifier, registryHash, vaultHash;
   await row(1, "Accounts and contracts", async () => {
@@ -159,7 +163,7 @@ async function replay() {
       create(liar, uploads[3].wasmHash, []),
     ]);
     return {
-      text: "9 new accounts, all wasm files match SHA256SUMS",
+      text: `${people.length} new accounts, all wasm files match SHA256SUMS`,
       link: explorer.contract(registry.address),
     };
   });
@@ -206,19 +210,16 @@ async function replay() {
 
   await Promise.all([protectedAccount(), unprotectedAccount(), falseClaim(), otherRepository(), ownPackage(), releaseGate()]);
 
-  async function protectedAccount() {
-    const watched = { name: hijacked.name, owner: team.publicKey() };
-    const status = () => readRecord(server, registry.address, watched);
-    await watch(hijacked, team, "21.4.1");
-
-    const first = { kind: "delegated", address: user.publicKey(), sign: user };
+  /** A vault with two devices and 5,000 XLM that follows one package, and what its owner does with it. */
+  async function openVault(owner, watched, landlord) {
+    const secondDevice = Keypair.random();
+    const first = { kind: "delegated", address: owner.publicKey(), sign: owner };
     const second = {
       kind: "external",
       verifier: verifier.address,
       key: secondDevice.rawPublicKey(),
       sign: (digest) => secondDevice.sign(digest),
     };
-    const landlord = other.publicKey();
     const settings = {
       registry: registry.address,
       packages: [watched],
@@ -227,18 +228,9 @@ async function replay() {
       dailyLimit: xlm(100),
       queueDelay: QUEUE_DELAY,
     };
-    const createVault = async () => {
-      const args = vaultArguments({ signers: [first, second], policy: policy.address, settings });
-      const { address } = await create(user, vaultHash, args);
-      const money = { from: user.publicKey(), to: address, amount: xlm(5_000) };
-      await send(user, transfer(XLM, money));
-      return address;
-    };
-    const prepareRecord = async () => {
-      await call(team, "fund", { ...record(hijacked, team), amount: xlm(500) });
-      await call(team, "guards", { ...record(hijacked, team), list: [guard.publicKey()] });
-    };
-    const [vault] = await Promise.all([createVault(), prepareRecord()]);
+    const args = vaultArguments({ signers: [first, second], policy: policy.address, settings });
+    const { address: vault } = await create(owner, vaultHash, args);
+    await send(owner, transfer(XLM, { from: owner.publicKey(), to: vault, amount: xlm(5_000) }));
 
     const prepare = async (source, operation, signers) => {
       const transaction = await prepareVaultCall(server, networkPassphrase, {
@@ -257,6 +249,23 @@ async function replay() {
       return link;
     };
     const pay = (to, amount) => transfer(XLM, { from: vault, to, amount });
+    return { vault, first, second, prepare, run, pay };
+  }
+
+  async function protectedAccount() {
+    const watched = { name: hijacked.name, owner: team.publicKey() };
+    const status = () => readRecord(server, registry.address, watched);
+    await watch(hijacked, team, "21.4.1");
+
+    const landlord = other.publicKey();
+    const prepareRecord = async () => {
+      await call(team, "fund", { ...record(hijacked, team), amount: xlm(500) });
+      await call(team, "guards", { ...record(hijacked, team), list: [guard.publicKey()] });
+    };
+    const [{ vault, first, second, prepare, run, pay }] = await Promise.all([
+      openVault(user, watched, landlord),
+      prepareRecord(),
+    ]);
 
     // The thief holds the user's key and announces the transfer, as the rules demand.
     const theft = { to: thief.publicKey(), amount: THEFT };
@@ -289,7 +298,7 @@ async function replay() {
     // Signed while still allowed and sent after the incident, so the refusal is on the ledger.
     const earlyRenewal = await prepare(user, renewVault(vault, policy.address), [first, second]);
     await row(7, "Nobody refutes the @nx/devkit claim within the window", async () => {
-      const settled = await settle({ ...record(hijacked, team), version: utf8(hijacked.version) });
+      const settled = await settle(guard, { ...record(hijacked, team), version: utf8(hijacked.version) });
       const { count, open } = await status();
       expect(settled.returnValue === BOUNTY && count === 1 && open, "no incident or no bounty");
       return { text: "bounty paid, incident open", link: explorer.transaction(settled.hash) };
@@ -323,10 +332,10 @@ async function replay() {
   }
 
   /** The ledger's clock may be a few seconds behind ours. */
-  async function settle(args) {
+  async function settle(source, args) {
     for (let attempt = 0; ; attempt++) {
       try {
-        return await call(guard, "settle", args);
+        return await call(source, "settle", args);
       } catch (error) {
         const early =
           error instanceof CallRefused && error.errors.includes(REGISTRY_ERROR.ChallengeOpen);
@@ -346,8 +355,12 @@ async function replay() {
 
   async function falseClaim() {
     await watch(healthy, other, "17.4.0");
+    const following = customerOfHealthy();
+    // Its failure counts below, where the account is used.
+    following.catch(() => {});
     const altered = { ...healthy, signature: Uint8Array.from(healthy.signature) };
     altered.signature[63] ^= 1;
+    await call(other, "guards", { ...record(healthy, other), list: [reviewer.publicKey()] });
     const evidence = await seal(healthy, other, liar);
     const alteredEvidence = await seal(altered, other, liar, evidence.salt);
 
@@ -377,6 +390,33 @@ async function replay() {
         link: explorer.transaction(hash),
       };
     });
+    await hijackedPipeline(await following);
+  }
+
+  /** An account that follows the healthy package, with a theft that its thief has announced. */
+  async function customerOfHealthy() {
+    const ref = { name: healthy.name, owner: other.publicKey() };
+    const account = await openVault(customer, ref, team.publicKey());
+    const theft = { to: thief.publicKey(), amount: THEFT };
+    await account.run(customer, queuePayment(account.vault, policy.address, theft), [account.first]);
+    return { ...account, theft, announcedAt: Date.now() };
+  }
+
+  /**
+   * A thief who controls a package's own pipeline gets the right build record, so it refutes a true
+   * claim as it refuted the false one above. The SDK's healthy release stands in for the bad one.
+   */
+  function hijackedPipeline({ first, prepare, run, pay, theft, announcedAt }) {
+    const title = "Hijacked build pipeline: the right record cancels the claim, a guard raises panic";
+    return row(15, title, async () => {
+      await sleep(QUEUE_DELAY + 1 - (Date.now() - announcedAt) / 1_000);
+      // Preparing fails unless the transfer is valid now, so the claim's lock is gone.
+      const stolen = await prepare(customer, pay(theft.to, theft.amount), [first]);
+      await call(reviewer, "panic", { ...record(healthy, other), guard: reviewer.publicKey() });
+      const link = expectRefused(await submit(server, stolen), POLICY_ERROR.Incident);
+      await run(customer, pay(team.publicKey(), xlm(200)), [first]);
+      return { text: "thief refused, a saved recipient still paid", link };
+    });
   }
 
   /** A thief who builds in a repository of their own gets a valid record too. */
@@ -384,16 +424,16 @@ async function replay() {
     return row(13, "Valid build record, but from another repository", async () => {
       // To this rule, the real builder of the SDK is a stranger: it expects github.com/nrwl/nx.
       const release = { ...healthy, repository: hijacked.repository };
-      await watch(release, guard, "17.4.0");
-      await call(guard, "fund", { ...record(release, guard), amount: BOUNTY });
-      const { closedAt } = await call(liar, "accuse", await seal(release, guard, liar));
-      const target = { ...record(release, guard), version: utf8(release.version) };
+      await watch(release, follower, "17.4.0");
+      await call(follower, "fund", { ...record(release, follower), amount: BOUNTY });
+      const { closedAt } = await call(witness, "accuse", await seal(release, follower, witness));
+      const target = { ...record(release, follower), version: utf8(release.version) };
       const refutation = { ...target, proof: healthy.proof, to: other.publicKey() };
       const { simulation } = await client(other).refute(refutation);
       const refusal = `Error(Contract, #${REGISTRY_ERROR.InvalidBuildProof})`;
       expect(simulation.error?.includes(refusal), "the record counted");
       await sleep(WINDOW - (Date.now() - closedAt) / 1_000);
-      const settled = await settle(target);
+      const settled = await settle(witness, target);
       expect(settled.returnValue === BOUNTY, "no bounty");
       return { text: "does not count, bounty paid", link: explorer.transaction(settled.hash) };
     });
