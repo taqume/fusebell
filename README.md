@@ -199,8 +199,8 @@ docs/        design, threat model, evidence, draft SEP
 
 [Design](docs/DESIGN.md) · [Deploy your own](docs/DEPLOY.md) · [All transactions](docs/EVIDENCE.md)
 
-## Built on
+## Built with
 
-[OpenZeppelin Stellar Contracts](https://github.com/OpenZeppelin/stellar-contracts), [npm registry signatures](https://docs.npmjs.com/about-registry-signatures) and [Sigstore](https://www.sigstore.dev). Paying for proofs has good ancestors: [Instant Karma PKI](https://www.ieee-security.org/TC/SP2017/papers/290.pdf) and [HoneyPause](https://github.com/merklejerk/honeypause). [3pm](https://github.com/Unchanted/3pm) records approvals of npm releases on chain, and [TAINT](https://github.com/juli/taint) designs payouts for proven tampering. Fusebell brings the idea to npm's own signatures and to users' accounts.
+[OpenZeppelin Stellar Contracts](https://github.com/OpenZeppelin/stellar-contracts) for the accounts, [npm registry signatures](https://docs.npmjs.com/about-registry-signatures) and [Sigstore](https://www.sigstore.dev) for the evidence. The registry, the account policy, the watcher and the command line tool are written for Fusebell. [Related work](docs/DESIGN.md#related-work)
 
 [MIT licence](LICENSE)

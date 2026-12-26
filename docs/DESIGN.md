@@ -86,3 +86,13 @@ The record ID contains the owner, so nobody can occupy a package's name. The sea
 Every write, and every read a payment makes, extends the entries it touches to 60 days. Two large items are extended by those who should pay for them: baselines by their owner, contract code by `npm run extend`.
 
 Decisions that are easy to get wrong are collected with their reasons in [decisions/0001](decisions/0001-contract-rules.md) and [0002](decisions/0002-build-repository.md).
+
+## Related work
+
+Fusebell uses no code from these projects.
+
+- [Instant Karma PKI](https://www.ieee-security.org/TC/SP2017/papers/290.pdf) and [HoneyPause](https://github.com/merklejerk/honeypause) also pay for proofs.
+- [3pm](https://github.com/Unchanted/3pm) records approvals of npm releases on chain.
+- [TAINT](https://github.com/juli/taint) designs payouts for proven tampering.
+
+Fusebell checks npm's own signature in the contract, pays for the proof, and lets users' accounts react during the payment itself.
