@@ -40,6 +40,7 @@ It repeats the attack on testnet with new accounts in about two minutes and prin
 | Contract tests | `npm run test:contracts` |
 | Browser tests | `npm run test:e2e`. Set `BROWSER_PATH` to use an installed Chromium browser. |
 | The attack and the README's results on testnet | `npm run judge` |
+| Compare the documents with the data files | `npm run docs:check`, also in CI |
 | Format and lint | `npm run lint` |
 | New registries only, after a change of the registry | `npm run deploy -- --registries`, then `docs/DEPLOY.md` |
 | Rebuild wasm | `stellar contract build --out-dir contracts/wasm`, then `shasum -a 256 *.wasm > SHA256SUMS` in that folder. Needs Stellar CLI 30.1.0 or later. |

@@ -19,6 +19,7 @@
     "evidence": "npm run build --silent && node scripts/evidence.mjs",
     "evidence:own": "npm run build --silent && node scripts/record-own.mjs",
     "evidence:cancel": "npm run build --silent && node scripts/record-cancel.mjs",
+    "docs:check": "node scripts/check-docs.mjs",
     "readme:fill": "node scripts/fill-readme.mjs",
     "judge": "npm run build --silent && node scripts/judge.mjs",
     "example:subscribe": "npm run build --silent && node examples/subscribe/subscribe.mjs",

@@ -67,7 +67,8 @@ const page = readFileSync(file("docs/EVIDENCE.md"), "utf8");
 writeFileSync(file("docs/EVIDENCE.md"), page.replace(BLOCK, `$1${table.join("\n")}\n$2`));
 
 const missing = new Set();
-const filled = readFileSync(file("README.md"), "utf8").replace(
+const readme = readFileSync(file("README.md"), "utf8");
+const filled = readme.replace(
   /\{(REAL_[^}]+)\}|\[([^\]]*-image-)[^\]]*\]/g,
   (marker, real, image) => {
     const value = VALUES[real ?? image];
@@ -79,6 +80,9 @@ if (missing.size) {
   console.error(`README.md not changed. Missing in docs/evidence.json or docs/media:`);
   for (const marker of missing) console.error(`  ${marker}`);
   process.exitCode = 1;
+} else if (filled === readme) {
+  console.log("docs/EVIDENCE.md updated. README.md has no {REAL_...} marker, so it did not change.");
+  console.log("Edit it by hand, then run: npm run docs:check");
 } else {
   writeFileSync(file("README.md"), filled);
   console.log("README.md filled");

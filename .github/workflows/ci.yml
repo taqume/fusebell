@@ -51,6 +51,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run test:ts
       - run: npm run judge -- --offline
+      - run: npm run docs:check
 
   browser:
     name: Sites and browser tests

@@ -1,0 +1,138 @@
+// Fails if a document names a transaction, address, number, version or link that the data files do
+// not back. Needs no network.
+//   npm run docs:check
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+
+process.chdir(fileURLToPath(new URL("..", import.meta.url)));
+const text = (path) => readFileSync(path, "utf8");
+const json = (path) => JSON.parse(text(path));
+
+const DATA = [
+  "deployment.json",
+  "docs/evidence.json",
+  "docs/transactions.json",
+  "apps/demo/data/recorded-run.json",
+];
+/** Contracts that only a document names, with the reason. */
+const ONLY_IN_DOCUMENTS = new Map([
+  ["CAQWRXEG7HH532JRYZGZTWTTLNOSZUEMYMR3PRJJTGXI7SJSVDUJ4RZQ", "registry of an earlier recording"],
+  ["CADMGLTNKZ4AKJXC7O2QI55KT3GXPIGJ4NKBCM7UG5IWJCW6AHWDR5HK", "wallet made with Smart Account Kit"],
+]);
+/**
+ * A new version of the CLI is approved and published before the action may name it. Until then this
+ * is the version that the action and the documents still name, such as "1.1.0". Otherwise null.
+ */
+const VERSION_STILL_IN_USE = null;
+const TABLE = {
+  Registry: "registry",
+  "Account policy": "policy",
+  "Demo vault": "demoVault",
+};
+
+const data = DATA.map(text).join("\n");
+const deployment = json("deployment.json");
+const evidence = json("docs/evidence.json");
+const cli = json("packages/cli/package.json").version;
+const readme = text("README.md");
+const documents = execFileSync("git", ["ls-files", "*.md"], { encoding: "utf8" }).trim().split("\n");
+
+const problems = new Set();
+const expect = (condition, problem) => condition || problems.add(problem);
+
+for (const path of documents) {
+  const page = text(path);
+  for (const [, hash] of page.matchAll(/\/testnet\/tx\/(\w+)/g)) {
+    expect(hash.length === 64 && data.includes(hash), `${path}: unknown transaction ${hash}`);
+  }
+  for (const [address] of page.matchAll(/\b[CG][A-Z2-7]{55}\b/g)) {
+    const known = data.includes(address) || ONLY_IN_DOCUMENTS.has(address);
+    expect(known, `${path}: unknown address ${address}`);
+  }
+  // The visible short form has to belong to the address behind it.
+  for (const [, short, id] of page.matchAll(/\[`(\w{8,})…?`\]\([^)]*\/testnet\/(?:tx|contract)\/(\w+)\)/g)) {
+    expect(id.startsWith(short), `${path}: ${short} links to ${id}`);
+  }
+  for (const [, link] of page.matchAll(/(?:\]\(|(?:href|src|srcset)=")([^)"\s]+)/g)) checkLink(path, link);
+}
+
+function checkLink(path, link) {
+  if (/^[a-z]+:/.test(link)) return;
+  const [file, section] = link.split("#");
+  const target = file ? normalize(join(dirname(path), file)) : path;
+  if (!existsSync(target)) return expect(false, `${path}: no file for ${link}`);
+  if (section && target.endsWith(".md")) {
+    expect(sections(text(target)).has(section), `${path}: no section for ${link}`);
+  }
+}
+
+/** The names GitHub gives to the headings of a page. */
+function sections(page) {
+  const headings = page.replace(/```[^]*?```/g, "").matchAll(/^#+ (.+)$/gm);
+  return new Set(
+    Array.from(headings, ([, heading]) =>
+      heading
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s_-]/gu, "")
+        .trim()
+        .replaceAll(" ", "-"),
+    ),
+  );
+}
+
+// ---- The main deployment ----
+
+for (const key of ["registry", "policy"]) {
+  expect(evidence[key] === deployment[key], `docs/evidence.json: ${key} is not the deployed one`);
+}
+for (const [title, key] of Object.entries(TABLE)) {
+  const [, address] = readme.match(new RegExp(`^\\| ${title} \\| \\[\`(\\w+)\``, "m")) ?? [];
+  expect(address === evidence[key], `README.md: ${title} is ${address}, not ${evidence[key]}`);
+}
+expect(
+  readme.includes(`[Contract on testnet](https://stellar.expert/explorer/testnet/contract/${deployment.registry})`),
+  "README.md: the first link to the contract is not the deployed registry",
+);
+for (const path of ["fusebell.json", "packages/cli/fusebell.json", "examples/demo-wallet/fusebell.json"]) {
+  expect(json(path).registry === deployment.registry, `${path}: not the deployed registry`);
+}
+
+// ---- Measured numbers ----
+
+const { genuine, altered, contractTests, endToEndTests, judgeSeconds } = evidence.measured;
+const written = execFileSync("git", ["grep", "-c", "#\\[test\\]", "--", "contracts"], { encoding: "utf8" })
+  .trim()
+  .split("\n")
+  .reduce((sum, line) => sum + Number(line.split(":").at(-1)), 0);
+expect(contractTests === written, `docs/evidence.json: ${contractTests} contract tests, not ${written}`);
+const number = (value) => value.toLocaleString("en-US");
+for (const sentence of [
+  `**${number(genuine.accepted)} of ${number(genuine.tested)}** real npm signatures pass`,
+  `**${number(altered.refused)} of ${number(altered.tested)}** altered copies are refused`,
+  `**${contractTests} contract tests**`,
+  `${endToEndTests} end-to-end tests`,
+  `about ${Math.round(judgeSeconds / 60)} minutes`,
+  `caught by our watcher in ${evidence.ownPackage.seconds} s`,
+]) {
+  expect(readme.includes(sentence), `README.md does not say "${sentence}"`);
+}
+
+// ---- The version of the CLI ----
+
+const inUse = VERSION_STILL_IN_USE ?? cli;
+expect(VERSION_STILL_IN_USE !== cli, "scripts/check-docs.mjs: VERSION_STILL_IN_USE has to be null again");
+expect(text("action.yml").includes(`npx --yes fusebell@${inUse} gate`), `action.yml: not ${inUse}`);
+for (const path of ["README.md", ".github/workflows/ci.yml"]) {
+  expect(text(path).includes(`uses: taqume/fusebell@v${inUse}`), `${path}: not v${inUse}`);
+}
+
+if (problems.size) {
+  console.error(`${problems.size} problem(s) in the documents`);
+  for (const problem of problems) console.error(`  ${problem}`);
+  process.exitCode = 1;
+} else {
+  console.log(`OK  ${documents.length} documents agree with the data files`);
+}
