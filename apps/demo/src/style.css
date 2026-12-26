@@ -349,6 +349,18 @@ nav a[aria-current] {
   color: var(--amber);
 }
 
+/* The longest "Copy" still fits beside the command on a small phone. */
+@media (max-width: 22.5rem) {
+  .command {
+    gap: 0.625rem;
+    padding-inline: 0.875rem;
+  }
+
+  .command code {
+    font-size: 0.9375rem;
+  }
+}
+
 .hero-bell {
   position: relative;
   display: grid;

@@ -323,6 +323,19 @@ for (const language of ["en", "tr", "es"]) {
   });
 }
 
+test("no page is wider than a small phone, in any language", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const language of ["en", "tr", "es"]) {
+    await page.goto(`${DEMO}/?lang=${language}#package`);
+    await page.evaluate(() => document.fonts.ready);
+    for (const button of await page.locator(".command:visible").all()) {
+      const { x, width } = await button.boundingBox();
+      expect(x + width, language).toBeLessThanOrEqual(320 - x);
+    }
+    await expectNoSidewaysScroll(page);
+  }
+});
+
 test("the scene keeps its shape at every width", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const language of ["en", "tr", "es"]) {
