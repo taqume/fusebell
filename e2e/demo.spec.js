@@ -104,6 +104,19 @@ test("a visitor plays the thief, in the order of the recording", async ({ page }
   await expect(page.locator("#steal")).toHaveText("Play the thief");
 });
 
+test("an error that the network explains is shown in its words", async ({ context, page, problems }) => {
+  await context.route(/soroban-testnet\.stellar\.org/, (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { jsonrpc: "2.0", id: 1, error: { code: -32603, message: "the ledger is closed for repairs" } },
+    }),
+  );
+  await page.goto(DEMO);
+  await page.locator("#tiles").scrollIntoViewIfNeeded();
+  await expect(page.locator("#proof-answer")).toContainText("the ledger is closed for repairs", ANSWER);
+  problems.length = 0;
+});
+
 test("the light beside the steps never stops or turns back, and the titles stay", async ({ page }) => {
   await page.goto(DEMO);
   await page.locator(".board").scrollIntoViewIfNeeded();

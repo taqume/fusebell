@@ -53,7 +53,9 @@ export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve,
 
 /** What went wrong, in words a visitor can act on. */
 export function explain(error: unknown): string {
-  const text = error instanceof Error ? error.message : String(error);
+  // The Stellar SDK also throws the network's own answers, which are no errors but have a message.
+  const { message } = (error ?? {}) as { message?: unknown };
+  const text = typeof message === "string" ? message : String(error);
   // The parts of an older page are gone after an update of the site.
   if (/dynamically imported module|importing a module/i.test(text)) {
     return "This page could not load its next part. Reload it and try again.";
