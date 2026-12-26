@@ -323,7 +323,7 @@ nav a[aria-current] {
   border-radius: 2rem;
 }
 
-#wallet .command {
+#work .command {
   color: var(--ink);
   background: var(--plate);
 
@@ -332,7 +332,7 @@ nav a[aria-current] {
   }
 }
 
-#wallet .command:hover {
+#work .command:hover {
   background: #dfe8e4;
 }
 
@@ -1130,6 +1130,10 @@ textarea {
   margin-bottom: 1.25rem;
 }
 
+#status summary {
+  margin-block: 0.75rem;
+}
+
 #status h2 {
   margin-bottom: 2.25rem;
 }
@@ -1343,12 +1347,86 @@ textarea {
   color: var(--glaze);
 }
 
-.next {
-  margin-top: 1rem;
-}
-
 #wallet .command {
   margin-block: 1.75rem 1.25rem;
+}
+
+/* A lock file, and what the gate says about it. The three groups are there from the start. */
+#scan {
+  margin-bottom: 5rem;
+}
+
+#lock {
+  resize: none;
+  border-style: dashed;
+}
+
+#lock::placeholder {
+  color: var(--quiet);
+  opacity: 1;
+}
+
+#scan.over #lock {
+  background: #dfe8e4;
+  border-color: var(--glaze);
+}
+
+#scan-answer .meter i {
+  width: 0;
+}
+
+.group {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.group + .fine {
+  margin-top: 0.25rem;
+}
+
+.group summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  width: auto;
+  font: 700 1.5rem/1.1 var(--condensed);
+  text-decoration: none;
+  cursor: default;
+  pointer-events: none;
+}
+
+.group b {
+  min-width: 3.25rem;
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.group.some summary {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.group.some summary span {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+#scan-wait.some b {
+  color: var(--alarm);
+}
+
+.group ul {
+  max-height: 12rem;
+  margin-block: 0.75rem;
+  padding: 0;
+  list-style: none;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+#scan-answer .buttons {
+  align-items: center;
+  margin-block: 1.5rem 0.5rem;
 }
 
 /* The three things that happen, along the same lead as everywhere. */

@@ -30,7 +30,7 @@ A wallet is built from hundreds of npm packages. Steal one publishing account, a
 
 After the npm attack of September 2025, the Stellar Development Foundation [audited every project](https://stellar.org/blog/developers/npm-supply-chain-attack-response) in its GitHub organisation. We looked at 209 npm packages built on Stellar's SDK with at least 500 downloads a month. The latest release of 155 has no signed publish record, so a release from a stolen account would look like any other ([method](docs/EVIDENCE.md#packages-built-on-stellar)).
 
-Bots already spot bad releases quickly. [Gatekeeper](https://github.com/lb2002/gatekeeper), for example, reports flagging confirmed malware about a minute after publication. But a warning does not stop a transfer. **Fusebell connects proof to the money.** npm's own signature is checked against what was allowed, and the accounts react by themselves.
+Bots already spot bad releases quickly. [Gatekeeper](https://github.com/lb2002/gatekeeper), for example, reports flagging confirmed malware about a minute after publication. But a warning does not stop a transfer. **Fusebell connects proof to the money.** npm's own signature is checked against what was allowed, and the accounts react by themselves. A valid npm record is not enough either: for a dependency, the contract also checks which GitHub repository built the release.
 
 npm lets a release wait until a maintainer [approves it with 2FA](https://docs.npmjs.com/staged-publishing). That protects the release. Fusebell protects the money when a bad release gets through anyway: with a phished code, through a hijacked build pipeline, or inside a dependency. Our own CLI uses both.
 
@@ -60,7 +60,7 @@ flowchart LR
 3. **Watch.** One command starts your own watcher, so protection does not depend on strangers. The bounty invites other bots to race it.
 4. **Accounts react.** Saved recipients still get paid with one device. New recipients need two.
 
-The evidence is npm's own signature, checked inside the contract. Nobody votes, and no contract has an admin key.
+The evidence is npm's own signature, checked inside the contract. Nobody votes, no contract has an admin key, and a recorded incident cannot be erased.
 
 ## See it on Stellar
 
@@ -82,7 +82,7 @@ The evidence is npm's own signature, checked inside the contract. Nobody votes, 
 | Account policy | [`CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX`](https://stellar.expert/explorer/testnet/contract/CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX) |
 | Demo vault | [`CC574DKVTJIEFRXCPNFBTDDOSDHXOPYNF5PVQZWBZZPIP5PQAXQCGZNT`](https://stellar.expert/explorer/testnet/contract/CC574DKVTJIEFRXCPNFBTDDOSDHXOPYNF5PVQZWBZZPIP5PQAXQCGZNT) |
 
-We use only the public signature of the malicious `@nx/devkit`, never its code.
+npm removed the malicious `@nx/devkit` within hours. We use only its public signature, never its code.
 
 ## What is real
 
@@ -102,7 +102,8 @@ We use only the public signature of the malicious `@nx/devkit`, never its code.
 
 1. **Play the thief.** Two accounts, the same stolen key, one press for each step. Every step links to its transaction.
 2. **Break the proof.** Change one character of npm's signature. The contract refuses it.
-3. **Check a package.** See who can publish it, and how often our rule would have raised a false alarm.
+3. **Scan your project.** Drop your lock file, or try ours. It stays in your browser and meets the same rules as `fusebell gate`.
+4. **Check a package.** See who can publish it, and how often our rule would have raised a false alarm.
 
 The site and its approval page speak English, Turkish and Spanish.
 
@@ -113,7 +114,7 @@ git clone https://github.com/taqume/fusebell
 cd fusebell && npm ci && npm run judge
 ```
 
-It needs Node 22.12 or later, takes about 2 minutes and prints PASS or FAIL for 14 checks, each with an explorer link. Thirteen run afresh, one looks up the release of our own package. Waiting times are shortened, the rules are the same. No Docker, Rust or keys.
+It needs Node 22.12 or later, takes about 2 minutes and prints PASS or FAIL for 14 checks, each with an explorer link. Thirteen run afresh. One looks up the release of our own package, which is on the ledger already. Waiting times are shortened, the rules are the same. No Docker, Rust or keys.
 
 **In your own project**
 
@@ -161,8 +162,8 @@ It reads your `package-lock.json` and stops on releases younger than 72 hours, o
 - npm's real signatures on **20 malicious releases from known attacks**, including chalk, debug, axios, xrpl and @ensdomains/ensjs, are all accepted as proof.
 - Someone outside the team, invited by us, built a vault on the live site with their own Varial (formerly Freighter) key and passkey, and [paid with both](https://stellar.expert/explorer/testnet/tx/99f2a48b382ef52681c01f40d7b66bb91fe11b46e7e5de2356f8a1b5abe6d203).
 - **Our own CLI is protected by Fusebell.** Since 1.1.0, every release needs [two approvals on Stellar](https://stellar.expert/explorer/testnet/tx/76cf80558e579310ce56eeb0745f2d8102ddb26439678a8f471e8d92c6b88e9f) before npm lists it.
-- **75 contract tests**, most of them attacks, plus 45 end-to-end tests. CI runs them on every push.
-- One of them plays random sequences of calls. After every step, the registry holds exactly what it owes.
+- **75 contract tests**, most of them attacks, plus 48 end-to-end tests. CI runs them on every push.
+- One of them plays random sequences of reports, claims, payouts and withdrawals. After every step, the registry holds exactly the bounties, deposits and waiting rewards it owes.
 - CI rebuilds every contract from source and gets the [committed files](contracts/wasm/SHA256SUMS), byte for byte. The contracts on testnet run these.
 
 `npm test` runs everything. [How we measured](docs/EVIDENCE.md)

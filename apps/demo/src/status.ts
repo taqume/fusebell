@@ -16,6 +16,8 @@ interface Incident {
 
 /** The slower watcher runs every five minutes, and its schedule may slip. */
 const SILENT_AFTER_MS = 20 * 60_000;
+/** Older ones lie behind a press. */
+const NEWEST = 3;
 
 const date = (iso: string) =>
   new Date(iso).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
@@ -77,8 +79,23 @@ async function showPackages(): Promise<void> {
   );
 }
 
+const listIncidents = (incidents: Incident[]) =>
+  facts(
+    incidents.map(({ registry, package: name, version, at, hash }) => [
+      follow(() => date(at)),
+      make(
+        "span",
+        {},
+        `${name} ${version} `,
+        ...(registry === deployment.registry ? [] : [say("on an earlier registry"), " "]),
+        transactionLink(hash),
+      ),
+    ]),
+  );
+
 export function startStatus(): void {
-  const incidents = (evidence as { incidents?: Incident[] }).incidents ?? [];
+  const incidents = ((evidence as { incidents?: Incident[] }).incidents ?? []).toReversed();
+  const older = incidents.slice(NEWEST);
   const contracts: [Message, string][] = [
     ["Registry", deployment.registry],
     ["Account policy", deployment.policy],
@@ -99,17 +116,20 @@ export function startStatus(): void {
     part(
       "Proven incidents",
       incidents.length
-        ? facts(
-            incidents.map(({ registry, package: name, version, at, hash }) => [
-              follow(() => date(at)),
-              make(
-                "span",
-                {},
-                `${name} ${version} `,
-                ...(registry === deployment.registry ? [] : [say("on an earlier registry"), " "]),
-                transactionLink(hash),
-              ),
-            ]),
+        ? make(
+            "div",
+            {},
+            listIncidents(incidents.slice(0, NEWEST)),
+            ...(older.length
+              ? [
+                  make(
+                    "details",
+                    {},
+                    make("summary", {}, say("{count} earlier ones", { count: older.length })),
+                    listIncidents(older),
+                  ),
+                ]
+              : []),
           )
         : make("p", {}, say("None recorded when this page was built.")),
     ),

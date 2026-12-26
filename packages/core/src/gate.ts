@@ -54,6 +54,18 @@ export function readLockfile(text: string): Dependency[] {
   return [...found.values()];
 }
 
+/** The packages a project names itself, in its own package.json or in one of its workspaces. */
+export function readDirectNames(text: string): Set<string> {
+  const { packages } = JSON.parse(text) as { packages: Record<string, Record<string, object>> };
+  const own = Object.entries(packages).filter(([path]) => !path.includes("node_modules/"));
+  const lists = own.flatMap(([, entry]) => [
+    entry.dependencies,
+    entry.devDependencies,
+    entry.optionalDependencies,
+  ]);
+  return new Set(lists.flatMap((list) => Object.keys(list ?? {})));
+}
+
 /** Asks npm for each package, null if it knows none. Without `onFailure`, the first failure ends it. */
 export async function readPackages(
   names: Iterable<string>,

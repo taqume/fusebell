@@ -132,6 +132,51 @@ export const tr = {
   "I ship a wallet": "Cüzdan yapıyorum",
   "I hold money": "Param var",
 
+  // Scan your project
+  "Scan my project": "Projemi tara",
+  "Scan your project": "Projeni tara",
+  "Its lock file names every package you install. The file stays in your browser. Only the package names go to npm.":
+    "Kilit dosyan kurduğun her paketi adıyla yazar. Dosya tarayıcında kalır. npm'e yalnız paket adları gider.",
+  "Lock file": "Kilit dosyası",
+  "Drop or paste package-lock.json here":
+    "package-lock.json dosyasını buraya bırak veya yapıştır",
+  "Choose the file": "Dosyayı seç",
+  "Try it with Fusebell's own lock file": "Fusebell'in kendi dosyasıyla dene",
+  "Nothing scanned yet": "Henüz bir şey taranmadı",
+  "Better wait": "Beklemesi iyi olur",
+  "Younger than 72 hours, not npm's file, or an open incident on Stellar.":
+    "72 saatten yeni, npm'in dosyası değil ya da Stellar'da açık olayı var.",
+  "Approved by its team on Stellar": "Ekibi Stellar'da onayladı",
+  "Two teammates signed for exactly this file before npm listed it.":
+    "npm listelemeden önce iki ekip üyesi tam bu dosyayı imzaladı.",
+  "Fusebell can watch it": "Fusebell izleyebilir",
+  "Its releases carry a signed publish record. For the others, a missing record says nothing.":
+    "Sürümlerinde imzalı yayın kaydı var. Diğerlerinde kaydın olmaması bir şey anlatmaz.",
+  "Stop": "Durdur",
+  "The same rules in your terminal and in CI.": "Aynı kurallar terminalinde ve CI'da.",
+  "{id} does not come from npm's registry": "{id} npm'den gelmiyor",
+  "{id} is not on npm": "{id} npm'de yok",
+  "{id}: npm lists another file": "{id}: npm başka bir dosya gösteriyor",
+  "{id} is {hours} hours old": "{id} {hours} saatlik",
+  "{id}: {accounts} Stellar accounts claim it": "{id}: {accounts} Stellar hesabı sahipleniyor",
+  "{id} has an open incident on Stellar": "{id} için Stellar'da açık olay var",
+  "{id} was reported on Stellar": "{id} Stellar'da bildirildi",
+  "{id}: its team did not approve this file on Stellar in time":
+    "{id}: ekibi bu dosyayı Stellar'da zamanında onaylamadı",
+  "Asking npm: {done} of {total} packages": "npm'e soruluyor: {done} / {total} paket",
+  "npm did not answer for every package. {answered} are checked.":
+    "npm her paket için yanıt vermedi. {answered} paket incelendi.",
+  "{answered} packages checked, but Stellar does not answer. Approvals and incidents are missing.":
+    "{answered} paket incelendi ama Stellar yanıt vermiyor. Onaylar ve olaylar eksik.",
+  "1 package checked": "1 paket incelendi",
+  "{answered} packages checked": "{answered} paket incelendi",
+  "Check the other {waiting}": "Kalan {waiting} paketi de incele",
+  "Reading the lock file": "Kilit dosyası okunuyor",
+  "This file is larger than 10 MB.": "Bu dosya 10 MB'tan büyük.",
+  "This is not a package-lock.json that npm 7 or later wrote.":
+    "Bu, npm 7 veya sonrasının yazdığı bir package-lock.json değil.",
+  "This lock file names no packages.": "Bu kilit dosyasında paket yok.",
+
   // Check a package
   "{without} of {packages} npm packages built on Stellar's SDK have no signed publish record on their latest release.":
     "Stellar SDK'sını kullanan {packages} npm paketinin {without} tanesinde son sürümün imzalı yayın kaydı yok.",
@@ -141,8 +186,6 @@ export const tr = {
   Examples: "Örnekler",
   "Reads npm's public data. Package files are never downloaded.":
     "npm'in herkese açık verisini okur. Paket dosyaları hiç indirilmez.",
-  "In CI,": "CI içinde",
-  "stops a release that breaks its rules.": "kurallarına uymayan sürümü durdurur.",
   "Reading npm's public data": "npm'in verisi okunuyor",
   "of its releases have a signed publish record": "oranında sürümün imzalı yayın kaydı var",
   "Can publish": "Yayımlayabilen",
@@ -273,6 +316,7 @@ export const tr = {
   "GitHub Actions, every five minutes": "GitHub Actions, beş dakikada bir",
   "Watched packages": "İzlenen paketler",
   "Proven incidents": "Kanıtlanmış olaylar",
+  "{count} earlier ones": "Önceki {count} olay",
   "on an earlier registry": "önceki bir kayıt sözleşmesinde",
   "Contracts on testnet": "Testnet'teki sözleşmeler",
   Registry: "Kayıt sözleşmesi",

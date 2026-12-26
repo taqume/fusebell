@@ -23,6 +23,8 @@ import {
   parseTimeProof,
   publicKeyPoint,
   readBuildProof,
+  readDirectNames,
+  readPackages,
   recordId,
   sealHash,
   signerScVal,
@@ -379,4 +381,33 @@ test("signers follow the network's order, not the order of their XDR", () => {
   const long = external(1, 1, 1);
   const short = external(2);
   assert.deepEqual([short, long, delegated].sort(compareSigners), [delegated, long, short]);
+});
+
+test("a project's own dependencies are told apart from what they bring along", () => {
+  const lock = {
+    packages: {
+      "": { dependencies: { a: "1" }, devDependencies: { b: "1" } },
+      "packages/core": { optionalDependencies: { c: "1" } },
+      "node_modules/a": { dependencies: { d: "1" } },
+    },
+  };
+  assert.deepEqual([...readDirectNames(JSON.stringify(lock))], ["a", "b", "c"]);
+});
+
+test("a package npm does not know is an answer, a busy npm is not", async () => {
+  const names = ["known", "unknown", "busy", "known"];
+  const routes = {
+    known: { name: "known", versions: {} },
+    busy: () => new Response("busy", { status: 503 }),
+  };
+  const answers = [];
+  const failures = [];
+  const onAnswer = (name, pkg) => answers.push([name, pkg?.name ?? null]);
+  await readPackages(names, onAnswer, {
+    fetch: fakeNpm(routes),
+    onFailure: (name, { status }) => failures.push([name, status]),
+  });
+  assert.deepEqual(answers.sort(), [["known", "known"], ["unknown", null]]);
+  assert.deepEqual(failures, [["busy", 503]]);
+  await assert.rejects(readPackages(["busy"], onAnswer, { fetch: fakeNpm(routes) }), /503/);
 });

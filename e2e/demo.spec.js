@@ -89,7 +89,10 @@ test("the first screen starts the theft with one press", async ({ page }) => {
 test("every part of the page can be read before anybody scrolls", async ({ page }) => {
   await page.goto(DEMO);
   await page.waitForSelector("#status-body dl");
-  const hidden = await page.evaluate(() => {
+  const hidden = await page.evaluate(async () => {
+    // The first step enters when the page opens, whether anybody scrolls or not.
+    const entering = document.getAnimations().filter((a) => ["land", "open"].includes(a.animationName));
+    await Promise.all(entering.map(({ finished }) => finished));
     const nodes = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT);
     const found = [];
     while (nodes.nextNode()) {
@@ -529,6 +532,128 @@ test("a package's publishers and records are shown", async ({ context, page, pro
   await page.getByRole("button", { name: "Check", exact: true }).click();
   await expect(answer).toContainText("npm does not say");
   await expect(answer).toContainText("2 accounts");
+  problems.length = 0;
+});
+
+/** A lock file and npm's answers for it. A package without an answer here gets npm's 404. */
+function lockFile(packages) {
+  const entries = packages.map(({ name, version = "1.0.0", integrity = `sha512-${name}`, resolved }) => [
+    `node_modules/${name}`,
+    { version, integrity, resolved: resolved ?? `https://registry.npmjs.org/${name}.tgz` },
+  ]);
+  return JSON.stringify({ packages: { "": {}, ...Object.fromEntries(entries) } });
+}
+
+async function answerAsNpm(context, answers) {
+  await context.route("https://registry.npmjs.org/**", async (route) => {
+    const name = decodeURIComponent(new URL(route.request().url()).pathname.slice(1));
+    const { hours = 1_000, status = 200, extra = [] } = answers(name) ?? { status: 404 };
+    const at = new Date(Date.now() - hours * 3_600_000).toISOString();
+    const versions = ["1.0.0", ...extra];
+    const json = {
+      name,
+      time: Object.fromEntries(versions.map((version) => [version, at])),
+      versions: Object.fromEntries(
+        versions.map((version) => [version, { name, version, dist: { integrity: `sha512-${name}` } }]),
+      ),
+    };
+    await route.fulfill({ status, headers: { "access-control-allow-origin": "*" }, json });
+  });
+}
+
+const pasteLockFile = (page, text) =>
+  page.locator("#lock").evaluate((field, data) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text", data);
+    field.dispatchEvent(new ClipboardEvent("paste", { clipboardData, cancelable: true }));
+  }, text);
+
+test("a lock file is scanned in the browser with the gate's rules", async ({ context, page, problems }) => {
+  let busy = true;
+  const asked = [];
+  await answerAsNpm(context, (name) => {
+    asked.push(name);
+    if (name === "gone") return null;
+    if (name === "busy" && busy) return { status: 503 };
+    return { hours: name === "young" ? 5.5 : 1_000 };
+  });
+  await page.goto(`${DEMO}/#package`);
+  await page.locator("#lock-file").setInputFiles({
+    name: "package-lock.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      lockFile([
+        { name: "fine" },
+        { name: "young" },
+        { name: "gone" },
+        { name: "swapped", integrity: "sha512-other" },
+        { name: "<img src=x>", resolved: "https://evil.example/x.tgz" },
+        { name: "busy" },
+      ]),
+    ),
+  });
+  const state = page.locator("#scan-state");
+  const wait = page.locator("#scan-wait li");
+  await expect(state).toHaveText("npm did not answer for every package. 4 are checked.");
+  await expect(wait).toHaveText([
+    "young@1.0.0 is 5 hours old",
+    "gone@1.0.0 is not on npm",
+    "swapped@1.0.0: npm lists another file",
+    "<img src=x>@1.0.0 does not come from npm's registry",
+  ]);
+  expect(asked.some((name) => name.includes("img"))).toBe(false);
+
+  busy = false;
+  await page.getByRole("button", { name: "Check the other 1" }).click();
+  await expect(state).toHaveText("5 packages checked");
+  await expect(page.locator("#scan-more")).toBeHidden();
+  await page.getByRole("button", { name: "Language" }).click();
+  await page.getByRole("button", { name: "Türkçe" }).click();
+  await expect(state).toHaveText("5 paket incelendi");
+  await expect(wait.first()).toHaveText("young@1.0.0 5 saatlik");
+  problems.length = 0;
+});
+
+test("a large project is scanned in rounds, and a scan can be stopped", async ({ context, page }) => {
+  let release;
+  const held = new Promise((resolve) => (release = resolve));
+  await context.route("https://registry.npmjs.org/**", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto(`${DEMO}/#package`);
+  const packages = Array.from({ length: 251 }, (_, i) => ({ name: `p${i}` }));
+  await pasteLockFile(page, lockFile(packages));
+  const state = page.locator("#scan-state");
+  await expect(state).toHaveText("Asking npm: 0 of 250 packages");
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(page.getByRole("button", { name: "Check the other 251" })).toBeVisible();
+  release();
+  await context.unroute("https://registry.npmjs.org/**");
+  await answerAsNpm(context, () => ({}));
+  await page.locator("#scan-more").click();
+  await expect(state).toHaveText("250 packages checked");
+  await page.getByRole("button", { name: "Check the other 1" }).click();
+  await expect(state).toHaveText("251 packages checked");
+});
+
+test("a scan says what it could not read", async ({ context, page, problems }) => {
+  const guard = `0.0.0-guard.${evidence.team}`;
+  await answerAsNpm(context, () => ({ extra: [guard] }));
+  await context.route("https://soroban-testnet.stellar.org/**", (route) => route.abort());
+  await page.goto(`${DEMO}/#package`);
+  const state = page.locator("#scan-state");
+  await pasteLockFile(page, lockFile([{ name: "registered" }]));
+  await expect(state).toContainText("but Stellar does not answer", ANSWER);
+  for (const text of ["no JSON", "[]", '{"lockfileVersion":1}', '{"packages":{"node_modules/a":null}}']) {
+    await pasteLockFile(page, text);
+    await expect(state).toHaveText("This is not a package-lock.json that npm 7 or later wrote.");
+    await expect(page.locator("#scan-wait b")).toHaveText("–");
+  }
+  await pasteLockFile(page, '{"packages":{"":{}}}');
+  await expect(state).toHaveText("This lock file names no packages.");
+  await pasteLockFile(page, " ".repeat(10_000_001));
+  await expect(state).toHaveText("This file is larger than 10 MB.");
   problems.length = 0;
 });
 

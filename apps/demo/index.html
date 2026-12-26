@@ -36,7 +36,7 @@
         <nav aria-label="Sections">
           <a href="#replay">Replay</a>
           <a href="#proof">Break the proof</a>
-          <a href="#package">Check a package</a>
+          <a href="#package">Scan my project</a>
           <a href="#vault">Your vault</a>
           <a href="#status">Status</a>
         </nav>
@@ -210,30 +210,80 @@
             <button type="button" role="tab" id="tab-vault" aria-controls="vault">I hold money</button>
           </div>
 
-          <div id="package" class="split" role="tabpanel" aria-labelledby="tab-package">
-            <div>
-              <h3>Check a package</h3>
-              <p id="measured"></p>
-              <form id="package-form">
-                <label for="package-name">Package name</label>
-                <div class="field">
-                  <input
-                    id="package-name"
-                    name="package"
-                    required
-                    spellcheck="false"
-                    autocomplete="off"
-                    autocapitalize="off"
-                    value="@stellar/stellar-sdk"
-                  />
-                  <button type="submit">Check</button>
+          <div id="package" role="tabpanel" aria-labelledby="tab-package">
+            <div id="scan" class="split">
+              <div>
+                <h3>Scan your project</h3>
+                <p>
+                  Its lock file names every package you install. The file stays in your browser. Only
+                  the package names go to npm.
+                </p>
+                <label for="lock">Lock file</label>
+                <textarea
+                  id="lock"
+                  rows="5"
+                  spellcheck="false"
+                  autocomplete="off"
+                  placeholder="Drop or paste package-lock.json here"
+                ></textarea>
+                <input id="lock-file" type="file" accept=".json,application/json" hidden />
+                <div class="buttons">
+                  <button type="button" id="lock-choose">Choose the file</button>
+                  <button type="button" class="plain-button" id="lock-example">Try it with Fusebell's own lock file</button>
                 </div>
-              </form>
-              <div class="examples" id="examples" role="group" aria-label="Examples"></div>
-              <p class="fine">Reads npm's public data. Package files are never downloaded.</p>
-              <p class="next">In CI, <code>npx fusebell gate</code> stops a release that breaks its rules.</p>
+              </div>
+              <div id="scan-answer" class="report">
+                <p id="scan-state" role="status">Nothing scanned yet</p>
+                <div class="meter good" aria-hidden="true"><i></i></div>
+                <details class="group" id="scan-wait">
+                  <summary><b>–</b> <span>Better wait</span></summary>
+                  <ul></ul>
+                </details>
+                <p class="fine">Younger than 72 hours, not npm's file, or an open incident on Stellar.</p>
+                <details class="group" id="scan-approved">
+                  <summary><b>–</b> <span>Approved by its team on Stellar</span></summary>
+                  <ul></ul>
+                </details>
+                <p class="fine">Two teammates signed for exactly this file before npm listed it.</p>
+                <details class="group" id="scan-watchable">
+                  <summary><b>–</b> <span>Fusebell can watch it</span></summary>
+                  <ul></ul>
+                </details>
+                <p class="fine">Its releases carry a signed publish record. For the others, a missing record says nothing.</p>
+                <div class="buttons">
+                  <button type="button" class="plain-button" id="scan-more" hidden></button>
+                  <button type="button" class="plain-button" id="scan-stop" hidden>Stop</button>
+                  <button type="button" class="command" data-copy="npx fusebell gate">
+                    <code>npx fusebell gate</code><span role="status">Copy</span>
+                  </button>
+                </div>
+                <p class="fine">The same rules in your terminal and in CI.</p>
+              </div>
             </div>
-            <div id="package-answer" class="report" role="status"></div>
+            <div class="split">
+              <div>
+                <h3>Check a package</h3>
+                <p id="measured"></p>
+                <form id="package-form">
+                  <label for="package-name">Package name</label>
+                  <div class="field">
+                    <input
+                      id="package-name"
+                      name="package"
+                      required
+                      spellcheck="false"
+                      autocomplete="off"
+                      autocapitalize="off"
+                      value="@stellar/stellar-sdk"
+                    />
+                    <button type="submit">Check</button>
+                  </div>
+                </form>
+                <div class="examples" id="examples" role="group" aria-label="Examples"></div>
+                <p class="fine">Reads npm's public data. Package files are never downloaded.</p>
+              </div>
+              <div id="package-answer" class="report" role="status"></div>
+            </div>
           </div>
 
           <div id="wallet" class="split" role="tabpanel" aria-labelledby="tab-wallet" hidden>

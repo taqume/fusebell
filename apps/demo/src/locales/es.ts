@@ -128,6 +128,49 @@ export const es: Record<Message, string> = {
   "I ship a wallet": "Publico una billetera",
   "I hold money": "Guardo dinero",
 
+  "Scan my project": "Revisar mi proyecto",
+  "Scan your project": "Revisa tu proyecto",
+  "Its lock file names every package you install. The file stays in your browser. Only the package names go to npm.":
+    "Su archivo de bloqueo nombra cada paquete que instalas. El archivo se queda en tu navegador. A npm solo llegan los nombres de los paquetes.",
+  "Lock file": "Archivo de bloqueo",
+  "Drop or paste package-lock.json here": "Suelta o pega aquí package-lock.json",
+  "Choose the file": "Elegir el archivo",
+  "Try it with Fusebell's own lock file": "Probar con el archivo de Fusebell",
+  "Nothing scanned yet": "Aún no se ha revisado nada",
+  "Better wait": "Mejor esperar",
+  "Younger than 72 hours, not npm's file, or an open incident on Stellar.":
+    "Tiene menos de 72 horas, no es el archivo de npm o tiene un incidente abierto en Stellar.",
+  "Approved by its team on Stellar": "Aprobado por su equipo en Stellar",
+  "Two teammates signed for exactly this file before npm listed it.":
+    "Dos miembros firmaron exactamente este archivo antes de que npm lo publicara.",
+  "Fusebell can watch it": "Fusebell puede vigilarlo",
+  "Its releases carry a signed publish record. For the others, a missing record says nothing.":
+    "Sus versiones llevan un registro de publicación firmado. En las demás, que falte no significa nada.",
+  "Stop": "Detener",
+  "The same rules in your terminal and in CI.": "Las mismas reglas en tu terminal y en CI.",
+  "{id} does not come from npm's registry": "{id} no viene de npm",
+  "{id} is not on npm": "{id} no está en npm",
+  "{id}: npm lists another file": "{id}: npm muestra otro archivo",
+  "{id} is {hours} hours old": "{id} tiene {hours} horas",
+  "{id}: {accounts} Stellar accounts claim it":
+    "{id}: {accounts} cuentas de Stellar dicen que es suyo",
+  "{id} has an open incident on Stellar": "{id} tiene un incidente abierto en Stellar",
+  "{id} was reported on Stellar": "{id} fue denunciado en Stellar",
+  "{id}: its team did not approve this file on Stellar in time":
+    "{id}: su equipo no aprobó a tiempo este archivo en Stellar",
+  "Asking npm: {done} of {total} packages": "Preguntando a npm: {done} de {total} paquetes",
+  "npm did not answer for every package. {answered} are checked.":
+    "npm no respondió por todos los paquetes. {answered} están revisados.",
+  "{answered} packages checked, but Stellar does not answer. Approvals and incidents are missing.":
+    "{answered} paquetes revisados, pero Stellar no responde. Faltan las aprobaciones y los incidentes.",
+  "1 package checked": "1 paquete revisado",
+  "{answered} packages checked": "{answered} paquetes revisados",
+  "Check the other {waiting}": "Revisar los otros {waiting}",
+  "Reading the lock file": "Leyendo el archivo de bloqueo",
+  "This file is larger than 10 MB.": "Este archivo pesa más de 10 MB.",
+  "This is not a package-lock.json that npm 7 or later wrote.":
+    "Esto no es un package-lock.json escrito por npm 7 o posterior.",
+  "This lock file names no packages.": "Este archivo de bloqueo no nombra ningún paquete.",
   "{without} of {packages} npm packages built on Stellar's SDK have no signed publish record on their latest release.":
     "{without} de {packages} paquetes de npm hechos con el SDK de Stellar no tienen registro de publicación firmado en su última versión.",
   "Measured on {day}": "Medido el {day}",
@@ -136,8 +179,6 @@ export const es: Record<Message, string> = {
   Examples: "Ejemplos",
   "Reads npm's public data. Package files are never downloaded.":
     "Lee los datos públicos de npm. Nunca descarga archivos de paquetes.",
-  "In CI,": "En CI,",
-  "stops a release that breaks its rules.": "detiene una versión que incumple sus reglas.",
   "Reading npm's public data": "Leyendo los datos públicos de npm",
   "of its releases have a signed publish record":
     "de sus versiones tienen registro de publicación firmado",
@@ -266,6 +307,7 @@ export const es: Record<Message, string> = {
   "GitHub Actions, every five minutes": "GitHub Actions, cada cinco minutos",
   "Watched packages": "Paquetes vigilados",
   "Proven incidents": "Incidentes demostrados",
+  "{count} earlier ones": "{count} anteriores",
   "on an earlier registry": "en un registro anterior",
   "Contracts on testnet": "Contratos en testnet",
   Registry: "Registro",
