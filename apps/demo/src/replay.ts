@@ -63,14 +63,14 @@ const STEPS: Record<
 };
 const ORDER = Object.keys(STEPS) as Step[];
 
-/** What a visitor presses to see these steps. The first one follows "Steal", the last one is alone. */
+/** What a visitor presses to see these steps, after "Play the thief". The last one comes by itself. */
 const PRESS: Partial<Record<Step, string>> = {
   claimed: "Let a bot prove the hijack",
   stolen: "Steal without Fusebell",
   refused: "Steal with Fusebell",
   rent: "Pay the rent",
 };
-const STEAL = "Steal 3,000";
+const STEAL = "Play the thief";
 
 const RESULT = "The thief took 3,000 without Fusebell and nothing from the vault.";
 

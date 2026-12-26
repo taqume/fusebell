@@ -81,7 +81,7 @@ test("a visitor plays the thief, in the order of the recording", async ({ page }
   await page.waitForSelector(".board[data-playing]");
   const board = page.locator(".board");
   const steps = [
-    ["Steal 3,000", "ready"],
+    ["Play the thief", "ready"],
     ["Let a bot prove the hijack", "claimed"],
     ["Steal without Fusebell", "stolen"],
     ["Steal with Fusebell", "refused"],
@@ -101,7 +101,7 @@ test("a visitor plays the thief, in the order of the recording", async ({ page }
   await expect(balance(page, "vault")).toHaveText("4,800");
   await expect(board).toHaveAttribute("data-steps", `${shown} settled`);
   await expect(page.locator("#steps a")).toHaveCount(6);
-  await expect(page.locator("#steal")).toHaveText("Steal 3,000");
+  await expect(page.locator("#steal")).toHaveText("Play the thief");
 });
 
 test("the light beside the steps never stops or turns back, and the titles stay", async ({ page }) => {
