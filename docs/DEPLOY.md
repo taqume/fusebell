@@ -87,8 +87,8 @@ The CLI is registered in its own [fusebell.json](../packages/cli/fusebell.json),
 1. Set the version and push the commit, without a tag:
 
    ```sh
-   npm version 1.1.0 --workspace packages/cli --no-git-tag-version
-   git commit -am "chore: release the CLI as 1.1.0"
+   npm version 1.2.0 --workspace packages/cli --no-git-tag-version
+   git commit -am "chore: release the CLI as 1.2.0"
    git push origin main
    ```
 
@@ -97,15 +97,15 @@ The CLI is registered in its own [fusebell.json](../packages/cli/fusebell.json),
    ```sh
    cd packages/cli
    node bin/fusebell.js pack
-   node bin/fusebell.js approve fusebell-1.1.0.tgz
+   node bin/fusebell.js approve fusebell-1.2.0.tgz
    node bin/fusebell.js sign approve.fusebell-tx
    ```
 
 3. Wait 15 minutes, until the gate says *is approved*. Only then push the tag:
 
    ```sh
-   node bin/fusebell.js gate fusebell-1.1.0.tgz
-   git tag v1.1.0 && git push origin v1.1.0
+   node bin/fusebell.js gate fusebell-1.2.0.tgz
+   git tag v1.2.0 && git push origin v1.2.0
    ```
 
 4. The workflow builds the file again and runs the same gate on it. Without a counting approval of this very file it stops. Only the file that passed is staged on npm, with npm's publish record.
