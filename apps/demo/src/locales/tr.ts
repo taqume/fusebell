@@ -62,8 +62,8 @@ export const tr = {
   "The bot is paid": "Bot ödülünü alır",
   "The bot gets paid": "Bot ödülünü aldı",
 
-  "At this moment, a transfer of 3,000 is valid on both accounts.":
-    "Şu anda 3.000'lik bir transfer iki hesapta da geçerli.",
+  "A transfer of 3,000 is valid on both accounts. The vault's daily limit is 4,000 here on purpose, so only the proof can stop it.":
+    "3.000'lik transfer iki hesapta da geçerli. Kasanın günlük limiti burada bilerek 4.000, yani hırsızı yalnız kanıt durdurabilir.",
   "The contract verifies npm's real signature on @nx/devkit 21.5.0.":
     "Sözleşme, npm'in @nx/devkit 21.5.0 üzerindeki gerçek imzasını doğrular.",
   "Same key, same amount, signed before the proof. Anyone new now needs the second device.":
