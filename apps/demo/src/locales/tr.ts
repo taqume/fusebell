@@ -14,7 +14,6 @@ export const tr = {
   Status: "Durum",
   Menu: "Menü",
   Language: "Dil",
-  "Close the menu": "Menüyü kapat",
 
   // The first screen
   "Put a bounty on your own compromise": "Kendi hacklenmene ödül koy",
@@ -96,6 +95,212 @@ export const tr = {
     "Bitti. Hırsız Fusebell'siz hesaptan 3.000 aldı, kasadan hiçbir şey alamadı. Her adım kendi işlemine bağlı.",
   "The live run stopped. {reason} The recording works without the network.":
     "Canlı çalışma durdu. {reason} Kayıt ağ olmadan da çalışır.",
+
+  // The report on our own package
+  "seconds from release to proof": "saniyede sürümden kanıta",
+  "Nobody had approved this release of our own demo package. The watcher wakes once a minute, and nobody started it by hand.":
+    "Kendi deneme paketimizin bu sürümünü kimse onaylamamıştı. Gözcü dakikada bir uyanır, onu elle başlatan da olmadı.",
+  "Play it in real time": "Gerçek hızında oynat",
+  "See the report on Stellar": "Bildirimi Stellar'da gör",
+  "npm lists the release": "Sürüm npm'de görünür",
+  "The watcher seals npm's signature": "Gözcü, npm'in imzasını mühürler",
+  "The incident is on Stellar": "Olay Stellar'da",
+
+  // Break the proof
+  "This is npm's real signature on axios 1.14.1, a hijacked release. Change any character, and the contract on testnet judges it again.":
+    "Bu, npm'in ele geçirilmiş axios 1.14.1 sürümündeki gerçek imzası. Bir karakterini değiştir, testnet'teki sözleşme yeniden karar versin.",
+  "Change one character": "Bir karakteri değiştir",
+  "Use another package's signature": "Başka paketin imzasını kullan",
+  "Restore npm's signature": "npm'in imzasını geri getir",
+  "Edit it as text": "Metin olarak düzenle",
+  "Signed text: {text}": "İmzalanan metin: {text}",
+  "Not asked yet": "Henüz sorulmadı",
+  "Asking the contract": "Sözleşmeye soruluyor",
+  Accepted: "Kabul edildi",
+  "npm signed exactly this file of axios 1.14.1.":
+    "npm, axios 1.14.1'in tam olarak bu dosyasını imzaladı.",
+  "The contract's own words: {words}": "Sözleşmenin kendi sözleri: {words}",
+  "No answer": "Yanıt yok",
+  "This is not a signature yet": "Bu henüz bir imza değil",
+  "The contract takes 128 characters from 0 to 9 and a to f. This text has {count} characters.":
+    "Sözleşme, 0-9 ve a-f arasından 128 karakter bekler. Bu metinde {count} karakter var.",
+  "The contract gave no answer.": "Sözleşme yanıt vermedi.",
+  "The contract could not check it: {reason}": "Sözleşme kontrol edemedi: {reason}",
+
+  // Three ways in
+  "Start with what you do": "Kendi işinden başla",
+  "I install packages": "Paket kuruyorum",
+  "I ship a wallet": "Cüzdan yapıyorum",
+  "I hold money": "Param var",
+
+  // Check a package
+  "{without} of {packages} npm packages built on Stellar's SDK have no signed publish record on their latest release.":
+    "Stellar SDK'sını kullanan {packages} npm paketinin {without} tanesinde son sürümün imzalı yayın kaydı yok.",
+  "Measured on {day}": "Ölçüm: {day}",
+  "Package name": "Paket adı",
+  Check: "Sorgula",
+  Examples: "Örnekler",
+  "Reads npm's public data. Package files are never downloaded.":
+    "npm'in herkese açık verisini okur. Paket dosyaları hiç indirilmez.",
+  "In CI,": "CI içinde",
+  "stops a release that breaks its rules.": "kurallarına uymayan sürümü durdurur.",
+  "Reading npm's public data": "npm'in verisi okunuyor",
+  "of its releases have a signed publish record": "oranında sürümün imzalı yayın kaydı var",
+  "Can publish": "Yayımlayabilen",
+  "{count} accounts: {names} and {more} more": "{count} hesap: {names} ve {more} hesap daha",
+  "{count} accounts: {names}": "{count} hesap: {names}",
+  "1 account: {names}": "1 hesap: {names}",
+  Valid: "Geçerli",
+  "Not valid or missing": "Geçersiz veya yok",
+  "Built by": "Derleyen",
+  "npm does not say": "npm bildirmiyor",
+  "{place}, GitHub's number {number}": "{place}, GitHub numarası {number}",
+  "Publish records": "Yayın kayıtları",
+  "{recorded} of {stable} stable releases": "{stable} kararlı sürümden {recorded} tanesi",
+  "Fusebell can watch it. On its last {releases} releases it would have raised no false alarm.":
+    "Fusebell onu izleyebilir. Son {releases} sürümde hiç yanlış alarm vermezdi.",
+  "Fusebell can watch it. On its last {releases} releases it would have raised 1 false alarm.":
+    "Fusebell onu izleyebilir. Son {releases} sürümde 1 yanlış alarm verirdi.",
+  "Fusebell can watch it. On its last {releases} releases it would have raised {alarms} false alarms.":
+    "Fusebell onu izleyebilir. Son {releases} sürümde {alarms} yanlış alarm verirdi.",
+  "Fusebell cannot watch it from outside: no release has a record, so a missing one says nothing.":
+    "Fusebell onu dışarıdan izleyemez: hiçbir sürümün kaydı yok, bu yüzden eksik kayıt bir şey anlatmaz.",
+  "Fusebell cannot watch it from outside yet: that needs {needed} releases since the first record, and there are {releases}.":
+    "Fusebell onu henüz dışarıdan izleyemez: ilk kayıttan bu yana {needed} sürüm gerekir, şu an {releases} var.",
+  "Fusebell cannot watch it from outside: only {rate} of its last {releases} releases have a record, and that needs {needed}.":
+    "Fusebell onu dışarıdan izleyemez: son {releases} sürümün {rate} kadarında kayıt var, gereken {needed}.",
+  "npm has no package with this name. Check the spelling.":
+    "npm'de bu adda bir paket yok. Yazımı kontrol et.",
+  "Not a valid package name.": "Geçerli bir paket adı değil.",
+  "npm does not list {release}.": "npm'de {release} görünmüyor.",
+  "npm does not answer right now. Try again in a minute.":
+    "npm şu an yanıt vermiyor. Bir dakika sonra tekrar dene.",
+
+  // For wallets
+  "Put a bounty on your releases": "Sürümlerine ödül koy",
+  "Your team approves each release on Stellar. Whoever proves one that it did not is paid.":
+    "Ekibin her sürümü Stellar'da onaylar. Onaylanmamış bir sürümü kanıtlayan ödülü alır.",
+  "Read the setup": "Kurulumu oku",
+  "Two of three teammates approve": "Üç kişiden ikisi onaylar",
+  "One stolen npm account is not enough.": "Çalınan tek npm hesabı yetmez.",
+  "A bounty waits on Stellar": "Ödül Stellar'da bekler",
+  "Any bot can claim it, with npm's own signature.":
+    "Her bot, npm'in kendi imzasıyla talep edebilir.",
+  "Your users' accounts listen": "Kullanıcılarının hesapları dinler",
+  "After a proof, they ask for a second device.": "Kanıttan sonra ikinci cihazı isterler.",
+
+  // The visitor's vault
+  "Your own vault": "Kendi kasan",
+  "Your keys, our test money. Varial, formerly Freighter, is the first device. A passkey on a separate approval page is the second.":
+    "Anahtarlar senin, test parası bizden. İlk cihaz Varial (eski adıyla Freighter). İkincisi, ayrı bir onay sayfasındaki geçiş anahtarı.",
+  "Balance in test XLM": "Bakiye, test XLM",
+  "First device": "Birinci cihaz",
+  "Second device": "İkinci cihaz",
+  "To someone new, one device": "Yeni birine, tek cihazla",
+  "Payment of 500": "500'lük ödeme",
+  "Not connected": "Bağlı değil",
+  "Not created": "Oluşturulmadı",
+  "No vault yet": "Kasa henüz yok",
+  Passkey: "Geçiş anahtarı",
+  "100 a day": "Günde 100",
+  Paid: "Ödendi",
+  "Connect Varial": "Varial'ı bağla",
+  "Your Stellar key becomes the first device. It only signs, so none of your money moves. Set Varial to Test Net.":
+    "Stellar anahtarın ilk cihaz olur. Yalnız imza atar, paran yerinden oynamaz. Varial'ı Test Net'e al.",
+  "First device:": "Birinci cihaz:",
+  "Create the second device": "İkinci cihazı oluştur",
+  "A separate page opens and asks for your fingerprint, face or security key.":
+    "Ayrı bir sayfa açılır ve parmak izini, yüzünü veya güvenlik anahtarını ister.",
+  "Create passkey": "Geçiş anahtarı oluştur",
+  "Second device: a passkey on the approval page.":
+    "İkinci cihaz: onay sayfasındaki geçiş anahtarı.",
+  "Build the vault": "Kasayı kur",
+  "It holds 2,000 test XLM and watches @stellar/stellar-sdk. One device may send 100 a day to someone new.":
+    "İçinde 2.000 test XLM olur ve @stellar/stellar-sdk paketini izler. Tek cihaz yeni birine günde 100 gönderebilir.",
+  "Build vault": "Kasa kur",
+  "Your vault:": "Kasan:",
+  "Pay 500 test XLM": "500 test XLM öde",
+  "This is above the daily limit, so someone new needs both devices. A saved recipient needs one.":
+    "Bu, günlük limitin üstünde. Yeni biri için iki cihaz gerekir, kayıtlı alıcı için tek cihaz yeter.",
+  "To the saved recipient, one device": "Kayıtlı alıcıya, tek cihazla",
+  "To someone new, both devices": "Yeni birine, iki cihazla",
+  "Paid 500 test XLM.": "500 test XLM ödendi.",
+  "Announce a larger payment": "Büyük bir ödemeyi duyur",
+  "One device may announce 500 to someone new. It waits 24 hours, so the owner can take it back.":
+    "Tek cihaz, yeni birine 500'lük ödeme duyurabilir. Ödeme 24 saat bekler, sahibi geri alabilir.",
+  "Announce 500, one device": "500 duyur, tek cihazla",
+  "Announced. Nothing is paid yet.": "Duyuruldu. Henüz ödeme yapılmadı.",
+  "Working. This can take half a minute.": "Çalışıyor. Yarım dakika sürebilir.",
+  "Waiting payments": "Bekleyen ödemeler",
+  "{amount} test XLM": "{amount} test XLM",
+  to: "alıcı:",
+  "One device can send it from {time}": "Tek cihaz şu andan sonra gönderebilir: {time}",
+  "Cancel it": "İptal et",
+  "Cancel everything waiting": "Bekleyen her şeyi iptal et",
+  "Read the list again": "Listeyi yeniden oku",
+  "Cancelled. It can no longer be sent.": "İptal edildi. Artık gönderilemez.",
+  "Everything that waited is cancelled.": "Bekleyen her şey iptal edildi.",
+  "The waiting payments could not be read, so there may be some. You can still cancel all of them.":
+    "Bekleyen ödemeler okunamadı, bu yüzden bekleyen olabilir. Yine de hepsini iptal edebilirsin.",
+  "A package your vault watches has an open incident. Until it is closed, cancel one payment at a time.":
+    "Kasanın izlediği bir pakette açık olay var. Kapanana kadar ödemeleri tek tek iptal et.",
+  "A cancellation needs both devices, so a thief with one of them cannot stop you.":
+    "İptal iki cihaz ister, bu yüzden tek cihazı ele geçiren hırsız seni durduramaz.",
+  "The vault refuses: 500 is above the daily limit of 100 for one device.":
+    "Kasa reddediyor: 500, tek cihazın günlük 100 limitinin üstünde.",
+  "The vault refuses: a package it watches has an incident.":
+    "Kasa reddediyor: izlediği bir pakette olay var.",
+  "The vault refuses: a package it watches has an open incident. Until it is closed, cancel one payment at a time.":
+    "Kasa reddediyor: izlediği bir pakette açık olay var. Kapanana kadar ödemeleri tek tek iptal et.",
+  "The vault refuses: this payment does not wait any more.":
+    "Kasa reddediyor: bu ödeme artık beklemiyor.",
+  "Varial is not installed in this browser. Get it at varialwallet.com.":
+    "Bu tarayıcıda Varial kurulu değil. varialwallet.com adresinden kurabilirsin.",
+  "Varial did not share an address.": "Varial adres paylaşmadı.",
+  "Switch Varial to Test Net, then connect again.": "Varial'ı Test Net'e al, sonra yeniden bağlan.",
+  "Varial did not sign.": "Varial imzalamadı.",
+  "Transaction {hash} failed.": "{hash} işlemi başarısız oldu.",
+  "The browser blocked the approval window. Allow pop-ups for this site.":
+    "Tarayıcı onay penceresini engelledi. Bu site için açılır pencerelere izin ver.",
+  "The approval window was closed.": "Onay penceresi kapatıldı.",
+  "The approval page refused: {reason}.": "Onay sayfası reddetti: {reason}.",
+  "The approval page does not load. Close its window and try again.":
+    "Onay sayfası yüklenmiyor. Penceresini kapatıp tekrar dene.",
+
+  // The state of the watch
+  "On watch right now": "Şu an nöbette",
+  Watchers: "Gözcüler",
+  "Vercel, every minute": "Vercel, her dakika",
+  "GitHub Actions, every five minutes": "GitHub Actions, beş dakikada bir",
+  "Watched packages": "İzlenen paketler",
+  "Proven incidents": "Kanıtlanmış olaylar",
+  "on an earlier registry": "önceki bir kayıt sözleşmesinde",
+  "Contracts on testnet": "Testnet'teki sözleşmeler",
+  Registry: "Kayıt sözleşmesi",
+  "Account policy": "Hesap politikası",
+  "Passkey verifier": "Geçiş anahtarı doğrulayıcısı",
+  "Registry for the replay": "Canlandırmanın kayıt sözleşmesi",
+  "None recorded when this page was built.": "Bu sayfa hazırlanırken kayıtlı olay yoktu.",
+  "Asking testnet": "Testnet'e soruluyor",
+  "Testnet does not answer right now": "Testnet şu an yanıt vermiyor",
+  Watching: "Nöbette",
+  Silent: "Sessiz",
+  "No sign of life yet": "Henüz yaşam belirtisi yok",
+  "seen {ago}": "son görülme {ago}",
+  "less than a minute ago": "bir dakikadan az önce",
+  "{minutes} min ago": "{minutes} dk önce",
+  "{hours} h ago": "{hours} sa önce",
+  "Incident open": "Olay açık",
+  "Claim open": "İddia açık",
+  "Quiet now": "Şu an sakin",
+  "No incident so far": "Bugüne kadar olay yok",
+  "1 incident so far": "Bugüne kadar 1 olay",
+  "{count} incidents so far": "Bugüne kadar {count} olay",
+  "Fusebell proves that a release was not authorised, and protects smart accounts that carry its policy. It runs on Stellar testnet.":
+    "Fusebell bir sürümün yetkisiz olduğunu kanıtlar ve politikasını taşıyan akıllı hesapları korur. Stellar testnet'te çalışır.",
+  "Source code": "Kaynak kod",
+  "Threat model": "Tehdit modeli",
+  "npm package": "npm paketi",
 
   // Failures
   "This page could not load its next part. Reload it and try again.":

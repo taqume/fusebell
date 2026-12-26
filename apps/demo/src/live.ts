@@ -20,6 +20,7 @@ import {
 import axios from "../data/axios-1.14.1.json";
 import nx from "../data/nx-devkit-21.5.0.json";
 import npmKeys from "../data/npm-keys.json";
+import { Problem } from "./language.js";
 import deployment from "../../../deployment.json";
 import { runAttack, type AttackEvent } from "./attack.js";
 
@@ -55,10 +56,10 @@ export async function askContract(signature: string): Promise<string | null> {
     integrity: utf8(axios.integrity),
     signature: fromHex(signature),
   });
-  if (!simulation) throw new Error("The contract gave no answer.");
+  if (!simulation) throw new Problem("The contract gave no answer.");
   if (!("error" in simulation)) return null;
   const reason = simulation.error.split("\n", 1)[0]!;
-  if (!WRONG_SIGNATURE.test(reason)) throw new Error(`The contract could not check it: ${reason}`);
+  if (!WRONG_SIGNATURE.test(reason)) throw new Problem("The contract could not check it: {reason}", { reason });
   return reason;
 }
 
@@ -82,7 +83,7 @@ export async function inspectPackage(text: string): Promise<PackageReport> {
   const [pkg, keys] = await Promise.all([getPackage(name, request), savedKeys()]);
   const version = pkg!.tags[wanted] ?? wanted;
   const release = pkg!.releases.find((candidate) => candidate.version === version);
-  if (!release) throw new Error(`npm does not list ${name}@${version}.`);
+  if (!release) throw new Problem("npm does not list {release}.", { release: `${name}@${version}` });
   const { stable, recorded } = measureCoverage(pkg!);
   return {
     name,

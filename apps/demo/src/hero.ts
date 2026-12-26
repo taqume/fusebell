@@ -3,9 +3,8 @@ import { get } from "./dom.js";
 import { locale, write } from "./language.js";
 import { startRope } from "./rope.js";
 
-/** The bell that a visitor can ring, and the command to copy. */
+/** The bell that a visitor can ring, and the commands to copy. */
 
-const COMMAND = "npx fusebell init";
 const reportFee = () =>
   Number(evidence.measured.reportFee).toLocaleString(locale(), { maximumFractionDigits: 7 });
 
@@ -71,14 +70,16 @@ export function startHero(): void {
       .catch(() => {});
   if (!calm && document.createElement("canvas").getContext("webgl2")) setTimeout(() => void load(), 200);
 
-  const copied = get("#copied");
-  get("#copy").addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(COMMAND);
-      write(copied, "Copied");
-    } catch {
-      write(copied, "Select it to copy");
-    }
-    setTimeout(() => write(copied, "Copy"), 2_500);
-  });
+  for (const button of document.querySelectorAll<HTMLElement>("[data-copy]")) {
+    const copied = button.querySelector("span")!;
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy!);
+        write(copied, "Copied");
+      } catch {
+        write(copied, "Select it to copy");
+      }
+      setTimeout(() => write(copied, "Copy"), 2_500);
+    });
+  }
 }

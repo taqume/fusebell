@@ -2,6 +2,7 @@ import evidence from "../../../docs/evidence.json";
 import { actionButton, type Action } from "./action.js";
 import { openApproval, type NewPasskey } from "./approval.js";
 import { addressLink, get, make, transactionLink } from "./dom.js";
+import { amount, follow, say, type Message } from "./language.js";
 import type { Vault } from "./vault-live.js";
 import { showWaiting } from "./waiting.js";
 
@@ -19,7 +20,7 @@ let vault: Vault | null = null;
 const buttons: HTMLButtonElement[][] = [];
 
 /** Fills in a line of the vault's account. */
-function show(line: "first" | "second" | "limit" | "payment" | "balance", text: string): void {
+function show(line: "first" | "second" | "limit" | "payment" | "balance", text: Node): void {
   // A new element, so that a second payment is seen to arrive as well.
   const old = get(`#own-${line}`);
   const value = make(old.localName as "b" | "dd", { id: old.id, className: "known" }, text);
@@ -28,13 +29,30 @@ function show(line: "first" | "second" | "limit" | "payment" | "balance", text: 
 
 let balance = 0;
 
-function showBalance(amount: number): void {
-  balance = amount;
-  show("balance", balance.toLocaleString("en-US"));
+function showBalance(value: number): void {
+  balance = value;
+  show("balance", follow(() => amount(value)));
 }
 
 function unlock(step: number): void {
   for (const button of buttons[step] ?? []) button.disabled = false;
+}
+
+const steps: HTMLElement[] = [];
+
+/** Opens one step and closes the others. What came out of a finished one stays readable. */
+function openStep(step: number): void {
+  for (const [i, item] of steps.entries()) {
+    item.toggleAttribute("data-open", i === step);
+    item.querySelector("h4 button")!.ariaExpanded = String(i === step);
+  }
+}
+
+/** The step is done, and its outcome is what the next one needs. */
+function goOn(step: number): void {
+  steps[step - 1]!.toggleAttribute("data-done", true);
+  unlock(step);
+  openStep(step);
 }
 
 /** A finished vault keeps its two devices, so the steps before it are over. */
@@ -43,43 +61,45 @@ function lockBefore(step: number): void {
 }
 
 /** Returns the line that shows the outcome of the step's buttons. */
-function addStep(title: string, text: string, actions: Action[], ...below: Node[]): HTMLElement {
+function addStep(title: Message, text: Message, actions: Action[], ...below: Node[]): HTMLElement {
   const result = make("p", { className: "result", tabIndex: -1 });
   result.setAttribute("role", "status");
   const row = actions.map((action) => actionButton(action, result));
   for (const button of row) button.disabled = true;
   buttons.push(row);
-  get("#vault-steps").append(
+  const own = steps.length;
+  const heading = make("button", { type: "button", className: "step-title" }, say(title));
+  heading.addEventListener("click", () => openStep(own));
+  const item = make(
+    "li",
+    {},
+    make("h4", {}, heading),
     make(
-      "li",
-      {},
-      make(
-        "div",
-        {},
-        make("h3", {}, title),
-        make("p", {}, text),
-        make("div", { className: "buttons" }, ...row),
-        result,
-        ...below,
-      ),
+      "div",
+      { className: "fold" },
+      make("div", {}, make("p", {}, say(text)), make("div", { className: "buttons" }, ...row)),
     ),
+    result,
+    ...below,
   );
+  steps.push(item);
+  get("#vault-steps").append(item);
   return result;
 }
 
 export function startVault(): void {
   addStep(
     "Connect Varial",
-    "Your existing Stellar key becomes the first device. It only signs, no money leaves your account. Set Varial to Test Net.",
+    "Your Stellar key becomes the first device. It only signs, so none of your money moves. Set Varial to Test Net.",
     [
       {
         label: "Connect Varial",
         run: async () => {
           owner = await (await load()).connectVarial();
-          show("first", "Varial");
-          return ["First device: ", addressLink(owner)];
+          show("first", document.createTextNode("Varial"));
+          return [say("First device:"), " ", addressLink(owner)];
         },
-        done: () => unlock(1),
+        done: () => goOn(1),
       },
     ],
   );
@@ -91,28 +111,28 @@ export function startVault(): void {
         label: "Create passkey",
         run: async () => {
           passkey = await openApproval().create();
-          show("second", "Passkey");
-          return ["Second device: a passkey on the approval page."];
+          show("second", say("Passkey"));
+          return [say("Second device: a passkey on the approval page.")];
         },
-        done: () => unlock(2),
+        done: () => goOn(2),
       },
     ],
   );
   addStep(
     "Build the vault",
-    "It holds 2,000 test XLM and watches @stellar/stellar-sdk. One device may send 100 a day to new recipients, and any amount to one saved recipient.",
+    "It holds 2,000 test XLM and watches @stellar/stellar-sdk. One device may send 100 a day to someone new.",
     [
       {
         label: "Build vault",
         run: async () => {
           vault = await (await load()).buildVault(owner, passkey!, WATCHED);
           showBalance(2_000);
-          show("limit", "100 a day");
-          return ["Your vault: ", addressLink(vault.address)];
+          show("limit", say("100 a day"));
+          return [say("Your vault:"), " ", addressLink(vault.address)];
         },
         done: () => {
           lockBefore(3);
-          unlock(3);
+          goOn(3);
           unlock(4);
         },
       },
@@ -125,16 +145,16 @@ export function startVault(): void {
       const to = saved ? vault!.saved : await live.newRecipient();
       const hash = await live.pay(vault!, to, approval);
       showBalance(balance - 500);
-      show("payment", "Paid");
-      return ["Paid 500 test XLM. ", transactionLink(hash)];
+      show("payment", say("Paid"));
+      return [say("Paid 500 test XLM."), " ", transactionLink(hash)];
     } catch (error) {
-      if ((error as Error).message.startsWith("The vault refuses")) show("payment", "Refused");
+      if ((error as Error).message.startsWith("The vault refuses")) show("payment", say("Refused"));
       throw error;
     } finally {
       approval?.close();
     }
   };
-  addStep("Pay 500 test XLM", "500 is above the daily limit for new recipients, so they need both devices. The saved recipient does not.", [
+  addStep("Pay 500 test XLM", "This is above the daily limit, so someone new needs both devices. A saved recipient needs one.", [
     { label: "To the saved recipient, one device", run: pay(1, true) },
     { label: "To someone new, one device", run: pay(1, false) },
     { label: "To someone new, both devices", run: pay(2, false) },
@@ -142,7 +162,7 @@ export function startVault(): void {
   const waiting = make("div", { className: "waiting-payments" });
   const result = addStep(
     "Announce a larger payment",
-    "One device may announce 500 to someone new. It waits 24 hours, so the owner has time to see it and take it back.",
+    "One device may announce 500 to someone new. It waits 24 hours, so the owner can take it back.",
     [
       {
         label: "Announce 500, one device",
@@ -150,11 +170,12 @@ export function startVault(): void {
           const live = await load();
           const hash = await live.queue(vault!, await live.newRecipient());
           await showWaiting(vault!, waiting, result);
-          return ["Announced. Nothing is paid yet. ", transactionLink(hash)];
+          return [say("Announced. Nothing is paid yet."), " ", transactionLink(hash)];
         },
       },
     ],
     waiting,
   );
   unlock(0);
+  openStep(0);
 }

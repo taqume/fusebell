@@ -24,6 +24,7 @@ import { getNetwork, isConnected, requestAccess, signAuthEntry } from "@stellar/
 import { Address, Keypair, Operation, type xdr } from "@stellar/stellar-sdk/base";
 import deployment from "../../../deployment.json";
 import type { ApprovalWindow, NewPasskey } from "./approval.js";
+import { Problem, type Message } from "./language.js";
 import { recordState, server } from "./live.js";
 
 /** A vault with the visitor's own keys. A throwaway key of this page pays all fees. */
@@ -50,13 +51,13 @@ export interface Vault {
 
 export async function connectVarial(): Promise<string> {
   if (!(await isConnected()).isConnected) {
-    throw new Error("Varial is not installed in this browser. Get it at varialwallet.com.");
+    throw new Problem("Varial is not installed in this browser. Get it at varialwallet.com.");
   }
   const { address, error } = await requestAccess();
-  if (error || !address) throw new Error("Varial did not share an address.");
+  if (error || !address) throw new Problem("Varial did not share an address.");
   const { networkPassphrase } = await getNetwork();
   if (networkPassphrase !== TESTNET.networkPassphrase) {
-    throw new Error("Switch Varial to Test Net, then connect again.");
+    throw new Problem("Switch Varial to Test Net, then connect again.");
   }
   return address;
 }
@@ -69,7 +70,7 @@ const varial = (address: string): DelegatedSigner => ({
       networkPassphrase: TESTNET.networkPassphrase,
       address,
     });
-    if (error || !signedAuthEntry) throw new Error("Varial did not sign.");
+    if (error || !signedAuthEntry) throw new Problem("Varial did not sign.");
     return { signature: fromBase64(signedAuthEntry), publicKey: address };
   },
 });
@@ -102,7 +103,7 @@ export async function buildVault(
   await Promise.all(accounts.map((account) => requestTestMoney(server, account)));
   const send = async (operation: xdr.Operation) => {
     const receipt = await invoke(server, TESTNET.networkPassphrase, payer, operation);
-    if (!receipt.succeeded) throw new Error(`Transaction ${receipt.hash} failed.`);
+    if (!receipt.succeeded) throw new Problem("Transaction {hash} failed.", { hash: receipt.hash });
     return receipt;
   };
   const first = varial(owner);
@@ -132,12 +133,13 @@ export async function buildVault(
 }
 
 /** What the policy's refusals mean here. */
-const REFUSALS: Record<string, string> = {
-  NotQueued: "500 is above the daily limit of 100 for one device.",
-  Caution: "a package it watches has an incident.",
-  Incident: "a package it watches has an incident.",
-  IncidentOpen: "a package it watches has an open incident. Until it is closed, cancel one payment at a time.",
-  NotFound: "this payment does not wait any more.",
+const REFUSALS: Record<string, Message> = {
+  NotQueued: "The vault refuses: 500 is above the daily limit of 100 for one device.",
+  Caution: "The vault refuses: a package it watches has an incident.",
+  Incident: "The vault refuses: a package it watches has an incident.",
+  IncidentOpen:
+    "The vault refuses: a package it watches has an open incident. Until it is closed, cancel one payment at a time.",
+  NotFound: "The vault refuses: this payment does not wait any more.",
 };
 
 /** Sends an order to the vault. With an approval window, both devices sign. */
@@ -161,7 +163,7 @@ async function order(
     if (!(error instanceof CallRefused)) throw error;
     const names = error.errors.map((code) => policyContract.Errors[code as 1]?.message as string);
     const reason = names.map((name) => REFUSALS[name]).find(Boolean);
-    throw reason ? new Error(`The vault refuses: ${reason}`) : error;
+    throw reason ? new Problem(reason) : error;
   }
 }
 

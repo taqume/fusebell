@@ -1,5 +1,6 @@
 import { get } from "./dom.js";
 import { LANGUAGES, chooseLanguage, currentLanguage, isLanguage, onLanguage } from "./language.js";
+import { onPanel, openPanel } from "./tabs.js";
 
 /** The bar at the top: where the visitor is, the way to the other parts, and the language. */
 
@@ -51,14 +52,21 @@ export function startBar(): void {
 
   // The part that crosses the middle of the screen is where the visitor is.
   const links = bar.querySelectorAll<HTMLAnchorElement>("nav a");
+  let place = "";
+  const mark = () => {
+    const id = place === "work" ? openPanel() : place;
+    for (const link of links) {
+      if (link.hash === `#${id}`) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    }
+  };
+  onPanel(mark);
   const here = new IntersectionObserver(
     (entries) => {
       const part = entries.find(({ isIntersecting }) => isIntersecting)?.target;
       if (!part) return;
-      for (const link of links) {
-        if (link.hash === `#${part.id}`) link.setAttribute("aria-current", "true");
-        else link.removeAttribute("aria-current");
-      }
+      place = part.id;
+      mark();
     },
     { rootMargin: "-45% 0px -54%" },
   );

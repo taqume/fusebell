@@ -1,6 +1,7 @@
 import deployment from "../../../deployment.json";
 import evidence from "../../../docs/evidence.json";
-import { addressLink, count, facts, get, make, transactionLink } from "./dom.js";
+import { addressLink, facts, get, make, transactionLink } from "./dom.js";
+import { follow, locale, say, t, write, type Message } from "./language.js";
 
 /** The watchers' last signs of life, proven incidents and the contracts. */
 
@@ -17,13 +18,13 @@ interface Incident {
 const SILENT_AFTER_MS = 20 * 60_000;
 
 const date = (iso: string) =>
-  new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+  new Date(iso).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
 
 function ago(at: Date): string {
   const minutes = Math.round((Date.now() - at.getTime()) / 60_000);
-  if (minutes < 1) return "less than a minute ago";
-  if (minutes < 120) return `${minutes} min ago`;
-  return `${Math.round(minutes / 60)} h ago`;
+  if (minutes < 1) return t("less than a minute ago");
+  if (minutes < 120) return t("{minutes} min ago", { minutes });
+  return t("{hours} h ago", { hours: Math.round(minutes / 60) });
 }
 
 async function showWatchers(): Promise<void> {
@@ -35,16 +36,27 @@ async function showWatchers(): Promise<void> {
         const beat = await heartbeat(address);
         const silent = !beat || Date.now() - beat.at.getTime() > SILENT_AFTER_MS;
         cell.className = silent || beat.status !== "ok" ? "problem" : "alive";
-        cell.textContent = beat
-          ? `${silent ? "Silent" : beat.status === "ok" ? "Watching" : beat.status}, last sign of life ${ago(beat.at)}`
-          : "No sign of life yet";
+        if (!beat) {
+          write(cell, "No sign of life yet");
+          return;
+        }
+        // Another status is the watcher's own word for what is wrong.
+        const state = silent ? say("Silent") : beat.status === "ok" ? say("Watching") : beat.status;
+        cell.replaceChildren(state, ", ", say("seen {ago}", { ago: () => ago(beat.at) }));
       } catch {
         cell.className = "problem";
-        cell.textContent = "Testnet does not answer right now";
+        write(cell, "Testnet does not answer right now");
       }
     }),
   );
 }
+
+const describePast = (incidents: number) =>
+  incidents === 0
+    ? say("No incident so far")
+    : incidents === 1
+      ? say("1 incident so far")
+      : say("{count} incidents so far", { count: incidents });
 
 async function showPackages(): Promise<void> {
   const { recordState } = await import("./live.js");
@@ -54,13 +66,12 @@ async function showPackages(): Promise<void> {
       try {
         const record = await recordState(ref);
         if (!record) throw new Error(`${ref.name} has no record`);
-        const alarm = record.open ? "Incident open" : record.pending ? "Claim open" : "";
-        cell.className = alarm ? "problem" : "alive";
-        const past = record.count ? count(record.count, "incident") : "No incident";
-        cell.textContent = `${alarm || "Quiet now"}. ${past} so far`;
+        cell.className = record.open || record.pending ? "problem" : "alive";
+        const now = record.open ? "Incident open" : record.pending ? "Claim open" : "Quiet now";
+        cell.replaceChildren(say(now), ". ", describePast(record.count));
       } catch {
         cell.className = "problem";
-        cell.textContent = "Testnet does not answer right now";
+        write(cell, "Testnet does not answer right now");
       }
     }),
   );
@@ -68,55 +79,41 @@ async function showPackages(): Promise<void> {
 
 export function startStatus(): void {
   const incidents = (evidence as { incidents?: Incident[] }).incidents ?? [];
-  const contracts: [string, string][] = [
+  const contracts: [Message, string][] = [
     ["Registry", deployment.registry],
     ["Account policy", deployment.policy],
     ["Passkey verifier", deployment.passkeyVerifier],
     ["Registry for the replay", deployment.replayRegistry],
   ];
+  const asking = (id: string) => make("span", { id }, say("Asking testnet"));
+  const part = (title: Message, content: Node) => make("div", {}, make("h3", {}, say(title)), content);
   get("#status-body").append(
-    make(
-      "div",
-      { className: "card" },
-      make("h3", {}, "Watchers"),
-      facts(
-        evidence.watchers.map(({ name }, i) => [
-          name,
-          make("span", { id: `watcher-${i}` }, "Asking testnet"),
-        ]),
-      ),
+    part(
+      "Watchers",
+      facts(evidence.watchers.map(({ name }, i) => [say(name as Message), asking(`watcher-${i}`)])),
     ),
-    make(
-      "div",
-      { className: "card" },
-      make("h3", {}, "Watched packages"),
-      facts(
-        evidence.packages.map(({ name }, i) => [
-          name,
-          make("span", { id: `record-${i}` }, "Asking testnet"),
-        ]),
-      ),
+    part(
+      "Watched packages",
+      facts(evidence.packages.map(({ name }, i) => [document.createTextNode(name), asking(`record-${i}`)])),
     ),
-    make(
-      "div",
-      { className: "card" },
-      make("h3", {}, "Proven incidents"),
+    part(
+      "Proven incidents",
       incidents.length
         ? facts(
-            incidents.map(({ registry, package: name, version, at, hash }) => {
-              const where = registry === deployment.registry ? "" : ", on an earlier registry";
-              const text = `${name} ${version}${where}. `;
-              return [date(at), make("span", {}, text, transactionLink(hash))];
-            }),
+            incidents.map(({ registry, package: name, version, at, hash }) => [
+              follow(() => date(at)),
+              make(
+                "span",
+                {},
+                `${name} ${version} `,
+                ...(registry === deployment.registry ? [] : [say("on an earlier registry"), " "]),
+                transactionLink(hash),
+              ),
+            ]),
           )
-        : make("p", {}, "None recorded when this page was built."),
+        : make("p", {}, say("None recorded when this page was built.")),
     ),
-    make(
-      "div",
-      { className: "card" },
-      make("h3", {}, "Contracts on testnet"),
-      facts(contracts.map(([name, address]) => [name, addressLink(address)])),
-    ),
+    part("Contracts on testnet", facts(contracts.map(([name, address]) => [name, addressLink(address)]))),
   );
   const seen = new IntersectionObserver(([entry]) => {
     if (!entry?.isIntersecting) return;

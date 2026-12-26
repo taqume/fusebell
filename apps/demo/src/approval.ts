@@ -1,5 +1,6 @@
 import deployment from "../../../deployment.json";
 import { wait } from "./dom.js";
+import { Problem } from "./language.js";
 
 /** Talks to the approval page, which runs on another domain and keeps the passkey. */
 
@@ -28,7 +29,7 @@ export interface ApprovalWindow {
 /** Call it directly in a click handler. A browser blocks windows that open any later. */
 export function openApproval(): ApprovalWindow {
   const page = window.open(ORIGIN, "fusebell-approval", "popup,width=480,height=720");
-  if (!page) throw new Error("The browser blocked the approval window. Allow pop-ups for this site.");
+  if (!page) throw new Problem("The browser blocked the approval window. Allow pop-ups for this site.");
 
   let isReady: () => void;
   const ready = new Promise<void>((resolve) => (isReady = resolve));
@@ -47,18 +48,18 @@ export function openApproval(): ApprovalWindow {
         if (!page.closed) return;
         clearInterval(timer);
         // The answer and the closing arrive almost together, and the answer has to win.
-        setTimeout(() => reject(new Error("The approval window was closed.")), 300);
+        setTimeout(() => reject(new Problem("The approval window was closed.")), 300);
       }, 300);
     });
     const reply = new Promise<T>((resolve, reject) => {
       answer = (data) =>
         data.type === expected
           ? resolve(data as T)
-          : reject(new Error(`The approval page refused: ${data.reason}.`));
+          : reject(new Problem("The approval page refused: {reason}.", { reason: String(data.reason) }));
     });
     try {
       const silent = wait(READY_TIMEOUT_MS).then(() => {
-        throw new Error("The approval page does not load. Close its window and try again.");
+        throw new Problem("The approval page does not load. Close its window and try again.");
       });
       await Promise.race([ready, closed, silent]);
       page.postMessage(message, ORIGIN);

@@ -191,6 +191,91 @@ test("the light along the steps never stops or turns back, and the titles stay",
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
 });
 
+test("the three ways in open one at a time, also from a link and with the keyboard", async ({ page }) => {
+  await page.goto(DEMO);
+  const [first, wallet, vault] = ["#package", "#wallet", "#vault"].map((id) => page.locator(id));
+  await expect(first).toBeVisible();
+  await expect(vault).toBeHidden();
+  await page.getByRole("tab", { name: "I install packages" }).press("ArrowRight");
+  await expect(wallet).toBeVisible();
+  await expect(first).toBeHidden();
+  await page.getByRole("link", { name: "Your vault" }).click();
+  await expect(vault).toBeInViewport();
+  await expect(wallet).toBeHidden();
+  await expect(page.locator('nav a[href="#vault"]')).toHaveAttribute("aria-current", "true");
+  // Only the step whose turn it is lies open.
+  await expect(page.locator("#vault-steps .buttons:visible")).toHaveCount(1);
+});
+
+for (const language of ["en", "tr", "es"]) {
+  test(`every text fits on a small phone in ${language}`, async ({ context, page }) => {
+    // The layout is tested here, so the contract's refusal does not have to come from testnet.
+    await context.route("https://soroban-testnet.stellar.org/**", (route) => {
+      const { id, method } = route.request().postDataJSON();
+      if (method !== "simulateTransaction") return route.fallback();
+      const result = { error: "HostError: Error(Crypto, InvalidInput)", latestLedger: 2 ** 31, events: [] };
+      return route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: { jsonrpc: "2.0", id, result },
+      });
+    });
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`${DEMO}/?lang=${language}`);
+    await page.locator("#tiles").scrollIntoViewIfNeeded();
+    await page.locator("#change").click();
+    await expect(page.locator("#proof-answer")).toHaveAttribute("data-state", "refused", ANSWER);
+    for (const tab of ["#tab-package", "#tab-wallet", "#tab-vault"]) {
+      await page.locator(tab).click();
+      const outside = await page.evaluate(() => {
+        const nodes = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        const found = [];
+        while (nodes.nextNode()) {
+          const element = nodes.currentNode.parentElement;
+          if (!nodes.currentNode.nodeValue.trim() || element.closest(".unseen, .address")) continue;
+          range.selectNodeContents(nodes.currentNode);
+          const { left, right } = range.getBoundingClientRect();
+          // A broken seal and the steps of the theft that are not shown take no room.
+          if (element.checkVisibility({ visibilityProperty: true }) && (left < 0 || right > innerWidth)) {
+            found.push(nodes.currentNode.nodeValue);
+          }
+        }
+        return found;
+      });
+      expect(outside).toEqual([]);
+    }
+    await expectNoSidewaysScroll(page);
+  });
+}
+
+test("no English text is left in the other languages", async ({ page }) => {
+  const read = async (language) => {
+    await page.goto(`${DEMO}/?lang=${language}`);
+    await page.waitForSelector("#status-body dl");
+    await page.locator("#package-form").scrollIntoViewIfNeeded();
+    await page.waitForSelector(".covered", ANSWER);
+    return page.evaluate(() => {
+      const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const texts = new Set();
+      while (nodes.nextNode()) {
+        const { nodeValue, parentElement } = nodes.currentNode;
+        const written = !parentElement.closest("script, code, .address, .tiles, #languages, textarea");
+        if (written && / /.test(nodeValue.trim())) texts.add(nodeValue.replace(/\s+/g, " ").trim());
+      }
+      return [...texts];
+    });
+  };
+  const english = await read("en");
+  expect(english.length).toBeGreaterThan(80);
+  // A package with its version is a name.
+  const names = /^(@?[\w/-]+ \d+\.\d+\.\d+|\d\d:\d\d:\d\d UTC)$/;
+  for (const language of ["tr", "es"]) {
+    const texts = await read(language);
+    expect(texts.filter((text) => english.includes(text) && !names.test(text))).toEqual([]);
+  }
+});
+
 test("a part of the page appears when a visitor scrolls to it, and its clock starts then", async ({ page }) => {
   await page.goto(DEMO);
   const moment = page.locator(".moment > .track");
@@ -312,14 +397,14 @@ test("a package's publishers and records are shown", async ({ context, page, pro
     };
     return route.fulfill({ headers, json });
   });
-  await page.goto(DEMO);
+  await page.goto(`${DEMO}/#package`);
   const answer = page.locator("#package-answer");
   await page.getByRole("button", { name: "Check", exact: true }).click();
   await expect(answer).toContainText("2 accounts: alice, <b>bob</b>");
   await expect(answer).toContainText("Valid");
-  await expect(answer).toContainText("1 of 1 stable releases (100%)");
+  await expect(answer).toContainText("1 of 1 stable releases");
   await expect(page.locator("#measured")).toHaveText(/^\d+ of \d+ npm packages .*Measured on \d+ \w+ 2026$/);
-  await expect(answer).toContainText("does not offer its dependency rule");
+  await expect(answer).toContainText("that needs 10 releases since the first record, and there are 1");
   await expect(answer).toContainText("github.com/stellar/js-stellar-sdk, GitHub's number 33684726");
 
   recordsAnswer = false;
@@ -334,7 +419,7 @@ test("a wrong package name is told apart from a silent npm", async ({ context, p
   await context.route("https://registry.npmjs.org/**", (route) =>
     route.fulfill({ status, headers: { "access-control-allow-origin": "*" }, body: "{}" }),
   );
-  await page.goto(DEMO);
+  await page.goto(`${DEMO}/#package`);
   const answer = page.locator("#package-answer");
   await page.getByLabel("Package name").fill("no-such-package");
   await page.keyboard.press("Enter");
@@ -445,10 +530,11 @@ test("a vault with Varial and a passkey pays someone new only with both", async 
     const close = window.close.bind(window);
     window.close = () => setTimeout(close, 1_500);
   }, APPROVE);
-  await page.goto(DEMO);
+  await page.goto(`${DEMO}/#vault`);
   const step = (title) =>
     page.locator("#vault-steps li").filter({ has: page.getByRole("heading", { name: title }) });
-  const press = (name) => page.getByRole("button", { name }).click();
+  // The title of a step opens it, and the button below may have the same words.
+  const press = (name) => page.locator(".fold").getByRole("button", { name }).click();
   const account = page.locator("#own");
   await expect(account.locator("dd")).toHaveText(["Not connected", "Not created", "No vault yet", "Not sent yet"]);
 
@@ -495,6 +581,7 @@ test("a vault with Varial and a passkey pays someone new only with both", async 
   // One device announces two payments. Both are taken back, one alone and one with everything.
   const larger = step("Announce a larger payment");
   const waiting = page.locator(".waiting-payments");
+  await button("Announce a larger payment").click();
   await expect(waiting).toBeEmpty();
   await button("Announce 500, one device").click();
   await expect(larger).toContainText("Announced.", { timeout: 60_000 });

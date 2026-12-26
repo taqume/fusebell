@@ -194,7 +194,7 @@ function fitLanguage(): void {
 function show({ step, hash }: AttackEvent, moving = !calm.matches): void {
   const { lines = {}, moves = {}, coin } = STEPS[step];
   const item = get(`[data-step="${step}"]`);
-  item.querySelector(".tell")!.append(transactionLink(hash, say("Transaction")));
+  item.querySelector(".tell")!.append(transactionLink(hash));
   fitLanguage();
   // During the recording the lead is already on its way, so that it never stops.
   fillTo(ORDER.indexOf(step) + ("playing" in board.dataset ? 1 : 0));

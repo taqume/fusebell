@@ -1,7 +1,7 @@
 /** Lets the parts of the page appear when a visitor scrolls to them. */
 
 const PARTS =
-  "#roles-title, .roles > *, .moment > *, .split > *, #status-title, #status-body > *";
+  ".moment > *, #proof .split > *, #work-title, .tabs, #status-title, #status-body > *";
 
 export function startArrivals(): void {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;

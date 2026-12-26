@@ -1,12 +1,14 @@
 import axios from "../data/axios-1.14.1.json";
 import nx from "../data/nx-devkit-21.5.0.json";
 import { explain, get, make } from "./dom.js";
+import { follow, say, write, type Message } from "./language.js";
 
 /** The visitor edits npm's signature, and the contract on testnet answers. */
 
 const PAUSE_MS = 500;
 const field = get<HTMLTextAreaElement>("#signature");
 const tiles = get("#tiles");
+const section = get("#proof");
 const answer = get("#proof-answer");
 const verdict = get("#proof-answer .verdict");
 const detail = get("#proof-answer .detail");
@@ -17,10 +19,12 @@ let timer = 0;
 
 type State = "idle" | "asking" | "valid" | "refused" | "unknown";
 
-function show(state: State, title: string, text = ""): void {
+function show(state: State, title: Message, text: Node | string = ""): void {
   answer.dataset.state = state;
-  verdict.textContent = title;
-  detail.textContent = text;
+  // The light stays as it was while the contract thinks.
+  if (state !== "asking") section.dataset.scene = state === "refused" ? "broken" : "whole";
+  write(verdict, title);
+  detail.replaceChildren(text);
 }
 
 async function ask(): Promise<void> {
@@ -30,22 +34,24 @@ async function ask(): Promise<void> {
     show(
       "unknown",
       "This is not a signature yet",
-      `The contract takes 128 characters from 0 to 9 and a to f. This text has ${signature.length} characters.`,
+      say("The contract takes 128 characters from 0 to 9 and a to f. This text has {count} characters.", {
+        count: signature.length,
+      }),
     );
     return;
   }
-  show("asking", "Asking the contract on testnet");
+  show("asking", "Asking the contract");
   try {
     const { askContract } = await import("./live.js");
     const refusal = await askContract(signature);
     if (own !== question) return;
     if (refusal === null) {
-      show("valid", "The contract accepts it", "npm signed exactly this file of axios 1.14.1.");
+      show("valid", "Accepted", say("npm signed exactly this file of axios 1.14.1."));
     } else {
-      show("refused", "The contract refuses it", `Its own words: ${refusal}`);
+      show("refused", "Refused", say("The contract's own words: {words}", { words: refusal }));
     }
   } catch (error) {
-    if (own === question) show("unknown", "No answer", explain(error));
+    if (own === question) show("unknown", "No answer", follow(() => explain(error)));
   }
 }
 
@@ -63,6 +69,9 @@ function askSoon(): void {
   question++;
   clearTimeout(timer);
   showTiles();
+  // The wax cracks under the hand. The contract decides whether it breaks.
+  answer.toggleAttribute("data-changed", field.value !== axios.signature);
+  show("asking", "Asking the contract");
   timer = window.setTimeout(() => void ask(), PAUSE_MS);
 }
 
@@ -80,8 +89,9 @@ let next = axios.signature.length >> 1;
 export function startProof(): void {
   field.value = axios.signature;
   showTiles();
-  get("#proof-file").textContent =
-    `Signed text: ${axios.name}@${axios.version}:${axios.integrity}`;
+  write(get("#proof-file"), "Signed text: {text}", {
+    text: `${axios.name}@${axios.version}:${axios.integrity}`,
+  });
   field.addEventListener("input", askSoon);
   tiles.addEventListener("click", ({ target }) => {
     const at = [...tiles.children].indexOf(target as Element);

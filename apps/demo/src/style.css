@@ -300,11 +300,25 @@ nav a[aria-current] {
   border-radius: 2rem;
 }
 
+#wallet .command {
+  color: var(--ink);
+  background: var(--plate);
+
+  span {
+    color: var(--glaze);
+  }
+}
+
+#wallet .command:hover {
+  background: #dfe8e4;
+}
+
 .command:hover {
   background: var(--deep);
 }
 
 .command code {
+  white-space: nowrap;
   font: 400 1rem ui-monospace, Menlo, Consolas, monospace;
 }
 
@@ -390,6 +404,13 @@ nav a[aria-current] {
 
 /* The theft: one screen that changes its light with each step. Money moves, then all of it answers. */
 
+/* A part of the page whose light tells what happened. */
+.scene {
+  color: var(--on);
+  background: var(--scene);
+  overflow: clip;
+}
+
 #replay {
   /* Night. The thief has the key and nobody knows. */
   --scene: var(--night);
@@ -397,9 +418,6 @@ nav a[aria-current] {
   --soft: var(--mist);
   --lead: var(--amber);
   --focus: var(--lead);
-  color: var(--on);
-  background: var(--scene);
-  overflow: clip;
 }
 
 /* The bell rings. */
@@ -772,7 +790,7 @@ nav a[aria-current] {
   background: var(--alarm);
 }
 
-#replay .plain-button {
+.scene .plain-button {
   padding-inline: 0;
   color: var(--on);
   border-color: transparent;
@@ -843,61 +861,44 @@ nav a[aria-current] {
   transform-origin: 50% 4%;
 }
 
-/* Three ways in, the same as in the README. */
-
-#roles {
-  padding-block: clamp(4rem, 8vw, 6.5rem) 0;
-}
-
-.roles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2rem 2.5rem;
-  margin-top: 2.25rem;
-}
-
-.roles article {
-  display: grid;
-  grid-template-rows: auto 1fr auto auto;
-  justify-items: start;
-  gap: 0.875rem;
-  padding-top: 1.25rem;
-  border-top: 2px solid var(--glaze);
-}
-
-.roles h3 {
-  font-size: 1.75rem;
-}
-
-.roles code {
-  font: 400 1rem ui-monospace, Menlo, Consolas, monospace;
-  color: var(--glaze);
-}
-
-.roles a {
-  grid-row: 4;
-  font-weight: 600;
-}
-
 /* Our own incident, along its real time. */
 
 #moment {
+  --scene: var(--night);
+  --on: var(--porcelain);
+  --soft: var(--mist);
+  --lead: var(--amber);
+  --focus: var(--lead);
   padding-block: clamp(4rem, 9vw, 7rem);
 }
 
+#moment[data-proven] {
+  --scene: var(--amber);
+  --on: var(--ink);
+  --soft: #3f3410;
+  --lead: var(--ink);
+}
+
 .moment h2 {
-  font-size: clamp(2.75rem, 7.5vw, 6.5rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.5rem;
+  font-size: clamp(1.75rem, 3.6vw, 3rem);
 }
 
 #clock {
-  display: inline-block;
+  font-size: clamp(6.5rem, 19vw, 15rem);
+  line-height: 0.85;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 
-.moment p {
-  max-width: 42rem;
+.moment > p {
+  max-width: 40rem;
   margin-top: 1.25rem;
   font-size: 1.1875rem;
+  color: var(--soft);
 }
 
 .track {
@@ -907,8 +908,8 @@ nav a[aria-current] {
 
 .track-wire {
   position: relative;
-  height: 0.5rem;
-  background: var(--line);
+  height: 0.25rem;
+  background: color-mix(in srgb, var(--on) 22%, transparent);
   border-radius: 0.25rem;
 }
 
@@ -917,7 +918,7 @@ nav a[aria-current] {
   inset: 0;
   transform-origin: left;
   scale: var(--done) 1;
-  background: var(--amber);
+  background: var(--lead);
   border-radius: inherit;
 }
 
@@ -933,8 +934,8 @@ nav a[aria-current] {
   position: absolute;
   left: calc(var(--at) * 100%);
   width: 15rem;
-  padding-top: 1.75rem;
-  color: var(--quiet);
+  padding-top: 1.5rem;
+  color: var(--soft);
 }
 
 #marks li:last-child {
@@ -945,13 +946,12 @@ nav a[aria-current] {
 #marks li::before {
   content: "";
   position: absolute;
-  top: -0.875rem;
+  top: -0.5625rem;
   left: 0;
-  width: 1.25rem;
-  height: 1.25rem;
-  border: 0.25rem solid var(--line);
+  width: 0.875rem;
+  height: 0.875rem;
   border-radius: 50%;
-  background: var(--porcelain);
+  background: color-mix(in srgb, var(--on) 30%, var(--scene));
 }
 
 #marks li:last-child::before {
@@ -960,17 +960,22 @@ nav a[aria-current] {
 }
 
 #marks li.reached {
-  color: var(--ink);
+  color: var(--on);
 }
 
 #marks li.reached::before {
-  border-color: var(--glaze);
-  background: var(--amber);
+  background: var(--lead);
 }
 
 #marks b {
   display: block;
   font-variant-numeric: tabular-nums;
+}
+
+.scene .buttons button:not(.plain-button) {
+  color: var(--scene);
+  background: var(--on);
+  border-color: transparent;
 }
 
 .moment .buttons {
@@ -1066,22 +1071,45 @@ textarea {
   gap: 2rem 5rem;
 }
 
-.split h2,
-#status h2 {
+#proof h2 {
   margin-bottom: 1.25rem;
 }
 
+#status h2 {
+  margin-bottom: 2.25rem;
+}
+
 #proof,
-#package,
-#vault,
+#work,
 #status {
   padding-block: clamp(4rem, 8vw, 6.5rem);
 }
 
 #proof {
-  background: #dfe8e4;
-  /* The halves of a broken seal are wider than a phone. */
-  overflow-x: clip;
+  --scene: #dfe8e4;
+  --on: var(--ink);
+  --soft: var(--quiet);
+}
+
+/* The light goes out with a broken proof. */
+#proof[data-scene="broken"] {
+  --scene: var(--night);
+  --on: var(--porcelain);
+  --soft: var(--mist);
+  --focus: var(--amber);
+}
+
+#proof p {
+  color: var(--soft);
+}
+
+#proof .buttons {
+  gap: 0.5rem 1.5rem;
+  margin-top: 1.5rem;
+}
+
+#proof textarea {
+  color: var(--ink);
 }
 
 #proof details {
@@ -1099,6 +1127,7 @@ textarea {
   display: grid;
   place-items: center;
   aspect-ratio: 1;
+  color: var(--ink);
   background: var(--plate);
   border-radius: 0.25rem;
   cursor: pointer;
@@ -1123,13 +1152,14 @@ textarea {
   text-align: center;
 }
 
-.answer > div {
-  min-height: 8.5rem;
+.answer > [role] {
+  min-height: 10rem;
 }
 
 .seal {
   position: relative;
-  width: min(100%, 26rem);
+  width: min(100%, 25rem);
+  justify-self: center;
   filter: drop-shadow(0 0.625rem 0.625rem rgb(6 42 33 / 30%));
 }
 
@@ -1145,9 +1175,20 @@ textarea {
   inset: 0;
 }
 
-.answer:not([data-state="refused"]) .half,
-.answer[data-state="refused"] .whole {
+.answer:not([data-changed]) .half,
+.answer[data-changed] .whole {
   visibility: hidden;
+}
+
+/* A changed signature cracks the wax at once. */
+.answer[data-changed] {
+  .left-half {
+    transform: translate(-0.6%, 0.4%) rotate(-1.2deg);
+  }
+
+  .right-half {
+    transform: translate(0.6%, 0) rotate(1.2deg);
+  }
 }
 
 /* Without an answer from the contract the wax has no colour. */
@@ -1157,16 +1198,22 @@ textarea {
 
 .answer[data-state="refused"] {
   .left-half {
-    transform: translate(-4%, 3%) rotate(-9deg);
+    transform: translate(-7%, 4%) rotate(-13deg);
   }
 
   .right-half {
-    transform: translate(4%, 1%) rotate(8deg);
+    transform: translate(7%, 2%) rotate(12deg);
   }
 }
 
 .verdict {
-  font: 700 2rem/1.1 var(--condensed);
+  font: 700 clamp(2.5rem, 6vw, 5rem) / 1 var(--condensed);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+#proof .verdict {
+  color: var(--on);
 }
 
 .detail {
@@ -1186,10 +1233,114 @@ textarea {
   margin: 0;
 }
 
-.measured {
+/* Three ways in. One is open at a time. */
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin-block: 1.75rem 3rem;
+  padding: 0.375rem;
+  background: #dfe8e4;
+  border-radius: 2.25rem;
+}
+
+.tabs button {
+  min-height: 3.75rem;
+  padding: 0.5rem;
+  font: 700 clamp(1.125rem, 2.2vw, 1.625rem) / 1.1 var(--condensed);
+  text-wrap: balance;
+  color: var(--glaze);
+  background: none;
+  border: 0;
+  border-radius: 1.875rem;
+}
+
+.tabs button:hover {
+  background: #cfdcd6;
+}
+
+.tabs button[aria-selected="true"] {
+  color: #fff;
+  background: var(--glaze);
+}
+
+.split[hidden] {
+  display: none;
+}
+
+#work .split {
+  min-height: 34rem;
+  align-content: start;
+}
+
+#work h3 {
   margin-bottom: 1rem;
-  font-size: 1.1875rem;
-  font-weight: 600;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+}
+
+#work .split > div > p {
+  max-width: 34rem;
+}
+
+#work code {
+  font: 400 1rem ui-monospace, Menlo, Consolas, monospace;
+  color: var(--glaze);
+}
+
+.next {
+  margin-top: 1rem;
+}
+
+#wallet .command {
+  margin-block: 1.75rem 1.25rem;
+}
+
+/* The three things that happen, along the same lead as everywhere. */
+.route,
+.vault-steps {
+  position: relative;
+  padding: 0;
+  list-style: none;
+}
+
+.route li,
+.vault-steps > li {
+  position: relative;
+  padding: 0 0 2.25rem 2.5rem;
+}
+
+.route li::before,
+.vault-steps > li::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0.375rem;
+  left: 0;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+.route li:not(:last-child)::after,
+.vault-steps > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 0.875rem;
+  bottom: -0.875rem;
+  left: 0.375rem;
+  width: 0.25rem;
+  background: var(--amber);
+}
+
+.route h4 {
+  font: 700 1.625rem/1.1 var(--condensed);
+}
+
+.route p {
+  margin-top: 0.375rem;
+  color: var(--quiet);
 }
 
 .examples {
@@ -1218,14 +1369,26 @@ textarea {
   margin-top: 1rem;
 }
 
-.report h3 {
-  font-size: 2rem;
+.report h4 {
+  font: 700 1.5rem/1.1 var(--condensed);
   overflow-wrap: anywhere;
+}
+
+.covered {
+  display: flex;
+  align-items: end;
+  gap: 1rem;
+  line-height: 1.25;
+}
+
+.covered b {
+  font: 700 clamp(4rem, 9vw, 7rem) / 0.85 var(--condensed);
+  letter-spacing: -0.03em;
 }
 
 /* The share of releases with a publish record. */
 .meter {
-  height: 1rem;
+  height: 0.5rem;
   background: #f1cfcb;
   border-radius: 0.5rem;
   overflow: hidden;
@@ -1272,10 +1435,6 @@ dd {
 
 /* The visitor's vault. Each finished step fills in its line of the account. */
 
-#vault {
-  background: #dfe8e4;
-}
-
 .vault-intro {
   align-self: start;
   position: sticky;
@@ -1300,34 +1459,68 @@ dd {
   font-weight: 400;
 }
 
-.vault-steps {
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
-}
-
 .vault-steps > li {
-  display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr);
-  padding-block: 1.25rem;
-  border-top: 2px solid #c1d0c9;
-  counter-increment: step;
+  padding-bottom: 1.125rem;
 }
 
-.vault-steps > li::before {
-  content: counter(step);
-  font: 700 1.75rem/1.1 var(--condensed);
+/* The lead is lit as far as the visitor has come. */
+.vault-steps > li:not([data-done])::after,
+.vault-steps > li:not([data-done], [data-open])::before {
+  background: var(--line);
+}
+
+.vault-steps > li[data-open]::before {
+  outline: 0.3125rem solid rgb(244 178 35 / 0.35);
+}
+
+.step-title {
+  width: 100%;
+  min-height: 1.75rem;
+  padding: 0;
+  font: 700 1.5rem/1.15 var(--condensed);
+  text-align: left;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 0.25rem;
+}
+
+.step-title:hover {
   color: var(--glaze);
+  background: none;
 }
 
-.vault-steps h3 {
-  margin-bottom: 0.375rem;
-  font-size: 1.5rem;
-  line-height: 1.25;
+li:not([data-open], [data-done]) > h4 > .step-title {
+  color: var(--quiet);
+}
+
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+}
+
+[data-open] > .fold {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+
+.fold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.fold p {
+  margin-top: 0.375rem;
+}
+
+.fold .buttons {
+  padding: 0.25rem;
+  margin-inline: -0.25rem;
 }
 
 /* A step that has to wait is an outline. Fading it would make its label hard to read. */
-.vault-steps button:disabled {
+.vault-steps button:not(.step-title):disabled {
   opacity: 1;
   color: var(--quiet);
   background: transparent;
@@ -1397,23 +1590,16 @@ footer {
 
 .status {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.5rem 5rem;
 }
 
-.card {
-  min-width: 0;
-  padding: 1.5rem;
-  background: var(--deep);
-  border-radius: 0.75rem;
-}
-
-.card h3 {
+.status h3 {
   margin-bottom: 0.875rem;
   font-size: 1.5rem;
 }
 
-.card .problem {
+.status .problem {
   color: #ff9c90;
 }
 
@@ -1427,7 +1613,7 @@ footer {
   background: var(--amber);
 }
 
-.card .address {
+.status .address {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1489,7 +1675,7 @@ footer p:first-child {
       translate 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 
-  #replay {
+  .scene {
     transition:
       background-color 0.45s,
       color 0.45s;
@@ -1510,7 +1696,27 @@ footer p:first-child {
   }
 
   .half {
-    transition: transform 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .answer[data-state="refused"] .verdict {
+    animation: land 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .fold {
+    transition:
+      grid-template-rows 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
+      visibility 0.45s;
+  }
+
+  .tabs button {
+    transition:
+      color 0.25s,
+      background-color 0.25s;
+  }
+
+  [role="tabpanel"] {
+    animation: open 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   #own .known {
@@ -1595,6 +1801,13 @@ footer p:first-child {
   from {
     opacity: 0;
     translate: 0 2.5rem;
+  }
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
   }
 }
 
@@ -1689,7 +1902,7 @@ footer p:first-child {
   }
 
   .split,
-  .roles {
+  .status {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1841,6 +2054,10 @@ footer p:first-child {
     height: auto;
   }
 
+  .track-wire {
+    margin-inline: 0.125rem;
+  }
+
   .track-wire i {
     transform-origin: top;
     scale: 1 var(--done);
@@ -1854,15 +2071,64 @@ footer p:first-child {
 
   #marks li,
   #marks li:last-child {
-    position: static;
+    position: relative;
+    left: 0;
     width: auto;
     padding: 0;
     text-align: left;
     translate: none;
   }
 
-  #marks li::before {
-    content: none;
+  #marks li::before,
+  #marks li:last-child::before {
+    top: 0.375rem;
+    right: auto;
+    left: -2.0625rem;
+  }
+
+  #clock {
+    line-height: 1;
+  }
+
+  /* The seal stands above the characters, so that a visitor sees it break. */
+  #proof .split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  #proof .split > :first-child {
+    display: contents;
+  }
+
+  #proof .answer {
+    grid-template-columns: min(8.5rem, 34vw) minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 1rem;
+    margin-top: 1.25rem;
+    text-align: left;
+  }
+
+  #proof .answer > [role] {
+    min-height: 9.5rem;
+    align-content: center;
+  }
+
+  #proof .verdict {
+    font-size: min(2.25rem, 8vw);
+  }
+
+  #proof :is(.tiles, .buttons, details) {
+    order: 1;
+  }
+
+  .tabs {
+    margin-block: 1.25rem 2rem;
+    border-radius: 1.5rem;
+  }
+
+  .tabs button {
+    border-radius: 1.25rem;
   }
 }
 

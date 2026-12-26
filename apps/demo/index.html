@@ -62,8 +62,8 @@
           </p>
           <div class="calls">
             <a class="call" href="#replay">Watch a theft get refused</a>
-            <button type="button" class="command" id="copy">
-              <code>npx fusebell init</code><span id="copied" role="status">Copy</span>
+            <button type="button" class="command" data-copy="npx fusebell init">
+              <code>npx fusebell init</code><span role="status">Copy</span>
             </button>
           </div>
         </div>
@@ -76,7 +76,7 @@
         </div>
       </section>
 
-      <section id="replay" aria-labelledby="replay-title">
+      <section id="replay" class="scene" aria-labelledby="replay-title">
         <div class="board wide" data-steps="">
           <div class="scene-title">
             <h2 id="replay-title">One stolen key, two accounts</h2>
@@ -87,7 +87,7 @@
           <div class="accounts">
             <article class="account" id="plain">
               <h3>Without Fusebell</h3>
-              <p class="balance">User's balance <b data-balance="plain">5,000</b></p>
+              <p class="balance"><span>User's balance</span> <b data-balance="plain">5,000</b></p>
               <dl>
                 <div><dt>To pay someone new</dt><dd id="plain-devices">One device</dd></div>
                 <div><dt>Thief's transfer of 3,000</dt><dd id="plain-theft">Not sent yet</dd></div>
@@ -103,7 +103,7 @@
               <h3>With Fusebell</h3>
               <div class="waves" aria-hidden="true"><i></i><i></i><i></i></div>
               <img class="bell" src="/art/bell.webp" alt="" width="320" height="352" />
-              <p class="balance">User's balance <b data-balance="vault">5,000</b></p>
+              <p class="balance"><span>User's balance</span> <b data-balance="vault">5,000</b></p>
               <dl>
                 <div><dt>To pay someone new</dt><dd id="guarded-devices">One device</dd></div>
                 <div><dt>Thief's transfer of 3,000</dt><dd id="guarded-theft">Not sent yet</dd></div>
@@ -124,79 +124,44 @@
         </div>
       </section>
 
-      <section id="roles" aria-labelledby="roles-title">
-        <div class="wide">
-          <h2 id="roles-title">Start with what you do</h2>
-          <div class="roles">
-            <article>
-              <h3>I install npm packages</h3>
-              <p>
-                See who can publish a package. Then let the gate stop releases that are too fresh or
-                that a registered team never approved.
-              </p>
-              <code>npx fusebell gate</code>
-              <a href="#package">Check a package</a>
-            </article>
-            <article>
-              <h3>I ship a wallet</h3>
-              <p>
-                Two of three teammates approve each release on Stellar. A bounty waits for whoever
-                proves one that they did not.
-              </p>
-              <code>npx fusebell init</code>
-              <a href="https://github.com/taqume/fusebell#add-it-to-your-wallet">Read the setup</a>
-            </article>
-            <article>
-              <h3>I hold money</h3>
-              <p>
-                Build a vault with your own keys and test money. Try to pay someone new with one
-                device, then with both.
-              </p>
-              <a href="#vault">Build your own vault</a>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section id="moment" aria-labelledby="moment-title">
+      <section id="moment" class="scene" aria-labelledby="moment-title">
         <div class="wide moment">
-          <div>
-            <h2 id="moment-title">Caught in <span id="clock">25.8</span> seconds</h2>
-            <p>
-              We published a release of our own demo package that nobody had approved. Nobody started
-              the watcher by hand. It wakes once a minute.
-            </p>
-          </div>
+          <h2 id="moment-title">
+            <b id="clock">25.8</b> <span>seconds from release to proof</span>
+          </h2>
+          <p>
+            Nobody had approved this release of our own demo package. The watcher wakes once a
+            minute, and nobody started it by hand.
+          </p>
           <div class="track" id="track">
             <div class="track-wire"><i></i></div>
             <ol id="marks"></ol>
           </div>
           <div class="buttons">
-            <button type="button" id="replay-moment" class="plain-button">Play it in real time</button>
+            <button type="button" id="replay-moment">Play it in real time</button>
             <a id="moment-link" target="_blank" rel="noreferrer">See the report on Stellar</a>
           </div>
         </div>
       </section>
 
-      <section id="proof" aria-labelledby="proof-title">
+      <section id="proof" class="scene" aria-labelledby="proof-title">
         <div class="wide split">
           <div>
             <h2 id="proof-title">Break the proof</h2>
             <p>
-              npm signs every release, the hijacked ones too. This is its real signature on axios
-              1.14.1. Click any character to change it, and the contract on testnet judges it again.
+              This is npm's real signature on axios 1.14.1, a hijacked release. Change any character,
+              and the contract on testnet judges it again.
             </p>
             <div class="tiles" id="tiles" aria-hidden="true"></div>
             <div class="buttons">
               <button type="button" id="change">Change one character</button>
-              <button type="button" id="restore" class="plain-button">
-                Restore npm's signature
-              </button>
               <button type="button" id="foreign" class="plain-button">
                 Use another package's signature
               </button>
+              <button type="button" id="restore" class="plain-button">
+                Restore npm's signature
+              </button>
             </div>
-            <p class="fine">Simulated, no transaction. The contract on testnet gives the answer.</p>
             <details>
               <summary>Edit it as text</summary>
               <label for="signature">npm's signature</label>
@@ -218,65 +183,87 @@
               <img class="half right-half" src="/art/seal-right.webp" alt="" loading="lazy" />
             </div>
             <div role="status">
-              <p class="verdict">The contract has not been asked yet</p>
+              <p class="verdict">Not asked yet</p>
               <p class="detail"></p>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="package" aria-labelledby="package-title">
-        <div class="wide split">
-          <div>
-            <h2 id="package-title">Check a package</h2>
-            <p class="measured" id="measured"></p>
-            <p>
-              Fusebell can watch a dependency whose author never joined: every release has to carry a
-              signed record of the build that published it. That is fair only for packages that
-              always have one.
-            </p>
-            <form id="package-form">
-              <label for="package-name">Package name</label>
-              <div class="field">
-                <input
-                  id="package-name"
-                  name="package"
-                  required
-                  spellcheck="false"
-                  autocomplete="off"
-                  autocapitalize="off"
-                  value="@stellar/stellar-sdk"
-                />
-                <button type="submit">Check</button>
-              </div>
-            </form>
-            <div class="examples" id="examples" role="group" aria-label="Examples"></div>
-            <p class="fine">Reads npm's public data. Package files are never downloaded.</p>
+      <section id="work" aria-labelledby="work-title">
+        <div class="wide">
+          <h2 id="work-title">Start with what you do</h2>
+          <div class="tabs" role="tablist" aria-labelledby="work-title">
+            <button type="button" role="tab" id="tab-package" aria-controls="package">
+              I install packages
+            </button>
+            <button type="button" role="tab" id="tab-wallet" aria-controls="wallet">I ship a wallet</button>
+            <button type="button" role="tab" id="tab-vault" aria-controls="vault">I hold money</button>
           </div>
-          <div id="package-answer" class="report" role="status"></div>
-        </div>
-      </section>
 
-      <section id="vault" aria-labelledby="vault-title">
-        <div class="wide split">
-          <div class="vault-intro">
-            <h2 id="vault-title">Your own vault</h2>
-            <p>
-              Build a vault with your keys. Varial, formerly Freighter, holds the first one. The
-              second is a passkey that works only on a separate approval page. You spend test money
-              that this page brings along.
-            </p>
-            <div class="account" id="own">
-              <p class="balance">Balance in test XLM <b id="own-balance">0</b></p>
-              <dl>
-                <div><dt>First device</dt><dd id="own-first">Not connected</dd></div>
-                <div><dt>Second device</dt><dd id="own-second">Not created</dd></div>
-                <div><dt>To someone new, one device</dt><dd id="own-limit">No vault yet</dd></div>
-                <div><dt>Payment of 500</dt><dd id="own-payment">Not sent yet</dd></div>
-              </dl>
+          <div id="package" class="split" role="tabpanel" aria-labelledby="tab-package">
+            <div>
+              <h3>Check a package</h3>
+              <p id="measured"></p>
+              <form id="package-form">
+                <label for="package-name">Package name</label>
+                <div class="field">
+                  <input
+                    id="package-name"
+                    name="package"
+                    required
+                    spellcheck="false"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    value="@stellar/stellar-sdk"
+                  />
+                  <button type="submit">Check</button>
+                </div>
+              </form>
+              <div class="examples" id="examples" role="group" aria-label="Examples"></div>
+              <p class="fine">Reads npm's public data. Package files are never downloaded.</p>
+              <p class="next">In CI, <code>npx fusebell gate</code> stops a release that breaks its rules.</p>
             </div>
+            <div id="package-answer" class="report" role="status"></div>
           </div>
-          <ol id="vault-steps" class="vault-steps"></ol>
+
+          <div id="wallet" class="split" role="tabpanel" aria-labelledby="tab-wallet" hidden>
+            <div>
+              <h3>Put a bounty on your releases</h3>
+              <p>Your team approves each release on Stellar. Whoever proves one that it did not is paid.</p>
+              <button type="button" class="command" data-copy="npx fusebell init">
+                <code>npx fusebell init</code><span role="status">Copy</span>
+              </button>
+              <p>
+                <a href="https://github.com/taqume/fusebell#add-it-to-your-wallet">Read the setup</a>
+              </p>
+            </div>
+            <ol class="route">
+              <li><h4>Two of three teammates approve</h4><p>One stolen npm account is not enough.</p></li>
+              <li><h4>A bounty waits on Stellar</h4><p>Any bot can claim it, with npm's own signature.</p></li>
+              <li><h4>Your users' accounts listen</h4><p>After a proof, they ask for a second device.</p></li>
+            </ol>
+          </div>
+
+          <div id="vault" class="split" role="tabpanel" aria-labelledby="tab-vault" hidden>
+            <div class="vault-intro">
+              <h3>Your own vault</h3>
+              <p>
+                Your keys, our test money. Varial, formerly Freighter, is the first device. A passkey
+                on a separate approval page is the second.
+              </p>
+              <div class="account" id="own">
+                <p class="balance"><span>Balance in test XLM</span> <b id="own-balance">0</b></p>
+                <dl>
+                  <div><dt>First device</dt><dd id="own-first">Not connected</dd></div>
+                  <div><dt>Second device</dt><dd id="own-second">Not created</dd></div>
+                  <div><dt>To someone new, one device</dt><dd id="own-limit">No vault yet</dd></div>
+                  <div><dt>Payment of 500</dt><dd id="own-payment">Not sent yet</dd></div>
+                </dl>
+              </div>
+            </div>
+            <ol id="vault-steps" class="vault-steps"></ol>
+          </div>
         </div>
       </section>
 
@@ -291,8 +278,8 @@
     <footer>
       <div class="wide">
         <p>
-          Fusebell proves that a release was not authorised. It protects assets in smart accounts
-          that carry its policy. It runs on Stellar testnet.
+          Fusebell proves that a release was not authorised, and protects smart accounts that carry
+          its policy. It runs on Stellar testnet.
         </p>
         <p class="links">
           <a id="source" href="https://github.com/taqume/fusebell">Source code</a>

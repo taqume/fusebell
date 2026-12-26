@@ -8,10 +8,12 @@ import { startMoment } from "./moment.js";
 import { startProof } from "./proof.js";
 import { startReplay } from "./replay.js";
 import { startStatus } from "./status.js";
+import { startTabs } from "./tabs.js";
 import { startVault } from "./vault.js";
 
 // The other parts write their texts in the language that this finds.
 startLanguage();
+startTabs();
 startBar();
 startHero();
 startReplay();

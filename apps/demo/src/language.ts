@@ -36,7 +36,10 @@ export const isLanguage = (value: string | null | undefined): value is Language 
 
 /** The text in the present language. It does not follow a later change. */
 export function t(message: Message, values: Values = {}): string {
-  const text = language === "en" ? message : TRANSLATIONS[language][message];
+  return fill(language === "en" ? message : TRANSLATIONS[language][message], values);
+}
+
+function fill(text: string, values: Values): string {
   return text.replace(/\{(\w+)\}/g, (_, name: string) => {
     const value = values[name];
     if (typeof value === "function") return value();
@@ -44,17 +47,29 @@ export function t(message: Message, values: Values = {}): string {
   });
 }
 
-/** A text that follows the language. */
-export function say(message: Message, values?: Values): Text {
-  const read = () => t(message, values);
+/** A text that is made again in each language. */
+export function follow(read: () => string): Text {
   const node = document.createTextNode(read());
   texts.set(node, read);
   return node;
 }
 
+/** A text that follows the language. */
+export const say = (message: Message, values?: Values): Text => follow(() => t(message, values));
+
 /** Writes a text that follows the language into an element. */
 export const write = (element: Element, message: Message, values?: Values) =>
   element.replaceChildren(say(message, values));
+
+/** A failure that this page explains itself, in the visitor's language. */
+export class Problem extends Error {
+  constructor(
+    readonly text: Message,
+    readonly values: Values = {},
+  ) {
+    super(fill(text, values));
+  }
+}
 
 /** Runs after each change of the language, for what is not a text. */
 export const onLanguage = (run: () => void) => void listeners.push(run);
