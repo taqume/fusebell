@@ -11,7 +11,9 @@ use soroban_sdk::{
     vec, IntoVal, Map, String,
 };
 use stellar_accounts::{
-    smart_account::{self, AuthDigestPreimage, AuthPayload, ContextRuleType, SmartAccountError},
+    smart_account::{
+        self, AuthDigestPreimage, AuthPayload, ContextRuleType, SmartAccount, SmartAccountError,
+    },
     verifiers::{ed25519, Verifier},
 };
 
@@ -85,6 +87,9 @@ impl CustomAccountInterface for TestAccount {
         smart_account::do_check_auth(&e, &payload, &signatures, &contexts)
     }
 }
+
+#[contractimpl(contracttrait)]
+impl SmartAccount for TestAccount {}
 
 const LIMIT: i128 = 100;
 const RULE: u32 = 0;
@@ -391,6 +396,42 @@ fn one_stolen_key_changes_no_setting() {
     let payment = vec![&s.e, s.transfer(&s.saved, 1)];
     assert!(!s.authorize(&[&foreign], payment.clone()));
     assert!(!s.authorize(&[], payment));
+}
+
+/// Two of three signers remove a lost device and add its successor, also during an incident.
+#[test]
+fn a_backup_signer_replaces_a_lost_device() {
+    let mut s = Setup::new();
+    let backup = SigningKey::from_bytes(&[4; 32]);
+    let new_laptop = SigningKey::from_bytes(&[5; 32]);
+    let signers = [&s.phone, &s.laptop, &backup].map(|key| s.signer(key));
+    s.account = s.deploy(Vec::from_array(&s.e, signers), s.default_settings());
+    s.set_state("axios", (1, true, false));
+
+    let account = TestAccountClient::new(&s.e, &s.account);
+    let rule = account.get_context_rule(&RULE);
+    let position = rule.signers.first_index_of(s.signer(&s.laptop)).unwrap();
+    let lost = rule.signer_ids.get(position).unwrap();
+    let replace = |keys: &[&SigningKey]| {
+        let removal = vec![&s.e, RULE.into_val(&s.e), lost.into_val(&s.e)];
+        let addition = vec![
+            &s.e,
+            RULE.into_val(&s.e),
+            s.signer(&new_laptop).into_val(&s.e),
+        ];
+        s.try_call(keys, &s.account, "remove_signer", removal)
+            && s.try_call(keys, &s.account, "add_signer", addition)
+    };
+    assert!(!replace(&[&s.phone]), "one device cannot");
+    assert!(!replace(&[&s.laptop]), "nor can whoever finds the lost one");
+    assert!(replace(&[&s.phone, &backup]));
+    account.remove_signer(&RULE, &lost);
+    account.add_signer(&RULE, &s.signer(&new_laptop));
+
+    let payment = || vec![&s.e, s.transfer(&s.stranger, 9000)];
+    assert!(!s.authorize(&[&s.laptop, &s.phone], payment()), "it is out");
+    assert!(!s.pay_alone(&s.stranger, 1), "the lock stays");
+    assert!(s.authorize(&[&s.phone, &new_laptop], payment()));
 }
 
 #[test]

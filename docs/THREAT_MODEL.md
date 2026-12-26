@@ -47,6 +47,7 @@ Nobody else has a say. There is no admin key, no vote and no server between the 
 | Passkey used by another site | The verifier contract compares the hash of the page's domain | [verifier tests](../contracts/verifier-passkey/src/tests.rs) |
 | Thief announces a large payment and waits the 24 hours | The site lists what waits, and checks each payment on the ledger. The owner cancels one or all with both devices | [A cancelled payment](EVIDENCE.md#a-cancelled-payment) |
 | Shared exchange address | The customer number is part of the recipient | [policy tests](../contracts/policy/src/tests.rs) |
+| A device is lost or stolen | With a third signer as a backup, any two remove the device and add a new one, also during an incident. One device alone can do neither | policy tests, `a_backup_signer_replaces_a_lost_device` |
 | One watcher fails | Two run on different hosts with different keys, and any bot may join. The site shows their last sign of life | tick.test.js |
 
 ## Limits
@@ -57,6 +58,7 @@ Where the protection ends, and what holds there.
 - **Around the end of the limit's window** two daily limits can be spent within minutes. The window lasts 24 hours from the first payment.
 - **A cancelled payment can be announced again** by whoever still holds the device. It waits another 24 hours, time to remove that device from the account.
 - **The list of waiting payments** takes the recipients' names from events, which testnet's RPC keeps for a week. Without them, it says that it cannot be read. Cancelling everything covers older payments too, but Stellar refuses that while an incident is open.
+- **An account with only two signers** cannot replace a lost device, and nobody can do it for its owner. Wallets should set up a third signer as a backup from the start.
 - **A saved recipient** can always be paid with one device. Whoever saves a wrong address loses that protection.
 - **An authorised bad release** is not an incident. If two members approve malicious code, only the panic button is left.
 - **A package that no team registered** has no approvals to compare with. For its releases, the gate checks the age, the source and the file.

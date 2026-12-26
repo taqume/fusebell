@@ -163,7 +163,7 @@ It reads your `package-lock.json` and stops on releases younger than 72 hours, o
 - npm's real signatures on **20 malicious releases from known attacks**, including chalk, debug, axios, xrpl and @ensdomains/ensjs, are all accepted as proof.
 - Someone outside the team, invited by us, built a vault on the live site with their own Varial (formerly Freighter) key and passkey, and [paid with both](https://stellar.expert/explorer/testnet/tx/99f2a48b382ef52681c01f40d7b66bb91fe11b46e7e5de2356f8a1b5abe6d203).
 - **Our own CLI is protected by Fusebell.** Since 1.1.0, every release needs [two approvals on Stellar](https://stellar.expert/explorer/testnet/tx/76cf80558e579310ce56eeb0745f2d8102ddb26439678a8f471e8d92c6b88e9f) before npm lists it.
-- **82 contract tests**, most of them attacks, plus 49 end-to-end tests. CI runs them on every push.
+- **83 contract tests**, most of them attacks, plus 49 end-to-end tests. CI runs them on every push.
 - One of them plays random sequences of reports, claims, payouts and withdrawals. After every step, the registry holds exactly the bounties, deposits and waiting rewards it owes.
 - CI rebuilds every contract from source and gets the [committed files](contracts/wasm/SHA256SUMS), byte for byte. The contracts on testnet run these.
 
@@ -199,6 +199,8 @@ await send([device, passkey], addPolicy(account, policy, {
 ```
 
 [subscribe.mjs](examples/subscribe/subscribe.mjs) is the whole program. `npm run example:subscribe` runs it on testnet, and so does CI on every push.
+
+**Add a third signer as a backup** and keep it in a safe place. The policy asks for any two, so if a device is lost, the other two remove it and add a new one, also during an incident ([tested](contracts/policy/src/tests.rs)).
 
 **A wallet made with [Smart Account Kit](https://github.com/stellar/smart-account-kit)** subscribes with the kit's own calls and the same settings:
 
