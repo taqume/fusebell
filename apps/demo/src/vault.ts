@@ -1,7 +1,9 @@
 import evidence from "../../../docs/evidence.json";
+import { actionButton, type Action } from "./action.js";
 import { openApproval, type NewPasskey } from "./approval.js";
-import { addressLink, explain, get, make, transactionLink } from "./dom.js";
+import { addressLink, get, make, transactionLink } from "./dom.js";
 import type { Vault } from "./vault-live.js";
+import { showWaiting } from "./waiting.js";
 
 /** Guides through a vault with the visitor's own Varial key and passkey. */
 
@@ -13,13 +15,6 @@ const load = () => import("./vault-live.js");
 let owner = "";
 let passkey: NewPasskey | null = null;
 let vault: Vault | null = null;
-
-interface Action {
-  label: string;
-  /** Runs inside the click, so it may open a window. */
-  run: () => Promise<(Node | string)[]>;
-  done?: () => void;
-}
 
 const buttons: HTMLButtonElement[][] = [];
 
@@ -47,28 +42,12 @@ function lockBefore(step: number): void {
   for (const button of buttons.slice(0, step).flat()) button.disabled = true;
 }
 
-function addStep(title: string, text: string, actions: Action[]): void {
-  const result = make("p", { className: "result" });
+/** Returns the line that shows the outcome of the step's buttons. */
+function addStep(title: string, text: string, actions: Action[], ...below: Node[]): HTMLElement {
+  const result = make("p", { className: "result", tabIndex: -1 });
   result.setAttribute("role", "status");
-  const row = actions.map(({ label, run, done }) => {
-    const button = make("button", { type: "button", disabled: true }, label);
-    button.addEventListener("click", async () => {
-      const own = buttons.flat().filter((other) => !other.disabled);
-      for (const other of own) other.disabled = true;
-      result.className = "result";
-      result.textContent = "Working. This can take half a minute.";
-      try {
-        result.replaceChildren(...(await run()));
-        for (const other of own) other.disabled = false;
-        done?.();
-      } catch (error) {
-        for (const other of own) other.disabled = false;
-        result.className = "result problem";
-        result.textContent = explain(error);
-      }
-    });
-    return button;
-  });
+  const row = actions.map((action) => actionButton(action, result));
+  for (const button of row) button.disabled = true;
   buttons.push(row);
   get("#vault-steps").append(
     make(
@@ -81,9 +60,11 @@ function addStep(title: string, text: string, actions: Action[]): void {
         make("p", {}, text),
         make("div", { className: "buttons" }, ...row),
         result,
+        ...below,
       ),
     ),
   );
+  return result;
 }
 
 export function startVault(): void {
@@ -132,6 +113,7 @@ export function startVault(): void {
         done: () => {
           lockBefore(3);
           unlock(3);
+          unlock(4);
         },
       },
     ],
@@ -157,5 +139,22 @@ export function startVault(): void {
     { label: "To someone new, one device", run: pay(1, false) },
     { label: "To someone new, both devices", run: pay(2, false) },
   ]);
+  const waiting = make("div", { className: "waiting-payments" });
+  const result = addStep(
+    "Announce a larger payment",
+    "One device may announce 500 to someone new. It waits 24 hours, so the owner has time to see it and take it back.",
+    [
+      {
+        label: "Announce 500, one device",
+        run: async () => {
+          const live = await load();
+          const hash = await live.queue(vault!, await live.newRecipient());
+          await showWaiting(vault!, waiting, result);
+          return ["Announced. Nothing is paid yet. ", transactionLink(hash)];
+        },
+      },
+    ],
+    waiting,
+  );
   unlock(0);
 }

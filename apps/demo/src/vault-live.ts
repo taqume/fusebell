@@ -1,12 +1,16 @@
 import {
   CallRefused,
   TESTNET,
+  cancelPayment,
   encodeAssertion,
   fromBase64,
   fromHex,
   invoke,
   policy as policyContract,
   prepareVaultCall,
+  queuePayment,
+  readQueue,
+  renewVault,
   requestTestMoney,
   submit,
   transfer,
@@ -14,12 +18,13 @@ import {
   type DelegatedSigner,
   type ExternalSigner,
   type PackageRef,
+  type QueuedPayment,
 } from "@fusebell/core";
 import { getNetwork, isConnected, requestAccess, signAuthEntry } from "@stellar/varial-sdk";
 import { Address, Keypair, Operation, type xdr } from "@stellar/stellar-sdk/base";
 import deployment from "../../../deployment.json";
 import type { ApprovalWindow, NewPasskey } from "./approval.js";
-import { server } from "./live.js";
+import { recordState, server } from "./live.js";
 
 /** A vault with the visitor's own keys. A throwaway key of this page pays all fees. */
 
@@ -38,6 +43,9 @@ export interface Vault {
   first: DelegatedSigner;
   passkey: NewPasskey;
   payer: Keypair;
+  watched: PackageRef;
+  /** The ledger that created it. Nothing can wait since before. */
+  since: number;
 }
 
 export async function connectVarial(): Promise<string> {
@@ -106,7 +114,7 @@ export async function buildVault(
     dailyLimit: DAILY_LIMIT,
     queueDelay: QUEUE_DELAY,
   };
-  const { returnValue } = await send(
+  const { returnValue, ledger } = await send(
     Operation.createCustomContract({
       address: Address.fromString(payer.publicKey()),
       wasmHash: fromHex(deployment.vaultWasm),
@@ -120,13 +128,24 @@ export async function buildVault(
   );
   const address = returnValue as string;
   await send(transfer(deployment.token, { from: payer.publicKey(), to: address, amount: DEPOSIT }));
-  return { address, saved, first, passkey, payer };
+  return { address, saved, first, passkey, payer, watched, since: ledger };
 }
 
-/** Pays from the vault and returns the transaction. With an approval window, both devices sign. */
-export async function pay(vault: Vault, to: string, approval?: ApprovalWindow): Promise<string> {
-  const { address, first, passkey, payer } = vault;
-  const operation = transfer(deployment.token, { from: address, to, amount: PAYMENT });
+/** What the policy's refusals mean here. */
+const REFUSALS: Record<string, string> = {
+  NotQueued: "500 is above the daily limit of 100 for one device.",
+  Caution: "a package it watches has an incident.",
+  Incident: "a package it watches has an incident.",
+  IncidentOpen: "a package it watches has an open incident. Until it is closed, cancel one payment at a time.",
+  NotFound: "this payment does not wait any more.",
+};
+
+/** Sends an order to the vault. With an approval window, both devices sign. */
+async function order(
+  { address, first, passkey, payer }: Vault,
+  operation: xdr.Operation,
+  approval?: ApprovalWindow,
+): Promise<string> {
   try {
     const transaction = await prepareVaultCall(server, TESTNET.networkPassphrase, {
       vault: address,
@@ -141,14 +160,39 @@ export async function pay(vault: Vault, to: string, approval?: ApprovalWindow): 
   } catch (error) {
     if (!(error instanceof CallRefused)) throw error;
     const names = error.errors.map((code) => policyContract.Errors[code as 1]?.message as string);
-    if (names.includes("NotQueued")) {
-      throw new Error("The vault refuses: 500 is above the daily limit of 100 for one device.");
-    }
-    if (names.includes("Caution") || names.includes("Incident")) {
-      throw new Error("The vault refuses: a package it watches has an incident.");
-    }
-    throw error;
+    const reason = names.map((name) => REFUSALS[name]).find(Boolean);
+    throw reason ? new Error(`The vault refuses: ${reason}`) : error;
   }
+}
+
+type Payment = Pick<QueuedPayment, "to" | "amount">;
+
+export const pay = (vault: Vault, to: string, approval?: ApprovalWindow): Promise<string> =>
+  order(vault, transfer(deployment.token, { from: vault.address, to, amount: PAYMENT }), approval);
+
+/** Announces a payment to someone new. One device is enough. */
+export const queue = (vault: Vault, to: string): Promise<string> =>
+  order(vault, queuePayment(vault.address, deployment.policy, { to, amount: PAYMENT }));
+
+export const cancel = (vault: Vault, payment: Payment, approval: ApprovalWindow): Promise<string> =>
+  order(vault, cancelPayment(vault.address, deployment.policy, payment), approval);
+
+/** A renewal voids every payment announced before it. */
+export const cancelAll = (vault: Vault, approval: ApprovalWindow): Promise<string> =>
+  order(vault, renewVault(vault.address, deployment.policy), approval);
+
+export interface Waiting {
+  payments: QueuedPayment[];
+  /** The policy refuses a renewal until the incident is closed. */
+  incidentOpen: boolean;
+}
+
+export async function readWaiting({ address, since, watched }: Vault): Promise<Waiting> {
+  const [payments, record] = await Promise.all([
+    readQueue(server, deployment.policy, address, since),
+    recordState(watched),
+  ]);
+  return { payments, incidentOpen: record?.open ?? false };
 }
 
 /** An account nobody paid before. */

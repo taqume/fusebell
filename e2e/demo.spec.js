@@ -303,12 +303,36 @@ async function installVarial(context, key) {
   );
 }
 
+/** Changes answers of the RPC to one method. Give null to take the change back. */
+async function changeRpc(context) {
+  const changes = {};
+  await context.route("https://soroban-testnet.stellar.org/**", async (route) => {
+    const change = changes[route.request().postDataJSON()?.method];
+    if (!change) return route.fallback();
+    const response = await route.fetch();
+    return route.fulfill({ response, json: change(await response.json()) });
+  });
+  return changes;
+}
+
+/** What the registry would store about a package with an open incident. */
+const withOpenIncident = (answer) => {
+  const flag = "0000000f000000046f70656e00000000";
+  for (const entry of answer.result.entries) {
+    const hex = Buffer.from(entry.xdr, "base64").toString("hex");
+    const open = hex.replace(`${flag}00000000`, `${flag}00000001`);
+    entry.xdr = Buffer.from(open, "hex").toString("base64");
+  }
+  return answer;
+};
+
 test("a vault with Varial and a passkey pays someone new only with both", async ({
   context,
   page,
 }) => {
-  test.setTimeout(LIVE);
+  test.setTimeout(2 * LIVE);
   await installVarial(context, Keypair.random());
+  const changes = await changeRpc(context);
   // The test needs a moment to carry the passkey from one approval window to the next.
   await context.addInitScript((origin) => {
     if (location.origin !== origin) return;
@@ -346,18 +370,51 @@ test("a vault with Varial and a passkey pays someone new only with both", async 
   await expect(account.locator("dd").last()).toHaveText("Refused");
   await expect(account.locator("b")).toHaveText("1,500");
 
-  const [signing] = await Promise.all([
-    context.waitForEvent("page"),
-    press("To someone new, both devices"),
-  ]);
-  const device = await addPasskeyDevice(signing);
-  await device.session.send("WebAuthn.addCredential", {
-    authenticatorId: device.authenticatorId,
-    credential: credentials[0],
-  });
-  await expect(signing.getByRole("heading")).toHaveText("Pay 500 test XLM", { timeout: 40_000 });
-  await signing.getByRole("button", { name: "Approve with passkey" }).click();
+  const approveWithPasskey = async (button, title) => {
+    const [signing] = await Promise.all([context.waitForEvent("page"), button.click()]);
+    const device = await addPasskeyDevice(signing);
+    await device.session.send("WebAuthn.addCredential", {
+      authenticatorId: device.authenticatorId,
+      credential: credentials[0],
+    });
+    await expect(signing.getByRole("heading")).toHaveText(title, { timeout: 40_000 });
+    await signing.getByRole("button", { name: "Approve with passkey" }).click();
+  };
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await approveWithPasskey(button("To someone new, both devices"), "Pay 500 test XLM");
   await expect(payments).toContainText("Paid 500", { timeout: 40_000 });
   await expect(account.locator("b")).toHaveText("1,000");
   await expect(account.locator("dd").last()).toHaveText("Paid");
+
+  // One device announces two payments. Both are taken back, one alone and one with everything.
+  const larger = step("Announce a larger payment");
+  const waiting = page.locator(".waiting-payments");
+  await expect(waiting).toBeEmpty();
+  await button("Announce 500, one device").click();
+  await expect(larger).toContainText("Announced.", { timeout: 60_000 });
+  await expect(waiting.locator("li")).toHaveText([/^500 test XLM to G.*One device can send it from/]);
+
+  // An empty list and an unreadable one must not look alike.
+  changes.getEvents = ({ id }) => ({ jsonrpc: "2.0", id, error: { code: -32600, message: "gone" } });
+  changes.getLedgerEntries = withOpenIncident;
+  await button("Announce 500, one device").click();
+  await expect(larger).toContainText("Announced.", { timeout: 60_000 });
+  await expect(waiting).toContainText("could not be read");
+  changes.getEvents = null;
+  await button("Read the list again").click();
+  await expect(waiting.locator("li")).toHaveCount(2, ANSWER);
+  await expect(button("Cancel everything waiting")).toBeDisabled();
+  await expect(waiting).toContainText("has an open incident");
+  changes.getLedgerEntries = null;
+
+  await approveWithPasskey(button("Cancel it").first(), "Cancel the waiting payment of 500");
+  await expect(larger).toContainText("Cancelled.", { timeout: 40_000 });
+  await expect(waiting.locator("li")).toHaveCount(1);
+  await approveWithPasskey(
+    button("Cancel everything waiting"),
+    "Unlock the vault and cancel what waits",
+  );
+  await expect(larger).toContainText("Everything that waited is cancelled.", { timeout: 40_000 });
+  await expect(waiting).toBeEmpty();
+  await expect(account.locator("b")).toHaveText("1,000");
 });
