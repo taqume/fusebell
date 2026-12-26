@@ -108,7 +108,9 @@ The CLI is registered in its own [fusebell.json](../packages/cli/fusebell.json),
    git tag v1.1.0 && git push origin v1.1.0
    ```
 
-4. The workflow stages its own build on npm. Compare it with the approved file:
+4. The workflow builds the file again and runs the same gate on it. Without a counting approval of this very file it stops. Only the file that passed is staged on npm, with npm's publish record.
+
+5. Compare what npm holds with the approved file:
 
    ```sh
    npm stage list fusebell
@@ -116,4 +118,4 @@ The CLI is registered in its own [fusebell.json](../packages/cli/fusebell.json),
    openssl dgst -sha512 -binary <file> | base64
    ```
 
-5. If the result equals the approved integrity after `sha512-`, approve the version with 2FA. If not, run `npm stage reject <id>`.
+   If the result equals the approved integrity after `sha512-`, approve the version with 2FA. If not, run `npm stage reject <id>`.
