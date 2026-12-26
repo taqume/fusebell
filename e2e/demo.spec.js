@@ -142,7 +142,22 @@ test("a visitor changes the language without losing the page", async ({ page }) 
 test.describe("in a Turkish browser", () => {
   test.use({ locale: "tr-TR" });
 
-  test("the site still starts in English", async ({ page }) => {
+  test("the site starts in Turkish, and remembers another choice", async ({ page }) => {
+    await page.goto(DEMO);
+    await expect(page.locator("html")).toHaveAttribute("lang", "tr");
+    await expect(page.locator("h1")).toHaveText("Kendi hacklenmene ödül koy");
+    await page.locator("#language").click();
+    await page.getByRole("button", { name: "English" }).click();
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.locator("h1")).toHaveText("Put a bounty on your own compromise");
+  });
+});
+
+test.describe("in a German browser", () => {
+  test.use({ locale: "de-DE" });
+
+  test("the site starts in English", async ({ page }) => {
     await page.goto(DEMO);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator("h1")).toHaveText("Put a bounty on your own compromise");
