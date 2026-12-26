@@ -27,7 +27,8 @@ Nobody else has a say. There is no admin key, no vote and no server between the 
 | Thief publishes a dependency from a repository of their own | npm gives that release a valid record too. The contract accepts only the record of the package's own repository, known by a number that nobody else can get | [build.rs](../contracts/registry/src/tests/build.rs), judge row 13, [a real release](EVIDENCE.md#a-release-from-another-repository) |
 | Thief publishes with an unusual record, so that watchers call it unreadable | The watcher reads the repository from the certificate first. Another one is claimed, however its record looks | tick.test.js |
 | First member's computer names a wrong repository | The second member's computer asks npm which repository built the newest release, and refuses another number | [team.test.js](../packages/cli/test/team.test.js) |
-| False claim | The build record of the package's repository cancels it and moves the deposit to whoever shows it. The same release cannot be accused again | judge row 6 |
+| False claim | The build record of the package's repository cancels it. Whoever shows it gets half of the deposit, the bounty gets the rest. The same release cannot be accused again | judge row 6 |
+| Claimant refutes their own false claim to save the deposit | They lose half of it all the same. A refuted claim does not touch a withdrawal notice either, so it cannot keep a team from its bounty | [treasury.rs](../contracts/registry/src/tests/treasury.rs) |
 | Copied report | The hunter's address is inside the seal | own_package.rs |
 | Seal used up in a stranger's record | The record's owner is inside the seal | own_package.rs |
 | Hunter's account refuses the payment to keep a claim open | The claim is settled anyway. The money waits for the hunter | [treasury.rs](../contracts/registry/src/tests/treasury.rs) |
@@ -67,7 +68,7 @@ Where the protection ends, and what holds there.
 - **The first watcher forgets.** Vercel may restart it at any time, and npm deletes a signature together with its release. The second watcher stores what it saw.
 - **npm changes its signing key:** reports signed with a new key count seven days after the team added it. The watcher warns at once and keeps the evidence.
 - **Sigstore replaces its certificate log or its authority's key:** claims about new releases could no longer be refuted on this registry. The watcher reports `degraded`, and teams should stop using the dependency rule until a new registry exists.
-- **Refutations can be copied on their way**, and a false claimant can bring one themselves. Either saves them their deposit. The claim is cancelled all the same, and the team's own watcher usually brings the record first.
+- **Refutations can be copied on their way**, and a false claimant can bring one themselves. Either gets them half of the deposit at most. The claim is cancelled all the same, and the team's own watcher usually brings the record first.
 - **Testnet only.** An audit comes before mainnet. Testnet is reset a few times a year. Then the contracts, the evidence and every record have to be [created again](DEPLOY.md). Copies of our transactions are kept in [transactions.json](transactions.json).
 
 If the system errs, the cost is a second device for new recipients, not lost money.

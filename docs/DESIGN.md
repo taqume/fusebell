@@ -30,7 +30,7 @@ No contract has an admin or an upgrade path. The npm key, the Rekor key and the 
 
 **Own package.** The team publishes one empty version named `0.0.0-guard.<its Stellar address>`. npm signs it, and that signature ties the package to the address. From then on every release needs an on-chain approval of its exact file, 900 seconds before it counts. A signed release without one is an incident at once.
 
-**Dependency.** The author does not take part. The team names the GitHub repository that builds the package, by the number GitHub gave it. Any release can be accused against a deposit. Anyone can show that this repository built it and take the deposit. If nobody does within 30 minutes, it becomes an incident. A valid record of another repository does not count, [and this is why](decisions/0002-build-repository.md).
+**Dependency.** The author does not take part. The team names the GitHub repository that builds the package, by the number GitHub gave it. Any release can be accused against a deposit. Anyone can show that this repository built it. They get half of the deposit and the other half joins the bounty, so a false claim always [costs something](decisions/0003-split-deposit.md). If nobody does within 30 minutes, it becomes an incident. A valid record of another repository does not count, [and this is why](decisions/0002-build-repository.md).
 
 ```mermaid
 sequenceDiagram
@@ -43,7 +43,7 @@ sequenceDiagram
   R-->>A: state: claim pending
   Note over A: new recipients need two devices
   alt someone shows that the package's repository built it
-    H--xR: refute(build record): deposit goes to the bringer
+    H--xR: refute(build record): half of the deposit to the bringer, half to the bounty
   else the window passes
     H->>R: settle(): bounty and deposit
     R-->>A: state: incident open

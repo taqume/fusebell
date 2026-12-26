@@ -1,17 +1,17 @@
 <h1 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg"><img src="docs/media/logo.svg" alt="Fusebell" width="320"></picture></h1>
 
-<p align="center"><strong>Put a bounty on your own compromise.</strong></p>
+<p align="center"><strong>Hacked wallet. Refused thief.</strong><br>Put a bounty on your own compromise.</p>
 
 <p align="center">
   <a href="https://github.com/taqume/fusebell/actions/workflows/ci.yml"><img src="https://github.com/taqume/fusebell/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://www.npmjs.com/package/fusebell"><img src="https://img.shields.io/npm/v/fusebell?color=0e5a46" alt="npm"></a>
 </p>
 
-When a crypto wallet's code is hijacked, the first bot to prove it on Stellar earns the bounty. From that proof on, the wallet's accounts ask for a second device before paying anyone new.
+When thieves hijack a wallet's code, a bot proves it on Stellar. From then on, accounts that watch it ask for a second device before they pay anyone new. The first bot to prove it earns the bounty.
 
 Until that proof arrives, a thief with one device can send new recipients no more than the daily limit. Anything larger waits 24 hours, and a proof in that time cancels it.
 
-**[▶ Try it live](https://fusebell.vercel.app)** (no wallet, no install) · **[2-minute video](https://www.youtube.com/watch?v=sqEdF6cIg0I)** · **[Contract on testnet](https://stellar.expert/explorer/testnet/contract/CDZCVMIAM7AN5E553H4E2HJQ3BZWZSSXR3EN754HPLMD557ODFZ4LVL2)**
+**[▶ Try it live](https://fusebell.vercel.app)** (no wallet, no install) · **[2-minute video](https://www.youtube.com/watch?v=sqEdF6cIg0I)** · **[Contract on testnet](https://stellar.expert/explorer/testnet/contract/CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU)**
 
 [![One stolen key, two accounts: one loses 3,000, the other refuses the thief](docs/media/replay.gif)](https://fusebell.vercel.app/#replay)
 
@@ -64,23 +64,23 @@ The evidence is npm's own signature, checked inside the contract. Nobody votes, 
 
 ## See it on Stellar
 
-**Live run on 25 December 2026 (UTC):** npm listed an unapproved release of our own package at 20:28:43. Our watcher proved it on Stellar at 20:29:09, and an account that follows the package refused a thief at 20:29:14. [31 seconds in all](docs/EVIDENCE.md#our-own-package).
+**Live run on 25 December 2026 (UTC):** npm listed an unapproved release of our own package at 20:28:43. Our watcher proved it on Stellar at 20:29:09, and an account that follows the package refused a thief at 20:29:14. [31 seconds in all](docs/EVIDENCE.md#our-own-package), on the [previous registry](docs/EVIDENCE.md#earlier-registries).
 
 | What happened | Result | Transaction |
 |---|---|---|
-| Real `@nx/devkit` 21.5.0 signature reported | bot paid, accounts locked | [`055218d3`](https://stellar.expert/explorer/testnet/tx/055218d3197b9e69e0ded0daaa78524c98e908c7d9d3d213bcdd8bb030112b8a) |
-| Thief's transfer, valid seconds earlier | **refused** | [`58f73221`](https://stellar.expert/explorer/testnet/tx/58f73221a6e5e3fffec403d1079baf2059b747c4ded5e938f678584a431e2b13) |
-| Same theft on an account without Fusebell | thief gets the money | [`0de29b8e`](https://stellar.expert/explorer/testnet/tx/0de29b8e90c67dcb5736191c6e045f76dee010d9dafc93ed88cebb51c111cd66) |
-| Rent to a saved recipient during the lock | paid | [`f6ef5147`](https://stellar.expert/explorer/testnet/tx/f6ef51479667bcc139710d18337c67cf40f2155cc337f5f09d66c24210ed79d8) |
-| False claim against a healthy package | cancelled, claimant loses the deposit | [`c26c8b2d`](https://stellar.expert/explorer/testnet/tx/c26c8b2dfafa037546f12b01941eed43d958e334f6fb8bb1fa5d0639132361ff) |
-| Our own npm package released without approval | caught by our watcher in 26 s, a thief refused on [an account that follows it](docs/EVIDENCE.md#our-own-package) | [`5c797346`](https://stellar.expert/explorer/testnet/tx/5c797346c167e79a56236d09dff85c4e89db7adcb356d867057d6efb6c161519) |
-| A dependency released from another repository, with a record [npm calls valid](docs/EVIDENCE.md#a-release-from-another-repository) | the contract [refused the record](https://stellar.expert/explorer/testnet/tx/22f0dd56d61254aa933138ca9bbafa5f5019cdc10dec450e523f245fca24b09f), bot paid | [`f7a355e9`](https://stellar.expert/explorer/testnet/tx/f7a355e9da97accf10bacf9e31361de628c237bddb1d177172e2b415d973785d) |
+| Real `@nx/devkit` 21.5.0 signature reported | bot paid, accounts locked | [`f8a9235f`](https://stellar.expert/explorer/testnet/tx/f8a9235f58710b0e3d86e6435cf5c9515b717c8dbf70316df221edaa9fc11c71) |
+| Thief's transfer, valid seconds earlier | **refused** | [`a92d5c8c`](https://stellar.expert/explorer/testnet/tx/a92d5c8c3ed78c62a9b558170fee12d136a813f9f56bcb726780f9aa04e19cf5) |
+| Same theft on an account without Fusebell | thief gets the money | [`8bfb40b7`](https://stellar.expert/explorer/testnet/tx/8bfb40b7d19325d865a7fa014c4352c5f967eb4d51feceb323389dc782ebd705) |
+| Rent to a saved recipient during the lock | paid | [`0d439770`](https://stellar.expert/explorer/testnet/tx/0d439770f748f78f513fb20aa18d65984c1ca805d1ef2f957de7b7ae2f760092) |
+| False claim against a healthy package | cancelled, half of the deposit went to the refuter and half into the bounty | [`3e3b0ba1`](https://stellar.expert/explorer/testnet/tx/3e3b0ba1bbe30ca9ddd43154d45846186fdcc4c5cdf4d78c63764d8b3004c917) |
+| Our own npm package released without approval, on the previous registry | caught by our watcher in 26 s, a thief refused on [an account that follows it](docs/EVIDENCE.md#our-own-package) | [`5c797346`](https://stellar.expert/explorer/testnet/tx/5c797346c167e79a56236d09dff85c4e89db7adcb356d867057d6efb6c161519) |
+| A dependency released from another repository, with a record [npm calls valid](docs/EVIDENCE.md#a-release-from-another-repository) | the contract [refused the record](https://stellar.expert/explorer/testnet/tx/96c8f82a1a3414b2fcf693f4a42dbfc4e06ade593091dee64bac6d9e0f7f165a), bot paid | [`0766f5df`](https://stellar.expert/explorer/testnet/tx/0766f5df76f704b352f06f9fb29fb487e00ebe71a3749ebb5388d5ed0ee4826a) |
 
 | Contract | Testnet address |
 |---|---|
-| Registry | [`CDZCVMIAM7AN5E553H4E2HJQ3BZWZSSXR3EN754HPLMD557ODFZ4LVL2`](https://stellar.expert/explorer/testnet/contract/CDZCVMIAM7AN5E553H4E2HJQ3BZWZSSXR3EN754HPLMD557ODFZ4LVL2) |
+| Registry | [`CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU`](https://stellar.expert/explorer/testnet/contract/CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU) |
 | Account policy | [`CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX`](https://stellar.expert/explorer/testnet/contract/CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX) |
-| Demo vault | [`CC574DKVTJIEFRXCPNFBTDDOSDHXOPYNF5PVQZWBZZPIP5PQAXQCGZNT`](https://stellar.expert/explorer/testnet/contract/CC574DKVTJIEFRXCPNFBTDDOSDHXOPYNF5PVQZWBZZPIP5PQAXQCGZNT) |
+| Demo vault | [`CANIORC6D2EBTEHGBEUHFPN3CECO3U4XZDRXXHPTFIUCAVEULSHPCPV7`](https://stellar.expert/explorer/testnet/contract/CANIORC6D2EBTEHGBEUHFPN3CECO3U4XZDRXXHPTFIUCAVEULSHPCPV7) |
 
 npm removed the malicious `@nx/devkit` within hours. We use only its public signature, never its code.
 
@@ -149,7 +149,7 @@ It reads your `package-lock.json` and stops on releases younger than 72 hours, o
 | A fresh dependency is poisoned | The release gate refuses dependencies younger than 72 hours or with an open incident |
 | The wallet screen lies about a payment | The approval page runs on its own domain, has no runtime dependencies, and decodes the payment itself |
 | Someone copies a bot's report | Reports are sealed first, then opened. A copy earns nothing |
-| Someone files a false claim | The build record of the package's repository cancels it. The deposit goes to whoever brings the record |
+| Someone files a false claim | The build record of the package's repository cancels it. Whoever brings it gets half of the deposit, the other half joins the bounty, so a false claim always costs something |
 | The team hides an incident | A recorded incident cannot be erased. A seal or Sigstore's time exposes a late approval |
 
 **What it covers:** Fusebell proves that a release was **not authorised**. It protects assets held in smart accounts that carry its policy. [Threat model](docs/THREAT_MODEL.md)

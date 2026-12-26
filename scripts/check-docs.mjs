@@ -18,6 +18,7 @@ const DATA = [
 ];
 /** Contracts that only a document names, with the reason. */
 const ONLY_IN_DOCUMENTS = new Map([
+  ["CASPT44FBIB2XSU3BVUNGLRYRCC5C6X6ZW56YHWOJZZC5H3CLUPY3UJ5", "registry of an earlier recording"],
   ["CAQWRXEG7HH532JRYZGZTWTTLNOSZUEMYMR3PRJJTGXI7SJSVDUJ4RZQ", "registry of an earlier recording"],
   ["CADMGLTNKZ4AKJXC7O2QI55KT3GXPIGJ4NKBCM7UG5IWJCW6AHWDR5HK", "wallet made with Smart Account Kit"],
 ]);
