@@ -46,6 +46,11 @@
       </div>
     </header>
 
+    <div class="rope" id="rope" aria-hidden="true">
+      <i></i>
+      <img src="/art/bell.webp" alt="" width="320" height="352" />
+    </div>
+
     <main id="top">
       <section class="hero">
         <div class="hero-text">
@@ -84,7 +89,6 @@
               <h3>Without Fusebell</h3>
               <p class="balance">User's balance <b data-balance="plain">5,000</b></p>
               <dl>
-                <div><dt>Warning</dt><dd id="plain-warning">None</dd></div>
                 <div><dt>To pay someone new</dt><dd id="plain-devices">One device</dd></div>
                 <div><dt>Thief's transfer of 3,000</dt><dd id="plain-theft">Not sent yet</dd></div>
               </dl>
@@ -101,10 +105,8 @@
               <img class="bell" src="/art/bell.webp" alt="" width="320" height="352" />
               <p class="balance">User's balance <b data-balance="vault">5,000</b></p>
               <dl>
-                <div><dt>Warning</dt><dd id="guarded-warning">None yet</dd></div>
                 <div><dt>To pay someone new</dt><dd id="guarded-devices">One device</dd></div>
                 <div><dt>Thief's transfer of 3,000</dt><dd id="guarded-theft">Not sent yet</dd></div>
-                <div><dt>Rent of 200</dt><dd id="guarded-rent">Not sent yet</dd></div>
               </dl>
             </article>
           </div>
@@ -113,12 +115,11 @@
             <button type="button" class="push" id="steal">
               <span class="cap" aria-hidden="true"></span><span id="steal-label">Play the thief</span>
             </button>
+            <p id="run-note" role="status">
+              A fresh run makes new accounts in your browser, without a wallet, in about a minute.
+            </p>
             <button type="button" class="plain-button" id="fresh">Run it fresh on testnet</button>
             <button type="button" class="plain-button" id="again">Play the recording again</button>
-            <p id="run-note" role="status">
-              A fresh run makes new accounts in your browser and takes about a minute. You need no
-              wallet.
-            </p>
           </div>
         </div>
       </section>

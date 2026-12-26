@@ -18,6 +18,8 @@
   --alarm: #b3261e;
   --focus: var(--ink);
   --bar: 4rem;
+  /* Beside the text there is room for the rope. */
+  --edge: 3.5rem;
   --condensed: "Barlow Semi Condensed", system-ui, sans-serif;
   color-scheme: light;
   font: 400 1.0625rem/1.5 Barlow, system-ui, sans-serif;
@@ -67,7 +69,7 @@ h2 {
 }
 
 .wide {
-  width: min(100% - 3rem, 74rem);
+  width: min(100% - 2 * var(--edge), 74rem);
   margin-inline: auto;
 }
 
@@ -102,7 +104,7 @@ h2 {
   justify-content: space-between;
   gap: 1rem 2rem;
   height: var(--bar);
-  padding-inline: max(1.5rem, (100% - 74rem) / 2);
+  padding-inline: max(var(--edge), (100% - 74rem) / 2);
   color: var(--porcelain);
 }
 
@@ -110,7 +112,7 @@ h2 {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0.375rem max(0.5rem, (100% - 76.5rem) / 2);
+  inset: 0.375rem max(var(--edge) - 1.25rem, (100% - 76.5rem) / 2);
   background: var(--night);
   border: 1px solid var(--glaze);
   border-radius: 2rem;
@@ -244,7 +246,7 @@ nav a[aria-current] {
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   min-height: min(100svh, 58rem);
   padding-block-start: var(--bar);
-  padding-inline: max(1.5rem, (100% - 74rem) / 2);
+  padding-inline: max(var(--edge), (100% - 74rem) / 2);
   color: var(--porcelain);
   background: var(--night);
   overflow: hidden;
@@ -457,8 +459,10 @@ nav a[aria-current] {
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  row-gap: clamp(0.75rem, 2.6vh, 2rem);
+  grid-template-columns: repeat(6, 2.75rem);
+  justify-content: space-between;
+  /* The first lamp stands at the edge of the text. Its button is larger. */
+  margin-inline: -0.9375rem;
   padding: 0;
   list-style: none;
 }
@@ -472,9 +476,8 @@ nav a[aria-current] {
   content: "";
   position: absolute;
   z-index: -1;
-  top: 0.4375rem;
-  left: 0.4375rem;
-  width: calc(100% * 5 / 6);
+  top: 1.25rem;
+  inset-inline: 1.375rem;
   height: 0.25rem;
   background: var(--on);
   opacity: 0.22;
@@ -488,34 +491,25 @@ nav a[aria-current] {
 }
 
 .steps button {
-  position: relative;
+  display: grid;
+  place-items: center;
   grid-row: 1;
-  min-height: 0;
-  padding: 1.5rem 1rem 0.125rem 0;
-  font: 600 1.0625rem/1.15 var(--condensed);
-  text-align: left;
-  text-wrap: balance;
-  vertical-align: top;
-  color: var(--soft);
+  min-height: 2.75rem;
+  padding: 0;
   background: none;
   border: 0;
-  border-radius: 0;
-}
-
-.steps button span {
-  display: block;
-  height: 100%;
 }
 
 .steps button::before {
   content: "";
-  position: absolute;
-  top: 0.125rem;
-  left: 0;
   width: 0.875rem;
   height: 0.875rem;
   border-radius: 50%;
   background: color-mix(in srgb, var(--on) 30%, var(--scene));
+}
+
+.steps button:not(:disabled):hover::before {
+  background: var(--on);
 }
 
 .steps li:has(~ [aria-current]) button::before {
@@ -528,22 +522,18 @@ nav a[aria-current] {
   scale: 1.15;
 }
 
-.steps :is([aria-current] button, button:not(:disabled):hover) {
-  color: var(--on);
-  background: none;
-}
-
 .steps button:disabled {
   opacity: 1;
   cursor: default;
 }
 
+/* The link has its own place, so that it stays there whatever the text says. */
 .tell {
   grid-area: 2 / 1 / 3 / -1;
   display: grid;
-  grid-template-columns: auto minmax(19rem, 1fr);
-  align-items: end;
-  gap: 0.5rem 2.5rem;
+  grid-template: auto 1fr / minmax(0, 1fr) auto;
+  gap: 0.25rem 2rem;
+  padding-inline: 0.9375rem;
   visibility: hidden;
 }
 
@@ -551,9 +541,10 @@ nav a[aria-current] {
   visibility: visible;
 }
 
-/* A short headline is a loud one. replay.ts counts its letters. */
+/* The longest headline of the language fits on one line, and the others are as large. */
 .tell strong {
-  font: 700 min(7rem, 14vh, 58vw / (var(--letters) * 0.46), 42rem / (var(--letters) * 0.46)) / 1.05
+  grid-column: 1 / -1;
+  font: 700 min(7rem, 15vh, min(100vw - 2 * var(--edge), 74rem) / (var(--longest) * 0.46)) / 1.05
     var(--condensed);
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -561,15 +552,13 @@ nav a[aria-current] {
 }
 
 .tell p {
-  max-width: 34rem;
-  font-size: 1.125rem;
-  line-height: 1.35;
+  font-size: 1.1875rem;
+  line-height: 1.4;
   color: var(--soft);
 }
 
 .tell a {
   color: var(--on);
-  white-space: nowrap;
 }
 
 .accounts {
@@ -738,19 +727,15 @@ nav a[aria-current] {
   color: var(--ink);
 }
 
+/* The first button is as wide as its longest text, and nothing beside it moves. */
 .controls {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 19.5rem minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 0.5rem 1.5rem;
-}
-
-.controls button {
-  flex: none;
+  gap: 0.5rem 1.75rem;
 }
 
 .controls p {
-  flex: 1 1 18rem;
   min-height: 2lh;
   align-content: center;
   line-height: 1.35;
@@ -808,7 +793,6 @@ nav a[aria-current] {
 
 .board[data-steps~="stolen"] #plain-theft,
 .board[data-steps~="refused"] #guarded-theft,
-.board[data-steps~="rent"] #guarded-rent,
 #own-payment.known {
   padding: 0.125rem 0.875rem;
   color: #fff;
@@ -818,6 +802,45 @@ nav a[aria-current] {
 
 .board[data-steps~="stolen"] #plain-theft {
   background: var(--alarm);
+}
+
+/* The rope beside the page. Its bell shows how far down a visitor is. */
+
+.rope {
+  --size: clamp(0.9375rem, var(--edge) - 1.125rem, 2.375rem);
+  position: fixed;
+  z-index: 2;
+  top: var(--bar);
+  right: calc((var(--edge) - var(--size)) / 2);
+  width: var(--size);
+  height: calc(100svh - var(--bar) - var(--size) * 1.1 - 1rem);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rope.out {
+  opacity: 1;
+}
+
+.rope i {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 0.0625rem);
+  width: 0.125rem;
+  height: 100%;
+  background: var(--brass);
+  transform-origin: top;
+  scale: 1 var(--down, 0);
+}
+
+.rope img {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: auto;
+  translate: 0 calc((100svh - var(--bar) - var(--size) * 1.1 - 1rem) * var(--down, 0));
+  rotate: var(--angle, 0deg);
+  transform-origin: 50% 4%;
 }
 
 /* Three ways in, the same as in the README. */
@@ -1444,7 +1467,8 @@ footer p:first-child {
     scroll-behavior: smooth;
   }
 
-  .hero-bell canvas {
+  .hero-bell canvas,
+  .rope {
     transition: opacity 0.6s;
   }
 
@@ -1508,11 +1532,11 @@ footer p:first-child {
     animation-timing-function: ease-out;
   }
 
-  .board[data-now="claimed"] :is(#guarded-warning, #guarded-devices),
+  .board[data-now="claimed"] #guarded-devices,
   .board[data-now="stolen"] #plain-theft,
   .board[data-now="refused"] #guarded-theft,
-  .board[data-now="rent"] #guarded-rent,
-  .board[data-now="settled"] #guarded-warning {
+  .board[data-now="rent"] #landlord dd,
+  .board[data-now="settled"] #bot dd {
     animation: press 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
   }
 
@@ -1523,10 +1547,6 @@ footer p:first-child {
 
   .board[data-now="refused"] .gate {
     animation: struck 0.45s ease-out;
-  }
-
-  .steps button {
-    transition: color 0.4s;
   }
 
   .steps button::before {
@@ -1652,6 +1672,10 @@ footer p:first-child {
 }
 
 @media (max-width: 64rem) {
+  :root {
+    --edge: 2.75rem;
+  }
+
   .accounts {
     gap: 1.75rem;
   }
@@ -1681,6 +1705,7 @@ footer p:first-child {
 @media (max-width: 52rem) {
   :root {
     --bar: 3.5rem;
+    --edge: 1rem;
   }
 
   .top {
@@ -1784,8 +1809,12 @@ footer p:first-child {
     width: 4.5rem;
   }
 
-  .tell strong {
-    font-size: min(5.5rem, (100vw - 2rem) / (var(--letters) * 0.46));
+  .controls {
+    grid-template-columns: 1fr auto auto;
+  }
+
+  .controls p {
+    grid-area: 2 / 1 / 3 / -1;
   }
 
   .hero {
@@ -1800,10 +1829,6 @@ footer p:first-child {
   .hero-text > p {
     margin-block: 1.25rem 1.5rem;
     font-size: 1.125rem;
-  }
-
-  .wide {
-    width: calc(100% - 2rem);
   }
 
   .track {
@@ -1860,6 +1885,15 @@ footer p:first-child {
     bottom: 0.75rem;
   }
 
+  .controls p {
+    grid-area: auto;
+  }
+
+  /* The headline tells what became of the transfer. */
+  .board .account dl > div:last-child {
+    display: none;
+  }
+
   .controls .plain-button {
     justify-self: start;
     min-height: 2.75rem;
@@ -1870,46 +1904,24 @@ footer p:first-child {
     font-size: 0.9375rem;
   }
 
-  /* Six lamps with room for a thumb. The open step says its name in large letters. */
   .steps {
-    row-gap: 0;
-  }
-
-  .steps::before,
-  .steps::after {
-    top: 1.25rem;
-    left: calc(100% / 12);
-  }
-
-  .steps button {
-    height: 2.75rem;
-    padding: 0;
-  }
-
-  .steps button::before {
-    top: calc(50% - 0.4375rem);
-    left: calc(50% - 0.4375rem);
-  }
-
-  .steps button span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    margin-right: 0;
   }
 
   .tell {
-    align-content: start;
-    gap: 0.375rem;
+    grid-template: 3.375rem 1fr 1.625rem / minmax(0, 1fr);
+    align-items: start;
+    gap: 0.25rem;
   }
 
+  /* On a phone a short headline is a loud one. */
   .tell strong {
+    align-self: end;
     font-size: min(3.25rem, (100vw - 2rem) / (var(--letters) * 0.46));
   }
 
   .tell p {
-    font-size: 1rem;
+    font-size: 1.0625rem;
   }
 
   .coin {
@@ -1945,11 +1957,6 @@ footer p:first-child {
   .account dl {
     font-size: 0.9375rem;
     line-height: 1.25;
-  }
-
-  /* The headline, the bell and the pockets show the other lines. */
-  .board .account dl > div:not(:nth-child(2)) {
-    display: none;
   }
 
   .account dl > div {

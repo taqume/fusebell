@@ -40,45 +40,41 @@ export const es: Record<Message, string> = {
   Landlord: "Casero",
   "Bot's bounty": "Recompensa del bot",
   "npm's signature": "Firma de npm",
-  Warning: "Aviso",
   "To pay someone new": "Para pagar a alguien nuevo",
   "Thief's transfer of 3,000": "Transferencia de 3.000 del ladrón",
-  "Rent of 200": "Alquiler de 200",
-  None: "Ninguno",
-  "None yet": "Aún ninguno",
   "One device": "Un dispositivo",
   "Two devices": "Dos dispositivos",
   "Not sent yet": "Aún sin enviar",
-  "npm's signature verified": "Firma de npm verificada",
-  "Incident, bot paid": "Incidente, el bot cobró",
   Stolen: "Robado",
   Refused: "Rechazada",
-  Paid: "Pagado",
   Transaction: "Transacción",
   "Transaction: {step}": "Transacción: {step}",
 
   "The thief has the user's key": "El ladrón tiene la clave del usuario",
   "The thief has the key": "El ladrón tiene la clave",
-  "Both accounts hold about 5,000 test XLM. A transfer of 3,000 is valid on each of them at this moment.":
-    "Las dos cuentas tienen unos 5.000 XLM de prueba. En este momento, una transferencia de 3.000 es válida en ambas.",
   "A bot brings npm's signature": "Un bot trae la firma de npm",
   "A bot proves the hijack": "Un bot demuestra el ataque",
-  "The contract verifies npm's real signature on @nx/devkit 21.5.0. A build record from nx's repository could still disprove it.":
-    "El contrato verifica la firma real de npm sobre @nx/devkit 21.5.0. Un registro de compilación del repositorio de nx aún podría refutarlo.",
   "Without Fusebell, the money is gone": "Sin Fusebell, el dinero se fue",
   "3,000 stolen": "3.000 robados",
   "The thief sends 3,000 to a new address.": "El ladrón envía 3.000 a una dirección nueva.",
   "With Fusebell, the transfer is refused": "Con Fusebell, se rechaza",
-  "Same key, same amount, signed before the proof. The vault now wants the second device for anyone new.":
-    "La misma clave y el mismo importe, firmados antes de la prueba. Ahora la bóveda pide el segundo dispositivo para cualquiera nuevo.",
   "Rent still goes out": "El alquiler se paga igual",
   "The rent still goes out": "El alquiler se paga igual",
-  "The landlord is a saved recipient, so one device can pay 200.":
-    "El casero es un destinatario guardado, así que un solo dispositivo puede pagar 200.",
   "The bot is paid": "El bot cobra",
   "The bot gets paid": "El bot cobra",
-  "Nobody produced that build record in time. The claim becomes an incident, and the bounty goes to the bot.":
-    "Nadie presentó ese registro de compilación a tiempo. La denuncia se convierte en incidente y la recompensa va al bot.",
+
+  "At this moment, a transfer of 3,000 is valid on both accounts.":
+    "En este momento, una transferencia de 3.000 es válida en ambas cuentas.",
+  "The contract verifies npm's real signature on @nx/devkit 21.5.0.":
+    "El contrato verifica la firma real de npm sobre @nx/devkit 21.5.0.",
+  "Same key, same amount, signed before the proof. Anyone new now needs the second device.":
+    "La misma clave y el mismo importe, firmados antes de la prueba. Pagar a alguien nuevo exige ahora el segundo dispositivo.",
+  "The landlord is a saved recipient, so one device is enough.":
+    "El casero es un destinatario guardado, así que basta un dispositivo.",
+  "Nobody disproved the claim in time, so the bounty goes to the bot.":
+    "Nadie refutó la denuncia a tiempo, así que la recompensa va al bot.",
+  "A fresh run makes new accounts in your browser, without a wallet, in about a minute.":
+    "Una ejecución nueva crea cuentas en tu navegador, sin billetera, en cerca de un minuto.",
 
   "Play the thief": "Haz de ladrón",
   "Let a bot prove the hijack": "Que un bot demuestre el ataque",
@@ -87,10 +83,6 @@ export const es: Record<Message, string> = {
   "Pay the rent": "Pagar el alquiler",
   "Run it fresh on testnet": "Ejecutarlo de nuevo en testnet",
   "Play the recording again": "Repetir la grabación",
-  "A fresh run makes new accounts in your browser and takes about a minute. You need no wallet.":
-    "Una ejecución nueva crea cuentas en tu navegador y tarda cerca de un minuto. No necesitas billetera.",
-  "Each press shows what happened next in the recorded run.":
-    "Cada pulsación muestra lo que pasó después en la ejecución grabada.",
   "The thief took 3,000 without Fusebell and nothing from the vault.":
     "El ladrón se llevó 3.000 sin Fusebell y nada de la bóveda.",
   "The thief took 3,000 without Fusebell and nothing from the vault. A fresh run takes about a minute.":

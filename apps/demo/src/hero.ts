@@ -1,6 +1,7 @@
 import evidence from "../../../docs/evidence.json";
 import { get } from "./dom.js";
 import { locale, write } from "./language.js";
+import { startRope } from "./rope.js";
 
 /** The bell that a visitor can ring, and the command to copy. */
 
@@ -38,6 +39,7 @@ export function startHero(): void {
   const canvas = get<HTMLCanvasElement>("#hero-bell canvas");
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let swing = () => {};
+  let sway = (_pixels: number) => {};
   const ring = () => {
     swing();
     // Starts the waves again, and the flat bell if there is no other.
@@ -54,6 +56,8 @@ export function startHero(): void {
   get("#ring").addEventListener("click", ring);
   canvas.addEventListener("click", ring);
 
+  startRope((pixels) => sway(pixels));
+
   // It is an ornament, so it waits until the page is usable. Its picture stays without WebGL, and for
   // visitors who want less motion.
   const load = () =>
@@ -61,6 +65,7 @@ export function startHero(): void {
       .then(({ createBell }) => {
         const bell = createBell(canvas, stage);
         swing = bell.ring;
+        sway = bell.sway;
         stage.classList.add("ready");
       })
       .catch(() => {});

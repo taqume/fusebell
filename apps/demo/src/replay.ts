@@ -3,6 +3,7 @@ import type { AttackEvent, Step } from "./attack.js";
 import { explain, get, make, transactionLink, wait } from "./dom.js";
 import { clearCoins, fly } from "./flight.js";
 import { amount, locale, onLanguage, say, t, write, type Message } from "./language.js";
+import { ringRope } from "./rope.js";
 
 /** The theft on two accounts, one scene for each step. A recorded and a live run look alike. */
 
@@ -12,13 +13,10 @@ type Holder = keyof typeof START;
 
 /** The lines of the two accounts before anything has happened. */
 const LINES = {
-  "plain-warning": "None",
   "plain-devices": "One device",
   "plain-theft": "Not sent yet",
-  "guarded-warning": "None yet",
   "guarded-devices": "One device",
   "guarded-theft": "Not sent yet",
-  "guarded-rent": "Not sent yet",
 } satisfies Record<string, Message>;
 type Line = keyof typeof LINES;
 
@@ -38,13 +36,13 @@ const STEPS: Record<Step, Scene> = {
   ready: {
     title: "The thief has the user's key",
     headline: "The thief has the key",
-    text: "Both accounts hold about 5,000 test XLM. A transfer of 3,000 is valid on each of them at this moment.",
+    text: "At this moment, a transfer of 3,000 is valid on both accounts.",
   },
   claimed: {
     title: "A bot brings npm's signature",
     headline: "A bot proves the hijack",
-    text: "The contract verifies npm's real signature on @nx/devkit 21.5.0. A build record from nx's repository could still disprove it.",
-    lines: { "guarded-warning": "npm's signature verified", "guarded-devices": "Two devices" },
+    text: "The contract verifies npm's real signature on @nx/devkit 21.5.0.",
+    lines: { "guarded-devices": "Two devices" },
     coin: { text: "npm's signature", from: "#bot dd", to: "#guarded .bell" },
   },
   stolen: {
@@ -58,23 +56,21 @@ const STEPS: Record<Step, Scene> = {
   refused: {
     title: "With Fusebell, the transfer is refused",
     headline: "Refused",
-    text: "Same key, same amount, signed before the proof. The vault now wants the second device for anyone new.",
+    text: "Same key, same amount, signed before the proof. Anyone new now needs the second device.",
     lines: { "guarded-theft": "Refused" },
     coin: { text: 3_000, from: "#guarded b", to: "#thief dd", gate: ".gate" },
   },
   rent: {
     title: "Rent still goes out",
     headline: "The rent still goes out",
-    text: "The landlord is a saved recipient, so one device can pay 200.",
-    lines: { "guarded-rent": "Paid" },
+    text: "The landlord is a saved recipient, so one device is enough.",
     moves: { vault: 4_800, landlord: 200 },
     coin: { text: 200, from: "#guarded b", to: "#landlord dd" },
   },
   settled: {
     title: "The bot is paid",
     headline: "The bot gets paid",
-    text: "Nobody produced that build record in time. The claim becomes an incident, and the bounty goes to the bot.",
-    lines: { "guarded-warning": "Incident, bot paid" },
+    text: "Nobody disproved the claim in time, so the bounty goes to the bot.",
     // The bot also gets its own deposit of 50 back, which is not a bounty.
     moves: { bot: 50 },
     coin: { text: 50, from: "#guarded .bell", to: "#bot dd" },
@@ -162,14 +158,13 @@ function listSteps(): void {
   list.append(
     ...ORDER.map((step) => {
       const { title, headline, text } = STEPS[step];
-      const button = make("button", { type: "button" }, make("span", {}, say(title)));
+      const button = make("button", { type: "button" }, make("span", { className: "unseen" }, say(title)));
       button.addEventListener("click", () => jump(step));
-      const told = make("p", {}, say(text), " ");
-      const item = make(
+            const item = make(
         "li",
         {},
         button,
-        make("div", { className: "tell" }, make("strong", {}, say(headline)), told),
+        make("div", { className: "tell" }, make("strong", {}, say(headline)), make("p", {}, say(text))),
       );
       item.dataset.step = step;
       return item;
@@ -184,9 +179,12 @@ function fillTo(index: number): void {
 
 /** What the language changes besides the texts: the size of the headlines and the names of the links. */
 function fitLanguage(): void {
-  for (const step of ORDER) {
+  const lengths = ORDER.map((step) => t(STEPS[step].headline).length);
+  list.style.setProperty("--longest", String(Math.max(...lengths)));
+  for (const [i, step] of ORDER.entries()) {
     const item = get(`[data-step="${step}"]`);
-    item.style.setProperty("--letters", String(t(STEPS[step].headline).length));
+    item.style.setProperty("--letters", String(lengths[i]));
+    item.querySelector("button")!.title = t(STEPS[step].title);
     const link = item.querySelector("a");
     if (link) link.ariaLabel = t("Transaction: {step}", { step: t(STEPS[step].title) });
   }
@@ -196,7 +194,7 @@ function fitLanguage(): void {
 function show({ step, hash }: AttackEvent, moving = !calm.matches): void {
   const { lines = {}, moves = {}, coin } = STEPS[step];
   const item = get(`[data-step="${step}"]`);
-  item.querySelector("p")!.append(transactionLink(hash, say("Transaction")));
+  item.querySelector(".tell")!.append(transactionLink(hash, say("Transaction")));
   fitLanguage();
   // During the recording the lead is already on its way, so that it never stops.
   fillTo(ORDER.indexOf(step) + ("playing" in board.dataset ? 1 : 0));
@@ -213,6 +211,7 @@ function show({ step, hash }: AttackEvent, moving = !calm.matches): void {
     board.dataset.steps += ` ${step}`;
     board.dataset.now = step;
     scene.dataset.scene = step;
+    if (step === "claimed") ringRope();
     for (const [line, text] of Object.entries(lines)) write(get(`#${line}`), text);
     change(false);
   };
@@ -246,7 +245,6 @@ async function steal(): Promise<void> {
     playback++;
     delete board.dataset.playing;
     reset();
-    write(note, "Each press shows what happened next in the recorded run.");
     void board.offsetWidth;
   }
   show(RECORDED.get(step)!);

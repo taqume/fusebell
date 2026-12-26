@@ -146,6 +146,11 @@ export function createBell(canvas: HTMLCanvasElement, stage: HTMLElement) {
   }).observe(canvas);
 
   return {
+    /** The page moves under the bell, and a visitor who scrolls sees it sway. */
+    sway(pixels: number): void {
+      const push = Math.max(-0.5, Math.min(0.5, pixels * 0.004));
+      if (GRAVITY * (1 - Math.cos(angle)) + (speed + push) ** 2 / 2 < MAX_ENERGY / 3) speed += push;
+    },
     ring(): void {
       rungAt = performance.now();
       const side = Math.sign(speed) || 1;

@@ -41,7 +41,8 @@ for (const [width, height] of [
     await expect(page.locator("#plain-theft")).toHaveText("Stolen");
     await expect(balance(page, "vault")).toHaveText("4,800");
     await expect(page.locator("#guarded-theft")).toHaveText("Refused");
-    await expect(page.locator("#guarded-rent")).toHaveText("Paid");
+    await expect(balance(page, "landlord")).toHaveText("200");
+    await expect(balance(page, "bot")).toHaveText("50");
     const links = page.locator("#steps a");
     await expect(links).toHaveCount(6);
     const targets = await links.evaluateAll((all) => all.map(({ href }) => href));
