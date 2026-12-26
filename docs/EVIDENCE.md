@@ -106,7 +106,7 @@ Contracts here cannot be changed, so a new version is a new contract. Everything
 | 23:00:30 | The user unlocked the account with two devices | [`98e6f04e`](https://stellar.expert/explorer/testnet/tx/98e6f04e5e756a03a5ebc044be9e4cf89d0042390382f9bba4eb6d4cd9619419) |
 | 23:00:35 | One device can make small payments again | [`0e3275f9`](https://stellar.expert/explorer/testnet/tx/0e3275f93a55b8cf3200c81bd0f2ee0f7e199b0754fcd577ad93bd812a376695) |
 
-**The approved release stayed quiet.** On the [registry before](#earlier-registries), two of the team's three keys had [approved version 1.0.5](https://stellar.expert/explorer/testnet/tx/c0138d64cd7ce8b5216de1db1cafd8c0044d1a7a058d679854d7901a258859a5) at 20:39:09. Before each signature, the release was rebuilt from source and compared. npm listed that very file at 23:25:39, long after the approval counted. Both watchers ran again within two minutes and reported `ok`, and the count stayed at one incident.
+**The approved release stayed quiet.** On the [registry before](#earlier-registries), two of the team's three keys had [approved version 1.0.5](https://stellar.expert/explorer/testnet/tx/c0138d64cd7ce8b5216de1db1cafd8c0044d1a7a058d679854d7901a258859a5) on 25 December at 20:39:09. Before each signature, the release was rebuilt from source and compared. npm listed that very file at 23:25:39, long after the approval counted. Both watchers ran again within two minutes and reported `ok`, and the count stayed at one incident.
 
 Nobody started the watcher by hand. It wakes once a minute. The clock starts when npm lists the release, the first moment anyone can see it. The account, its user and the thief are ours. `npm run evidence:own -- <version>` records such a run.
 
