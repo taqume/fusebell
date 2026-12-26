@@ -3,6 +3,8 @@
  * read, so it accepts exactly one form of every value and refuses everything it does not know.
  */
 
+import { Refusal } from "./language.js";
+
 export type Value =
   | { type: "u32"; value: number }
   | { type: "i128"; value: bigint }
@@ -39,7 +41,7 @@ class Reader {
   }
 
   bytes(length: number): Uint8Array {
-    if (length > this.data.length - this.at) throw new Error("The request ends too early");
+    if (length > this.data.length - this.at) throw new Refusal("The request ends too early");
     this.at += length;
     return this.data.slice(this.at - length, this.at);
   }
@@ -60,39 +62,39 @@ class Reader {
 
   count(): number {
     const count = this.u32();
-    if (count > MAX_ITEMS) throw new Error("The request is too large");
+    if (count > MAX_ITEMS) throw new Refusal("The request is too large");
     return count;
   }
 
   symbol(): string {
     const length = this.u32();
-    if (length > 32) throw new Error("A name is too long");
+    if (length > 32) throw new Refusal("A name is too long");
     const text = String.fromCharCode(...this.bytes(length));
-    if (!/^[A-Za-z0-9_]*$/.test(text)) throw new Error("A name has forbidden characters");
+    if (!/^[A-Za-z0-9_]*$/.test(text)) throw new Refusal("A name has forbidden characters");
     const padding = this.bytes((4 - (length % 4)) % 4);
-    if (padding.some((byte) => byte !== 0)) throw new Error("The padding is not empty");
+    if (padding.some((byte) => byte !== 0)) throw new Refusal("The padding is not empty");
     return text;
   }
 
   end(): void {
-    if (this.at !== this.data.length) throw new Error("The request has extra data");
+    if (this.at !== this.data.length) throw new Refusal("The request has extra data");
   }
 }
 
 export function decodeRequest(preimage: Uint8Array): AuthorizationRequest {
   const reader = new Reader(preimage);
   if (reader.u32() !== AUTHORIZATION_WITH_ADDRESS) {
-    throw new Error("This is not an account authorization");
+    throw new Refusal("This is not an account authorization");
   }
   const networkId = reader.bytes(32);
   reader.i64(); // The nonce only makes the request unique.
   const expirationLedger = reader.u32();
   const account = readAddress(reader);
-  if (reader.u32() !== CONTRACT_CALL) throw new Error("This does not call a contract");
+  if (reader.u32() !== CONTRACT_CALL) throw new Refusal("This does not call a contract");
   const contract = readAddress(reader);
   const method = reader.symbol();
   const args = Array.from({ length: reader.count() }, () => readValue(reader, 0));
-  if (reader.u32() !== 0) throw new Error("The request hides further calls");
+  if (reader.u32() !== 0) throw new Refusal("The request hides further calls");
   reader.end();
   return { networkId, expirationLedger, account, call: { contract, method, args } };
 }
@@ -109,7 +111,7 @@ function readValue(reader: Reader, depth: number): Value {
     case 15:
       return { type: "symbol", value: reader.symbol() };
     case 16: {
-      if (reader.u32() !== 1 || depth === MAX_DEPTH) throw new Error("A list is malformed");
+      if (reader.u32() !== 1 || depth === MAX_DEPTH) throw new Refusal("A list is malformed");
       return {
         type: "vec",
         value: Array.from({ length: reader.count() }, () => readValue(reader, depth + 1)),
@@ -118,7 +120,7 @@ function readValue(reader: Reader, depth: number): Value {
     case 18:
       return { type: "address", value: readAddress(reader) };
     default:
-      throw new Error(`The request contains a value this page cannot show (type ${type})`);
+      throw new Refusal("The request contains a value this page cannot show (type {type})", { type });
   }
 }
 
@@ -128,7 +130,7 @@ function readAddress(reader: Reader): string {
   const type = reader.u32();
   switch (type) {
     case 0:
-      if (reader.u32() !== 0) throw new Error("Unknown key type");
+      if (reader.u32() !== 0) throw new Refusal("Unknown key type");
       return encodeAddress(VERSION.account, reader.bytes(32));
     case 1:
       return encodeAddress(VERSION.contract, reader.bytes(32));
@@ -138,7 +140,7 @@ function readAddress(reader: Reader): string {
       return encodeAddress(VERSION.muxed, new Uint8Array([...reader.bytes(32), ...id]));
     }
     default:
-      throw new Error(`Unknown address type ${type}`);
+      throw new Refusal("Unknown address type {type}", { type });
   }
 }
 

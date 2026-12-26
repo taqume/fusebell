@@ -139,6 +139,31 @@ test("a visitor changes the language without losing the page", async ({ page }) 
   await expect(page.locator("h1")).toHaveText("Ponle recompensa a tu propio hackeo");
 });
 
+test.describe("in a Turkish browser", () => {
+  test.use({ locale: "tr-TR" });
+
+  test("the site still starts in English", async ({ page }) => {
+    await page.goto(DEMO);
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.locator("h1")).toHaveText("Put a bounty on your own compromise");
+  });
+});
+
+test("the approval page speaks the language of the site", async ({ context, page }) => {
+  await installVarial(context, Keypair.random());
+  await page.goto(`${DEMO}/?lang=tr#vault`);
+  const press = (name) => page.locator(".fold").getByRole("button", { name }).click();
+  await press("Varial'ı bağla");
+  await expect(page.locator("#vault-steps")).toContainText("Birinci cihaz: G", ANSWER);
+  const [creation] = await Promise.all([
+    context.waitForEvent("page"),
+    press("Geçiş anahtarı oluştur"),
+  ]);
+  await expect(creation.getByRole("heading")).toHaveText("İkinci cihazı oluştur");
+  await creation.getByRole("button", { name: "Reddet" }).click();
+  await expect(page.locator("#vault-steps")).toContainText("isteği sen geri çevirdin");
+});
+
 test("on a phone, the menu holds the sections and the languages", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(DEMO);

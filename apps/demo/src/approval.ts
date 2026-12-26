@@ -1,6 +1,6 @@
 import deployment from "../../../deployment.json";
 import { wait } from "./dom.js";
-import { Problem } from "./language.js";
+import { Problem, currentLanguage } from "./language.js";
 
 /** Talks to the approval page, which runs on another domain and keeps the passkey. */
 
@@ -28,7 +28,8 @@ export interface ApprovalWindow {
 
 /** Call it directly in a click handler. A browser blocks windows that open any later. */
 export function openApproval(): ApprovalWindow {
-  const page = window.open(ORIGIN, "fusebell-approval", "popup,width=480,height=720");
+  const address = `${ORIGIN}/?lang=${currentLanguage()}`;
+  const page = window.open(address, "fusebell-approval", "popup,width=480,height=720");
   if (!page) throw new Problem("The browser blocked the approval window. Allow pop-ups for this site.");
 
   let isReady: () => void;

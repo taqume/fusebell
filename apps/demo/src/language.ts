@@ -94,18 +94,13 @@ export function chooseLanguage(next: Language): void {
   setLanguage(next);
 }
 
-/** The address wins, then an earlier choice, then the browser's own languages. */
+/** The address wins, then the visitor's own choice. Everybody else starts in English. */
 function firstLanguage(): Language {
   let stored: string | null = null;
   try {
     stored = localStorage.getItem(STORED);
   } catch {}
-  const wanted = [
-    new URLSearchParams(location.search).get("lang"),
-    stored,
-    ...navigator.languages.map((tag) => tag.slice(0, 2)),
-  ];
-  return wanted.find(isLanguage) ?? "en";
+  return [new URLSearchParams(location.search).get("lang"), stored].find(isLanguage) ?? "en";
 }
 
 /** Finds the texts of index.html that have a translation. The other parts add their own. */

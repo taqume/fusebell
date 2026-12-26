@@ -32,7 +32,7 @@ function preimageOf(operation) {
 }
 
 /** Opens the approval page from `origin`, sends it a request and collects its answers. */
-async function open(context, request, origin = DEMO) {
+async function open(context, request, origin = DEMO, address = APPROVE) {
   await context.route(`${origin}/opener`, (route) =>
     route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Opener</title>" }),
   );
@@ -46,7 +46,7 @@ async function open(context, request, origin = DEMO) {
         window.answers.push({ origin, ...data });
       });
       window.child = window.open(url);
-    }, APPROVE),
+    }, address),
   ]);
   await page.waitForLoadState();
   await addPasskeyDevice(page);
@@ -140,6 +140,36 @@ test("refuses what it cannot show, without a button to sign it", async ({ contex
     await expect(page.getByRole("button")).toHaveText(["Close"]);
     expect((await answers()).at(-1).type).toBe("refused");
   }
+});
+
+for (const [language, pay, refused, rejected] of [
+  ["tr", "3.000,5 test XLM öde", "Reddedildi", "isteği sen geri çevirdin"],
+  ["es", "Pagar 3.000,5 XLM de prueba", "Rechazado", "rechazaste la solicitud"],
+]) {
+  test(`speaks the language of the site that opened it, ${language}`, async ({ context }) => {
+    const address = `${APPROVE}/?lang=${language}`;
+    const ask = (preimage) =>
+      open(context, { type: "sign", preimage, credentialId: [1] }, DEMO, address);
+    const { page, answers } = await ask(payment(30_005_000_000n));
+    await page.setViewportSize({ width: 320, height: 640 });
+    await expect(page.locator("html")).toHaveAttribute("lang", language);
+    await expect(page.getByRole("heading")).toHaveText(pay);
+    await expect(page.getByText(RECIPIENT, { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await page.evaluate(() => (window.close = () => {}));
+    await page.getByRole("button").last().click();
+    await expect.poll(async () => (await answers()).at(-1).reason).toBe(rejected);
+
+    const { page: other } = await ask(payment(-1n));
+    await expect(other.getByRole("heading")).toHaveText(refused);
+    await expect(other.getByRole("button")).toHaveCount(1);
+  });
+}
+
+test("an unknown language is English", async ({ page }) => {
+  await page.goto(`${APPROVE}/?lang=constructor`);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("heading")).toHaveText("Nothing to approve");
 });
 
 test("shows an announcement as what it is", async ({ context }) => {

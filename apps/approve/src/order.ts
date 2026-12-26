@@ -1,3 +1,4 @@
+import { Refusal } from "./language.js";
 import { type AuthorizationRequest, type Value } from "./xdr.js";
 
 /** Turns a decoded request into the few orders this page knows. Everything else is refused. */
@@ -24,8 +25,8 @@ const hex = (data: Uint8Array) =>
 /** `policy` is the only contract the vault may be told to give orders to. */
 export function readOrder(request: AuthorizationRequest, policy: string): Approval {
   const { networkId, account: vault, expirationLedger, call } = request;
-  if (hex(networkId) !== TESTNET_ID) throw new Error("This request is not for Stellar testnet");
-  if (!vault.startsWith("C")) throw new Error("This request is not for a vault");
+  if (hex(networkId) !== TESTNET_ID) throw new Refusal("This request is not for Stellar testnet");
+  if (!vault.startsWith("C")) throw new Refusal("This request is not for a vault");
   return { order: orderOf(call.contract, call.method, call.args, vault, policy), vault, expirationLedger };
 }
 
@@ -38,14 +39,14 @@ function orderOf(
 ): Order {
   if (contract === TEST_XLM && method === "transfer") {
     const [from, to, amount] = expectTypes(args, ["address", "address", "i128"]);
-    if (from !== vault) throw new Error("The payment does not come from this vault");
+    if (from !== vault) throw new Refusal("The payment does not come from this vault");
     return { kind: "pay", to: to as string, amount: formatAmount(amount as bigint) };
   }
   if (contract === vault && method === "execute") {
     const [target, name, list] = expectTypes(args, ["address", "symbol", "vec"]);
-    if (target !== policy) throw new Error("The vault is told to call an unknown contract");
+    if (target !== policy) throw new Refusal("The vault is told to call an unknown contract");
     const [account, rule] = expectTypes((list as Value[]).slice(0, 2), ["address", "u32"]);
-    if (account !== vault || rule !== 0) throw new Error("The order is for another account");
+    if (account !== vault || rule !== 0) throw new Refusal("The order is for another account");
     const rest = (list as Value[]).slice(2);
     if (name === "renew") {
       expectTypes(rest, []);
@@ -60,18 +61,18 @@ function orderOf(
       return { kind: name, to: to as string, amount: formatAmount(amount as bigint) };
     }
   }
-  throw new Error("This page does not know this kind of request");
+  throw new Refusal("This page does not know this kind of request");
 }
 
 function expectTypes(values: Value[], types: Value["type"][]): Value["value"][] {
   if (values.length !== types.length || values.some(({ type }, i) => type !== types[i])) {
-    throw new Error("The request does not have the expected form");
+    throw new Refusal("The request does not have the expected form");
   }
   return values.map(({ value }) => value);
 }
 
 export function formatAmount(units: bigint): string {
-  if (units <= 0n) throw new Error("The amount is not positive");
+  if (units <= 0n) throw new Refusal("The amount is not positive");
   const digits = units.toString().padStart(8, "0");
   const whole = digits.slice(0, -7).replace(/\B(?=(\d{3})+$)/g, ",");
   const fraction = digits.slice(-7).replace(/0+$/, "");

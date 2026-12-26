@@ -1,5 +1,6 @@
 import "./style.css";
 import { ALLOWED_ORIGINS, POLICY } from "./config.js";
+import { Refusal, languageOf, localAmount, translate, type Message } from "./language.js";
 import { readOrder, type Approval } from "./order.js";
 import { approvalDigest, decodeRequest } from "./xdr.js";
 
@@ -8,11 +9,21 @@ import { approvalDigest, decodeRequest } from "./xdr.js";
  *   in   { type: "create" }                          register a passkey
  *   in   { type: "sign", preimage, credentialId }    approve one request
  *   out  { type: "ready" | "created" | "signed" | "refused", ... }
+ * Its address says in which language, for example `?lang=tr`.
  */
 
 const main = document.querySelector("main")!;
 const opener = window.opener as Window | null;
 let busy = false;
+
+const language = languageOf(new URLSearchParams(location.search).get("lang"));
+const t = (message: Message, values?: Record<string, string | number>) =>
+  translate(language, message, values);
+
+document.documentElement.lang = language;
+document.title = t("Fusebell approvals");
+document.querySelector("header")!.textContent = t("Fusebell approvals");
+document.querySelector("h1")!.textContent = t("Waiting for the request");
 
 /** Builds an element. Text always goes in as text, never as markup. */
 function element(tag: string, text = "", className = ""): HTMLElement {
@@ -69,20 +80,27 @@ if (opener) {
   for (const origin of ALLOWED_ORIGINS) opener.postMessage({ type: "ready" }, origin);
 } else {
   show(
-    heading("Nothing to approve"),
-    element("p", "This page opens by itself when a vault needs its second device."),
+    heading(t("Nothing to approve")),
+    element("p", t("This page opens by itself when a vault needs its second device.")),
   );
 }
 
 type Reply = (message: object) => void;
 
+/** The page explains its own refusals in the visitor's language, and passes other errors on. */
+const explain = (error: unknown) =>
+  error instanceof Refusal ? t(error.text, error.values) : (error as Error).message;
+
 function askToCreate(origin: string, reply: Reply): void {
   busy = true;
   show(
-    heading("Create the second device"),
-    element("p", "Your passkey approves what one device may not do alone in your vault. It works only on this site."),
-    facts([["Asked by", origin]]),
-    actions("Create passkey", reply, async () => {
+    heading(t("Create the second device")),
+    element(
+      "p",
+      t("Your passkey approves what one device may not do alone in your vault. It works only on this site."),
+    ),
+    facts([[t("Asked by"), origin]]),
+    actions(t("Create passkey"), reply, async () => {
       const credential = (await navigator.credentials.create({
         publicKey: {
           rp: { name: "Fusebell approvals", id: location.hostname },
@@ -98,7 +116,7 @@ function askToCreate(origin: string, reply: Reply): void {
       })) as PublicKeyCredential;
       const response = credential.response as AuthenticatorAttestationResponse;
       const publicKey = response.getPublicKey();
-      if (!publicKey) throw new Error("this device uses a key type Stellar cannot check");
+      if (!publicKey) throw new Refusal("this device uses a key type Stellar cannot check");
       return {
         type: "created",
         publicKey: new Uint8Array(publicKey),
@@ -119,24 +137,24 @@ function askToSign(
   try {
     approval = readOrder(decodeRequest(preimage), POLICY);
   } catch (error) {
-    const reason = (error as Error).message;
+    const reason = explain(error);
     reply({ type: "refused", reason });
     show(
-      heading("Refused"),
-      element("p", `${reason}. Nothing was signed.`),
-      button("Close", "secondary", () => window.close()),
+      heading(t("Refused")),
+      element("p", t("{reason}. Nothing was signed.", { reason })),
+      button(t("Close"), "secondary", () => window.close()),
     );
     return;
   }
   show(
     ...describe(approval),
     facts([
-      ["From vault", approval.vault, "address"],
-      ["Network", "Stellar testnet"],
-      ["Valid until", `ledger ${approval.expirationLedger}`],
-      ["Asked by", origin],
+      [t("From vault"), approval.vault, "address"],
+      [t("Network"), "Stellar testnet"],
+      [t("Valid until"), `ledger ${approval.expirationLedger}`],
+      [t("Asked by"), origin],
     ]),
-    actions("Approve with passkey", reply, async () => {
+    actions(t("Approve with passkey"), reply, async () => {
       const assertion = (await navigator.credentials.get({
         publicKey: {
           challenge: Uint8Array.from(await approvalDigest(preimage, approval.vault)),
@@ -160,41 +178,44 @@ function describe({ order }: Approval): HTMLElement[] {
   switch (order.kind) {
     case "pay":
       return [
-        heading(`Pay ${order.amount} test XLM`),
-        facts([["To", order.to, "address"]]),
-        element("p", "Compare the whole address with the one your recipient gave you."),
+        heading(t("Pay {amount} test XLM", { amount: localAmount(language, order.amount) })),
+        facts([[t("To"), order.to, "address"]]),
+        element("p", t("Compare the whole address with the one your recipient gave you.")),
       ];
     case "queue":
       return [
-        heading(`Announce a payment of ${order.amount}`),
-        facts([["To", order.to, "address"]]),
+        heading(t("Announce a payment of {amount}", { amount: localAmount(language, order.amount) })),
+        facts([[t("To"), order.to, "address"]]),
         // The request names no token. The vault's own settings do.
         element(
           "p",
-          "The amount is in your vault's token, read with seven decimals. After the waiting time, one device can send it.",
+          t("The amount is in your vault's token, read with seven decimals. After the waiting time, one device can send it."),
         ),
       ];
     case "cancel":
       return [
-        heading(`Cancel the waiting payment of ${order.amount}`),
-        facts([["Was meant for", order.to, "address"]]),
+        heading(t("Cancel the waiting payment of {amount}", { amount: localAmount(language, order.amount) })),
+        facts([[t("Was meant for"), order.to, "address"]]),
         element(
           "p",
-          "Nothing is paid. The payment leaves the queue, and one device can no longer send it. The amount is in your vault's token, read with seven decimals.",
+          t("Nothing is paid. The payment leaves the queue, and one device can no longer send it. The amount is in your vault's token, read with seven decimals."),
         ),
       ];
     case "save":
       return [
-        heading("Save a recipient"),
-        facts([["Recipient", order.to, "address"]]),
-        element("p", "From now on, one device can pay this address any amount, even during an incident."),
+        heading(t("Save a recipient")),
+        facts([[t("Recipient"), order.to, "address"]]),
+        element(
+          "p",
+          t("From now on, one device can pay this address any amount, even during an incident."),
+        ),
       ];
     case "unlock":
       return [
-        heading("Unlock the vault and cancel what waits"),
+        heading(t("Unlock the vault and cancel what waits")),
         element(
           "p",
-          "Every payment that waits in the vault's queue is cancelled. If an incident locked the vault, one device can pay new recipients again. Stellar refuses this while an incident is open.",
+          t("Every payment that waits in the vault's queue is cancelled. If an incident locked the vault, one device can pay new recipients again. Stellar refuses this while an incident is open."),
         ),
       ];
   }
@@ -214,13 +235,13 @@ function actions(label: string, reply: Reply, run: () => Promise<object>): HTMLE
       // The browser gives the same error for a cancelled prompt and a missing passkey.
       problem.textContent =
         (error as Error).name === "NotAllowedError"
-          ? "The passkey was not used. Try again, or reject the request."
-          : `The passkey failed: ${(error as Error).message}`;
+          ? t("The passkey was not used. Try again, or reject the request.")
+          : t("The passkey failed: {reason}", { reason: explain(error) });
       (approve as HTMLButtonElement).disabled = false;
     }
   });
-  const reject = button("Reject", "secondary", () => {
-    reply({ type: "refused", reason: "Rejected on the approval page" });
+  const reject = button(t("Reject"), "secondary", () => {
+    reply({ type: "refused", reason: t("Rejected on the approval page") });
     window.close();
   });
   row.append(approve, reject, problem);

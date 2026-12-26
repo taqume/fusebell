@@ -160,7 +160,7 @@ function listSteps(): void {
       const { title, headline, text } = STEPS[step];
       const button = make("button", { type: "button" }, make("span", { className: "unseen" }, say(title)));
       button.addEventListener("click", () => jump(step));
-            const item = make(
+      const item = make(
         "li",
         {},
         button,

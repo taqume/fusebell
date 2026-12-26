@@ -22,6 +22,7 @@ It repeats the attack on testnet with new accounts in about two minutes and prin
 - `packages/watcher`: finds and proves unauthorised releases, used by the CLI and the hosted watchers
 - `apps/demo`, `apps/approve`: the site and the page that holds the passkey. They must stay on different domains.
 - `apps/demo/src/locales`: the site in Turkish and Spanish. The English text in the code is the key, and a missing translation does not compile. A test finds English texts that are left.
+- `apps/approve/src/language.ts`: the same for the approval page. The site opens it with `?lang=`.
 - `examples/subscribe`: adds the policy to an existing smart account on testnet. CI runs it.
 - `examples/smart-account-kit`: the same for a wallet made with Smart Account Kit, in a browser. `e2e/smart-account-kit.spec.js` runs it.
 - `action.yml`: the gate as a GitHub Action. It names one exact CLI version, and CI runs the published one.
