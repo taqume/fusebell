@@ -26,7 +26,7 @@ It repeats the attack on testnet with new accounts in about two minutes and prin
 - `examples/subscribe`: adds the policy to an existing smart account on testnet. CI runs it.
 - `examples/smart-account-kit`: the same for a wallet made with Smart Account Kit, in a browser. `e2e/smart-account-kit.spec.js` runs it.
 - `action.yml`: the gate as a GitHub Action. It names one exact CLI version, and CI runs the published one.
-- `scripts/measure`: the numbers in the README. They read npm metadata only.
+- `scripts/measure`: the numbers in the README. They read npm metadata only, and `lock-files.mjs` also public Git history.
 - `apps/cron`: Cloudflare Worker that wakes the first watcher
 - `deployment.json`, `docs/evidence.json`: addresses and transactions of the main deployment. Scripts write them, the sites read them.
 

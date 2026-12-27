@@ -235,3 +235,18 @@ How many npm packages built on Stellar's SDK would show that a release came from
 - **What it means.** The number says how hard a foreign release is to notice, not whether a package is safe. Several people may share one npm account.
 
 Measured on 25 December 2026 (UTC). Repeat it with `npm run build && node scripts/measure/stellar-packages.mjs`. It reads metadata only, and [the result](measurements/stellar-packages.json) names no package.
+
+## Young releases in Stellar projects
+
+How often does a project take in an npm release before it is 72 hours old, the age that `fusebell gate` asks for?
+
+- **Repositories.** Public ones on GitHub with the topic `stellar` or `soroban`, or of the `stellar` organisation, with at least 5 stars, no forks and none archived: 439. We left out 9 that mention a hackathon or a similar competition, 265 without a `package-lock.json`, and 51 whose lock file has no Stellar SDK package. 114 remain.
+- **Updates.** Every change of an existing lock file on the default branch in one year, if it brought in at least one release that was new to the repository: 1,668 updates in 92 repositories.
+- **Result.** 504 of the 1,668 updates, or 30%, brought in a release younger than 72 hours. It happened at least once in 79 of the 92 repositories. Counted by release, it is 3,525 of 49,609, or 7%.
+- **What it means.** These releases are not known to be bad, and npm still lists all of them. The number says how often a hijacked release would have met no waiting time.
+
+The age is the time from npm's publication to the date of the commit. A change may reach the default branch later than that. Lock files in the format before npm 7 are not counted.
+
+We added the condition about the SDK after a first run, because astronomy projects use the topic `stellar` too. Without it, the share was 30% as well.
+
+Measured on 27 December 2026 (UTC). Repeat it with `npm run build && node scripts/measure/lock-files.mjs`. It checks out no file and downloads no package, and [the result](measurements/lock-files.json) names no repository.

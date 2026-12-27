@@ -1,0 +1,18 @@
+{
+  "measuredAt": "2026-12-27T10:58:52.425Z",
+  "method": "Public GitHub repositories with the topic stellar or soroban, or of the stellar organisation: stars:>=5 fork:false archived:false. Their package-lock.json has a Stellar SDK package. Left out if the name, description, topics or README mention a hackathon or a similar competition. Every change of an existing package-lock.json on the default branch in the last 365 days. A release counts once per repository, when it first enters a lock file. Its age is the time from npm's publication to the date of the commit.",
+  "repositoriesFound": 439,
+  "competition": 9,
+  "withoutLockFile": 265,
+  "notOnStellar": 51,
+  "unreadable": 0,
+  "oldOrBrokenFiles": 27,
+  "repositoriesRead": 114,
+  "repositoriesWithUpdates": 92,
+  "repositoriesWithYoung": 79,
+  "updates": 1668,
+  "updatesWithYoung": 504,
+  "newReleases": 49609,
+  "youngReleases": 3525,
+  "withoutAge": 0
+}
