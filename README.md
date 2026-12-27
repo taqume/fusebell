@@ -126,7 +126,7 @@ It reads your `package-lock.json` and stops on releases younger than 72 hours, o
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: taqume/fusebell@v1.1.0
+- uses: taqume/fusebell@f4bb0b72f90cd7834484b2501b96d27308ff572c # CLI 1.2.0
 ```
 
 ## Why Stellar

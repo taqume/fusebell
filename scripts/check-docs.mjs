@@ -130,6 +130,13 @@ const [ref, tested] = ["README.md", ".github/workflows/ci.yml"].map(
   (path) => text(path).match(/uses: taqume\/fusebell@(\S+)/)?.[1],
 );
 expect(ref && ref === tested, `README.md names the action at ${ref}, ci.yml tests it at ${tested}`);
+// A tag of the CLI holds the action of the version before, so the action is named by its commit.
+// CI's checkout has no history. There this check is left out.
+const shallow = execFileSync("git", ["rev-parse", "--is-shallow-repository"], { encoding: "utf8" }).trim() === "true";
+if (!shallow) {
+  const used = execFileSync("git", ["show", `${ref}:action.yml`], { encoding: "utf8" });
+  expect(used.includes(`npx --yes fusebell@${inUse} gate`), `the action at ${ref} does not run ${inUse}`);
+}
 
 if (problems.size) {
   console.error(`${problems.size} problem(s) in the documents`);
