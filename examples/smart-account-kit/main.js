@@ -66,6 +66,8 @@ async function run() {
   succeed("Add an old rule", await kit.signAndSubmitAdmin(old, options));
 
   // 2. A second passkey. Until now, the first one decides alone.
+  // Both are on this page to make the example easy to try. In a real wallet, the second device uses
+  // an approval page on a domain of its own, such as apps/approve.
   const second = await kit.signers.addPasskey(MAIN_RULE, APP, "Second device");
   succeed("Add a second passkey", await kit.signAndSubmitAdmin(second.transaction, options));
 
