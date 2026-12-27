@@ -23,10 +23,10 @@ const ONLY_IN_DOCUMENTS = new Map([
   ["CADMGLTNKZ4AKJXC7O2QI55KT3GXPIGJ4NKBCM7UG5IWJCW6AHWDR5HK", "wallet made with Smart Account Kit"],
 ]);
 /**
- * The version that the action and the documents name while it is older than the CLI. Otherwise null.
- * It stays "1.1.0" after the release of 1.2.0, because the action at the tag v1.2.0 runs CLI 1.1.0.
+ * A new version of the CLI is approved and published before the action may run it. Until then this
+ * is the version that the action still runs, such as "1.1.0". Otherwise null.
  */
-const VERSION_STILL_IN_USE = "1.1.0";
+const VERSION_STILL_IN_USE = null;
 const TABLE = {
   Registry: "registry",
   "Account policy": "policy",
@@ -126,9 +126,10 @@ for (const sentence of [
 const inUse = VERSION_STILL_IN_USE ?? cli;
 expect(VERSION_STILL_IN_USE !== cli, "scripts/check-docs.mjs: VERSION_STILL_IN_USE has to be null again");
 expect(text("action.yml").includes(`npx --yes fusebell@${inUse} gate`), `action.yml: not ${inUse}`);
-for (const path of ["README.md", ".github/workflows/ci.yml"]) {
-  expect(text(path).includes(`uses: taqume/fusebell@v${inUse}`), `${path}: not v${inUse}`);
-}
+const [ref, tested] = ["README.md", ".github/workflows/ci.yml"].map(
+  (path) => text(path).match(/uses: taqume\/fusebell@(\S+)/)?.[1],
+);
+expect(ref && ref === tested, `README.md names the action at ${ref}, ci.yml tests it at ${tested}`);
 
 if (problems.size) {
   console.error(`${problems.size} problem(s) in the documents`);

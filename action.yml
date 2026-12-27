@@ -15,6 +15,6 @@ runs:
         node-version: 24
         package-manager-cache: false
     # One exact version, and before npm ci: a poisoned dependency must not get to run its scripts.
-    - run: npx --yes fusebell@1.1.0 gate
+    - run: npx --yes fusebell@1.2.0 gate
       shell: bash
       working-directory: ${{ inputs.working-directory }}
