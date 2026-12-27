@@ -42,3 +42,28 @@ export async function readEntries(
   }
   return keys.map((key) => found.get(toHex(key.toXdr())));
 }
+
+/** What a contract keeps in its instance under keys without values, such as `Config`. */
+export interface Instance {
+  get(name: string): unknown;
+  latestLedger: number;
+}
+
+/** Returns null if there is no such contract. */
+export async function readInstance(server: Server, contract: string): Promise<Instance | null> {
+  const key = contractDataKey(contract, xdr.ScVal.scvLedgerKeyContractInstance());
+  const { entries, latestLedger } = await server.getLedgerEntries(key);
+  const entry = entries[0]?.val;
+  const value = entry?.type === "contractData" ? entry.contractData.val : null;
+  if (value?.type !== "scvContractInstance") return null;
+  const stored = new Map(
+    value.instance.storage?.map(({ key, val }) => [String(scValToNative(key)), val]),
+  );
+  return {
+    latestLedger,
+    get(name) {
+      const found = stored.get(name);
+      return found && scValToNative(found);
+    },
+  };
+}

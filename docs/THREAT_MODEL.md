@@ -48,6 +48,7 @@ Nobody else has a say. There is no admin key, no vote and no server between the 
 | Thief announces a large payment and waits the 24 hours | The site lists what waits, and checks each payment on the ledger. The owner cancels one or all with both devices | [A cancelled payment](EVIDENCE.md#a-cancelled-payment) |
 | Shared exchange address | The customer number is part of the recipient | [policy tests](../contracts/policy/src/tests.rs) |
 | A device is lost or stolen | With a third signer as a backup, any two remove the device and add a new one, also during an incident. One device alone can do neither | policy tests, `a_backup_signer_replaces_a_lost_device` |
+| The account has another rule that pays with one key | The policy guards the rule it is attached to. The subscribe check reads all rules and stops until that one is removed or gets the policy too | [rules.test.js](../packages/core/test/rules.test.js), policy tests, `the_policy_guards_the_rule_it_is_on` |
 | One watcher fails | Two run on different hosts with different keys, and any bot may join. The site shows their last sign of life | tick.test.js |
 
 ## Limits

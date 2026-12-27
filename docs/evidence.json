@@ -101,7 +101,7 @@
       "refused": 8064,
       "tested": 8064
     },
-    "contractTests": 83,
+    "contractTests": 84,
     "endToEndTests": 52,
     "judgeSeconds": 104
   },

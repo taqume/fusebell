@@ -8,7 +8,7 @@ import {
 import type { Server } from "@stellar/stellar-sdk/rpc";
 import { toHex, utf8 } from "./bytes.js";
 import { recordId, versionDigest } from "./evidence.js";
-import { contractDataKey, readEntries, variant } from "./ledger-entries.js";
+import { contractDataKey, readEntries, readInstance, variant } from "./ledger-entries.js";
 
 /**
  * Reads the registry's ledger entries directly. One request covers a whole package, while calling
@@ -79,15 +79,9 @@ export async function readRegistryConfig(
   server: Server,
   registry: string,
 ): Promise<RegistryConfig> {
-  const instance = xdr.ScVal.scvLedgerKeyContractInstance();
-  const { entries } = await server.getLedgerEntries(contractDataKey(registry, instance));
-  const entry = entries[0]?.val;
-  const value = entry?.type === "contractData" ? entry.contractData.val : null;
-  const config =
-    value?.type === "scvContractInstance" &&
-    value.instance.storage?.find(({ key }) => (scValToNative(key) as string[])[0] === "Config");
+  const config = (await readInstance(server, registry))?.get("Config");
   if (!config) throw new Error(`${registry} is not a Fusebell registry`);
-  const { npm_key, rekor_key, token, approval_lag } = scValToNative(config.val) as {
+  const { npm_key, rekor_key, token, approval_lag } = config as {
     npm_key: Uint8Array;
     rekor_key: Uint8Array;
     token: string;

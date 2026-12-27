@@ -186,9 +186,14 @@ impl Setup {
 
     /// Runs the account's real authorization for these calls.
     fn authorize(&self, keys: &[&SigningKey], calls: Vec<Context>) -> bool {
+        self.authorize_under(RULE, keys, calls)
+    }
+
+    /// Whoever signs also names the rule that the account applies.
+    fn authorize_under(&self, rule: u32, keys: &[&SigningKey], calls: Vec<Context>) -> bool {
         let e = &self.e;
         let signature_payload = BytesN::from_array(e, &[9; 32]);
-        let context_rule_ids = Vec::from_iter(e, calls.iter().map(|_| RULE));
+        let context_rule_ids = Vec::from_iter(e, calls.iter().map(|_| rule));
         let digest = AuthDigestPreimage {
             account: self.account.clone(),
             signature_payload: signature_payload.clone(),
@@ -396,6 +401,51 @@ fn one_stolen_key_changes_no_setting() {
     let payment = vec![&s.e, s.transfer(&s.saved, 1)];
     assert!(!s.authorize(&[&foreign], payment.clone()));
     assert!(!s.authorize(&[], payment));
+}
+
+/// The account applies the rule that the signer names. `checkOtherRules` in packages/core therefore
+/// reads all of them before an account subscribes.
+#[test]
+fn the_policy_guards_the_rule_it_is_on() {
+    let s = Setup::new();
+    let e = &s.e;
+    let account = TestAccountClient::new(e, &s.account);
+    let one_key = vec![e, s.signer(&s.phone)];
+    let add_rule = |kind: &ContextRuleType, signers: &Vec<Signer>, policies: &Map<Address, Val>| {
+        let name = String::from_str(e, "other");
+        account
+            .add_context_rule(kind, &name, &None, signers, policies)
+            .id
+    };
+    let theft = || vec![e, s.transfer(&s.stranger, 9000)];
+    let alone = |rule: u32, calls: Vec<Context>| s.authorize_under(rule, &[&s.phone], calls);
+    assert!(!alone(RULE, theft()));
+
+    let default = add_rule(&ContextRuleType::Default, &one_key, &Map::new(e));
+    let token = ContextRuleType::CallContract(s.token.clone());
+    let token = add_rule(&token, &one_key, &Map::new(e));
+    assert!(alone(default, theft()));
+    assert!(alone(token, theft()));
+
+    // Such a rule for the account or the policy pays in two steps: it lifts the protection first.
+    let own = ContextRuleType::CallContract(s.account.clone());
+    let own = add_rule(&own, &one_key, &Map::new(e));
+    let orders = ContextRuleType::CallContract(s.policy.clone());
+    let orders = add_rule(&orders, &one_key, &Map::new(e));
+    let lift = |rule, contract, function| alone(rule, vec![e, s.call(contract, function, vec![e])]);
+    assert!(lift(own, &s.account, "remove_policy"));
+    assert!(lift(orders, &s.policy, "set_limit"));
+    assert!(!alone(own, theft()));
+    assert!(!alone(orders, theft()));
+
+    // With the policy, or with both keys and no policy, another rule is as safe as the first.
+    let both = vec![e, s.signer(&s.phone), s.signer(&s.laptop)];
+    let settings: Val = s.default_settings().into_val(e);
+    let policies = map![e, (s.policy.clone(), settings)];
+    let guarded = add_rule(&ContextRuleType::Default, &both, &policies);
+    let strict = add_rule(&ContextRuleType::Default, &both, &Map::new(e));
+    assert!(!alone(guarded, theft()));
+    assert!(!alone(strict, theft()));
 }
 
 /// Two of three signers remove a lost device and add its successor, also during an incident.

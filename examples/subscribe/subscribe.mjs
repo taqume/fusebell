@@ -1,12 +1,13 @@
 // Subscribes an existing OpenZeppelin smart account to Fusebell, on Stellar testnet.
 //   npm run example:subscribe      takes about half a minute, needs no key
-// The account starts like any other: one device, no policy. Steps 1 and 2 are the integration.
+// The account starts like any other: one device, no policy. Steps 1 to 3 are the integration.
 import { readFileSync } from "node:fs";
 import {
   CallRefused,
   TESTNET,
   addPolicy,
   addSigner,
+  checkOtherRules,
   createServer,
   fromHex,
   invoke,
@@ -47,7 +48,10 @@ console.log("account     ", `https://stellar.expert/explorer/testnet/contract/${
 // 1. A second device. Until now, the first one decides alone.
 await send("add device", [first], addSigner(account, second));
 
-// 2. The policy. From here on it decides how many devices a payment needs.
+// 2. No other rule of the account may pay with one device. Throws and names the rule if one could.
+await checkOtherRules(server, account, deployment);
+
+// 3. The policy. From here on it decides how many devices a payment needs.
 const settings = {
   registry: deployment.registry,
   packages: packages.slice(0, 1),

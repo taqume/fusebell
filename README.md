@@ -164,7 +164,7 @@ It reads your `package-lock.json` and stops on releases younger than 72 hours, o
 - We ran the gate on a mobile wallet we built before Fusebell. All **918** dependencies passed. Four of them (debug, error-ex, is-arrayish, simple-swizzle) were locked one release before the versions hijacked on 8 September 2025, and the project's ranges accept those versions.
 - Someone outside the team, invited by us, built a vault on the live site with their own Varial (formerly Freighter) key and passkey, and [paid with both](https://stellar.expert/explorer/testnet/tx/99f2a48b382ef52681c01f40d7b66bb91fe11b46e7e5de2356f8a1b5abe6d203).
 - **Our own CLI is protected by Fusebell.** Since 1.1.0, every release needs [two approvals on Stellar](https://stellar.expert/explorer/testnet/tx/5de08b24ad202c459884e0768efd03153e78cfe39518ff2aaa0e28deae5eb05e) before npm lists it.
-- **83 contract tests**, most of them attacks, plus 52 end-to-end tests. CI runs them on every push.
+- **84 contract tests**, most of them attacks, plus 52 end-to-end tests. CI runs them on every push.
 - One of them plays random sequences of reports, claims, payouts and withdrawals. After every step, the registry holds exactly the bounties, deposits and waiting rewards it owes.
 - CI rebuilds every contract from source and gets the [committed files](contracts/wasm/SHA256SUMS), byte for byte. The contracts on testnet run these.
 
@@ -199,7 +199,7 @@ await send([device, passkey], addPolicy(account, policy, {
 }));
 ```
 
-[subscribe.mjs](examples/subscribe/subscribe.mjs) is the whole program. `npm run example:subscribe` runs it on testnet, and so does CI on every push.
+[subscribe.mjs](examples/subscribe/subscribe.mjs) is the whole program. `npm run example:subscribe` runs it on testnet, and so does CI on every push. Before it subscribes, the example checks every rule of the account and stops if another one could pay with a single key.
 
 **Add a third signer as a backup** and keep it in a safe place. The policy asks for any two, so if a device is lost, the other two remove it and add a new one, also during an incident ([tested](contracts/policy/src/tests.rs)).
 

@@ -1,8 +1,9 @@
 // Subscribes a wallet made with Smart Account Kit to Fusebell, on Stellar testnet.
 //   npm run example:kit      opens the page, needs a browser with passkeys
-// Steps 2 and 3 are the integration. The rest is a wallet like any other.
+// Steps 2 to 4 are the integration. The rest is a wallet like any other.
 import {
   TESTNET,
+  checkOtherRules,
   contractErrors,
   createServer,
   policy as policyContract,
@@ -62,7 +63,10 @@ async function run() {
   const second = await kit.signers.addPasskey(MAIN_RULE, APP, "Second device");
   succeed("Add a second passkey", await kit.signAndSubmitAdmin(second.transaction));
 
-  // 3. The policy. Without one, the wallet needs both passkeys for everything.
+  // 3. No other rule of the wallet may pay with one passkey. Throws and names the rule if one could.
+  await checkOtherRules(server, contractId, deployment);
+
+  // 4. The policy. Without one, the wallet needs both passkeys for everything.
   const { result: rule } = await kit.rules.get(MAIN_RULE);
   const both = kit.multiSigners.buildSelectedSigners(rule.signers);
   const options = { resolveContextRuleIds: () => [MAIN_RULE] };
