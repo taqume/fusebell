@@ -152,6 +152,29 @@ test("each step changes the scene, and refused money comes back", async ({ page 
   await page.getByRole("button", { name: "Without Fusebell, the money is gone" }).click();
   await expect(scene).toHaveAttribute("data-scene", "stolen");
   await expect(scene).not.toHaveCSS("background-color", green);
+
+  // The longest text of a coin stays on one line inside it, in every language.
+  for (const width of [1280, 360]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const language of ["en", "tr", "es"]) {
+      await page.goto(`${DEMO}/?lang=${language}`);
+      // The coin exists for half a second only, so it is measured in the moment of the click.
+      const { lines, room } = await page.evaluate(() => {
+        document.querySelector('[data-step="claimed"] button').click();
+        const coin = document.querySelector(".coin");
+        const text = document.createRange();
+        text.selectNodeContents(coin);
+        const before = getComputedStyle(coin, "::before");
+        const scale = coin.getBoundingClientRect().width / coin.offsetWidth;
+        return {
+          lines: new Set([...text.getClientRects()].map(({ top }) => Math.round(top))).size,
+          room: parseFloat(before.width) - text.getBoundingClientRect().width / scale,
+        };
+      });
+      expect(lines, `${language} at ${width}`).toBe(1);
+      expect(room, `${language} at ${width}`).toBeGreaterThan(0);
+    }
+  }
 });
 
 test("a visitor changes the language without losing the page", async ({ page }) => {

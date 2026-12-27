@@ -791,19 +791,21 @@ nav a[aria-current] {
   left: 50%;
   display: grid;
   place-items: center;
+  /* The coin is as wide as its text, and its middle is where it flies. */
+  translate: -50% -50%;
   height: 2.75rem;
-  margin: -1.375rem -4.5rem;
-  width: 9rem;
+  min-width: 7rem;
+  padding: 0 1.25rem;
   font: 700 1.5rem/1 var(--condensed);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   pointer-events: none;
 
-  /* The coin is as wide as its text, and its middle is where it flies. */
   &::before {
     content: "";
     position: absolute;
     z-index: -1;
-    inset: 0 1rem;
+    inset: 0;
     background: var(--brass);
     border: 0.1875rem solid #f3dc9a;
     border-radius: 1.5rem;
@@ -2429,9 +2431,9 @@ footer p:first-child {
   }
 
   .coin {
-    width: 7.5rem;
+    min-width: 5.5rem;
     height: 2.25rem;
-    margin: -1.125rem -3.75rem;
+    padding: 0 0.875rem;
     font-size: 1.1875rem;
   }
 
