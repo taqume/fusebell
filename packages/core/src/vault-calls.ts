@@ -71,6 +71,12 @@ export function addPolicy(
   return new Contract(account).call("add_policy", rule, address(policy), settingsScVal(settings));
 }
 
+/** Takes a rule out of an OpenZeppelin smart account, but never the one that carries the policy. */
+export function removeRule(account: string, id: number): xdr.Operation {
+  if (id === MAIN_RULE) throw new Error("The main rule carries the policy and has to stay");
+  return new Contract(account).call("remove_context_rule", nativeToScVal(id, { type: "u32" }));
+}
+
 export function transfer(
   token: string,
   payment: { from: string; to: string; amount: bigint },

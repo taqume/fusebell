@@ -10,7 +10,7 @@ import {
 } from "@stellar/stellar-sdk/base";
 import { compareBytes } from "./bytes.js";
 
-/** Rule 0 is the vault's only context rule. */
+/** The rule every vault starts with, and the one that carries the policy. */
 export const MAIN_RULE = 0;
 
 /** An existing Stellar account. It signs a nested authorization entry, for example in Varial. */
@@ -71,23 +71,35 @@ export function compareSigners(a: SignerId, b: SignerId): number {
   return compareBytes(a.key, b.key);
 }
 
+const ruleIds = (rule: number) => xdr.ScVal.scvVec([nativeToScVal(rule, { type: "u32" })]);
+
 /** What every signer commits to: this vault, this rule and this one transaction. */
-export function authPreimage(vault: string, signaturePayload: Uint8Array): xdr.ScVal {
+export function authPreimage(
+  vault: string,
+  signaturePayload: Uint8Array,
+  rule = MAIN_RULE,
+): xdr.ScVal {
   return scvStruct({
     account: address(vault),
-    context_rule_ids: xdr.ScVal.scvVec([nativeToScVal(MAIN_RULE, { type: "u32" })]),
+    context_rule_ids: ruleIds(rule),
     signature_payload: bytes(signaturePayload),
   });
 }
 
 /** The digest an external signer signs. For a passkey this is the WebAuthn challenge. */
-export function authDigest(vault: string, signaturePayload: Uint8Array): Uint8Array {
-  return hash(authPreimage(vault, signaturePayload).toXdr());
+export function authDigest(
+  vault: string,
+  signaturePayload: Uint8Array,
+  rule = MAIN_RULE,
+): Uint8Array {
+  return hash(authPreimage(vault, signaturePayload, rule).toXdr());
 }
 
 export interface VaultAuthOptions {
   vault: string;
   signers: VaultSigner[];
+  /** The rule of the account to sign under. `MAIN_RULE` if left out. */
+  rule?: number;
   /** First ledger in which the signatures are no longer valid. */
   validUntilLedger: number;
   networkPassphrase: string;
@@ -102,14 +114,14 @@ export async function buildVaultAuth(
   entry: xdr.SorobanAuthorizationEntry,
   options: VaultAuthOptions,
 ): Promise<xdr.SorobanAuthorizationEntry[]> {
-  const { vault, signers, validUntilLedger, networkPassphrase } = options;
+  const { vault, signers, rule, validUntilLedger, networkPassphrase } = options;
   let payload = new Uint8Array();
 
   const signed = await authorizeEntry(
     entry,
     async (preimage, signaturePayload) => {
       payload = Uint8Array.from(signaturePayload);
-      const digest = authDigest(vault, payload);
+      const digest = authDigest(vault, payload, rule);
       const signatures = await Promise.all(
         [...signers].sort(compareSigners).map(async (signer) => {
           const proof =
@@ -120,7 +132,7 @@ export async function buildVaultAuth(
         }),
       );
       const signatureScVal = scvStruct({
-        context_rule_ids: xdr.ScVal.scvVec([nativeToScVal(MAIN_RULE, { type: "u32" })]),
+        context_rule_ids: ruleIds(rule ?? MAIN_RULE),
         signers: xdr.ScVal.scvMap(signatures),
       });
       return { signatureScVal };
@@ -139,7 +151,7 @@ export async function buildVaultAuth(
           new xdr.InvokeContractArgs({
             contractAddress: Address.fromString(vault).toScAddress(),
             functionName: "__check_auth",
-            args: [authPreimage(vault, payload)],
+            args: [authPreimage(vault, payload, rule)],
           }),
         ),
       subInvocations: [],

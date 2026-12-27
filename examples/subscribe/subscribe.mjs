@@ -1,24 +1,27 @@
 // Subscribes an existing OpenZeppelin smart account to Fusebell, on Stellar testnet.
-//   npm run example:subscribe      takes about half a minute, needs no key
-// The account starts like any other: one device, no policy. Steps 1 to 3 are the integration.
+//   npm run example:subscribe      takes about a minute, needs no key. `-- --yes` asks nothing
+// The account starts with one device, no policy and an old rule. Steps 1 to 4 are the integration.
 import { readFileSync } from "node:fs";
+import { createInterface } from "node:readline/promises";
 import {
   CallRefused,
   TESTNET,
   addPolicy,
   addSigner,
   checkOtherRules,
+  closeOpenRules,
   createServer,
   fromHex,
   invoke,
   policy as policyContract,
   prepareVaultCall,
+  removeRule,
   requestTestMoney,
   signerScVal,
   submit,
   transfer,
 } from "@fusebell/core";
-import { Address, Keypair, Operation, xdr } from "@stellar/stellar-sdk/base";
+import { Address, Contract, Keypair, Operation, nativeToScVal, xdr } from "@stellar/stellar-sdk/base";
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const deployment = read("../../deployment.json");
@@ -43,13 +46,22 @@ const second = {
 };
 
 const account = await createAccount();
-console.log("account     ", `https://stellar.expert/explorer/testnet/contract/${account}`);
+console.log("account".padEnd(18), `https://stellar.expert/explorer/testnet/contract/${account}`);
+
+// A forgotten rule: whoever holds the first device can name it and pay past every policy on rule 0.
+const OLD_RULE = 1;
+await send("old rule", [first], addRule("old phone"));
+const pay = (amount) => transfer(deployment.token, { from: account, to: shop.publicKey(), amount });
+await send("pay 100", [first], pay(xlm(100)), OLD_RULE);
 
 // 1. A second device. Until now, the first one decides alone.
 await send("add device", [first], addSigner(account, second));
 
-// 2. No other rule of the account may pay with one device. Throws and names the rule if one could.
-await checkOtherRules(server, account, deployment);
+// 2. No other rule may pay with one device. The owner sees such rules, and both devices close them.
+await closeOpenRules(server, account, deployment, {
+  agree: askOwner,
+  close: (id) => send("close rule", [first, second], removeRule(account, id)),
+});
 
 // 3. The policy. From here on it decides how many devices a payment needs.
 const settings = {
@@ -62,15 +74,49 @@ const settings = {
 };
 await send("add policy", [first, second], addPolicy(account, deployment.policy, settings));
 
+// 4. Until step 3, one device could still add a rule. From now on it cannot, so look once more.
+await checkOtherRules(server, account, deployment);
+
 // The account now follows the rules: small payments with one device, large ones with two.
-const pay = (amount) => transfer(deployment.token, { from: account, to: shop.publicKey(), amount });
 await send("pay 10", [first], pay(xlm(10)));
-const refusal = await send("pay 500", [first], pay(xlm(500))).catch((error) => error);
-if (!(refusal instanceof CallRefused)) throw new Error("One device paid 500 XLM", { cause: refusal });
-const reason = refusal.errors.map((code) => policyContract.Errors[code]?.message).find(Boolean);
-if (reason !== "NotQueued") throw refusal;
-console.log("pay 500     ", `refused with one device: ${reason}`);
+await refused("pay 500", "NotQueued", pay(xlm(500)));
+await refused("pay 100, old rule", "ContextRuleNotFound", pay(xlm(100)), OLD_RULE);
+await refused("add a rule", "SecondDeviceRequired", addRule("new phone"));
 await send("pay 500", [first, second], pay(xlm(500)));
+
+/** Shows the rules and waits for a yes. */
+async function askOwner(rules) {
+  const names = rules.map(({ id, name }) => `rule ${id} "${name}"`).join(", ");
+  console.log(`One device can pay through ${names}`);
+  if (process.argv.includes("--yes")) return true;
+  const terminal = createInterface({ input: process.stdin, output: process.stdout });
+  // Without a terminal nobody can answer, and the end of the input counts as a no.
+  const closed = new Promise((resolve) => terminal.once("close", () => resolve("")));
+  const answer = await Promise.race([terminal.question("Close it with both devices? (y/N) "), closed]);
+  terminal.close();
+  return /^y(es)?$/i.test(answer.trim());
+}
+
+/** A rule that lets the first device do everything. */
+function addRule(name) {
+  return new Contract(account).call(
+    "add_context_rule",
+    xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Default")]),
+    nativeToScVal(name, { type: "string" }),
+    xdr.ScVal.scvVoid(),
+    xdr.ScVal.scvVec([signerScVal(first)]),
+    xdr.ScVal.scvMap([]),
+  );
+}
+
+/** Tries a call with the first device alone and expects this refusal. */
+async function refused(name, reason, operation, rule) {
+  const error = await send(name, [first], operation, rule).catch((error) => error);
+  if (!(error instanceof CallRefused)) throw new Error(`One device could ${name}`, { cause: error });
+  const known = { ...policyContract.Errors, 3000: { message: "ContextRuleNotFound" } };
+  if (!error.errors.some((code) => known[code]?.message === reason)) throw error;
+  console.log(name.padEnd(18), `refused with one device: ${reason}`);
+}
 
 /** Stands for the account your users already have. */
 async function createAccount() {
@@ -87,12 +133,12 @@ async function createAccount() {
 }
 
 /** `signers` approve the call, and `user` only pays the network fee. */
-async function send(name, signers, operation) {
-  const call = { vault: account, source: user.publicKey(), operation, signers };
+async function send(name, signers, operation, rule) {
+  const call = { vault: account, source: user.publicKey(), operation, signers, rule };
   const transaction = await prepareVaultCall(server, networkPassphrase, call);
   transaction.sign(user);
   const { succeeded, hash } = await submit(server, transaction);
   const link = `https://stellar.expert/explorer/testnet/tx/${hash}`;
   if (!succeeded) throw new Error(`${name} failed: ${link}`);
-  console.log(name.padEnd(12), link);
+  console.log(name.padEnd(18), link);
 }

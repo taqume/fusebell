@@ -199,7 +199,7 @@ await send([device, passkey], addPolicy(account, policy, {
 }));
 ```
 
-[subscribe.mjs](examples/subscribe/subscribe.mjs) is the whole program. `npm run example:subscribe` runs it on testnet, and so does CI on every push. Before it subscribes, the example checks every rule of the account and stops if another one could pay with a single key.
+[subscribe.mjs](examples/subscribe/subscribe.mjs) is the whole program. `npm run example:subscribe` runs it on testnet, and so does CI on every push. Before it subscribes, the example finds older rules that could pay with a single key and, once you agree, closes them with both devices. It stops at a rule it cannot judge. After that, a new rule needs both devices too.
 
 **Add a third signer as a backup** and keep it in a safe place. The policy asks for any two, so if a device is lost, the other two remove it and add a new one, also during an incident ([tested](contracts/policy/src/tests.rs)).
 

@@ -90,3 +90,29 @@ export async function checkOtherRules(
   });
   if (open.length) throw new OpenRules(open);
 }
+
+/**
+ * Closes the rules that `checkOtherRules` finds, and returns once none is left.
+ *
+ * `agree` shows them to the account's owner. `close` sends `removeRule` with both devices. Without
+ * a yes, or if one of the rules cannot be judged, nothing is closed and `OpenRules` is thrown.
+ */
+export async function closeOpenRules(
+  server: Server,
+  account: string,
+  watched: { policy: string; token: string },
+  steps: {
+    agree: (rules: OpenRule[]) => boolean | Promise<boolean>;
+    close: (id: number) => Promise<unknown>;
+  },
+): Promise<void> {
+  try {
+    return await checkOtherRules(server, account, watched);
+  } catch (error) {
+    if (!(error instanceof OpenRules) || error.rules.some(({ certain }) => !certain)) throw error;
+    if (!(await steps.agree(error.rules))) throw error;
+    // One after another: each is a transaction of its own that both devices sign.
+    for (const { id } of error.rules) await steps.close(id);
+  }
+  await checkOtherRules(server, account, watched);
+}

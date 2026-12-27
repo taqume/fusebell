@@ -2,7 +2,14 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { createServer as createHttpServer } from "node:http";
 import { test } from "node:test";
-import { OpenRules, checkOtherRules, createServer, scvStruct } from "@fusebell/core";
+import {
+  OpenRules,
+  checkOtherRules,
+  closeOpenRules,
+  createServer,
+  removeRule,
+  scvStruct,
+} from "@fusebell/core";
 import { Address, StrKey, nativeToScVal, xdr } from "@stellar/stellar-sdk/base";
 
 const contract = () => StrKey.encodeContract(randomBytes(32));
@@ -71,10 +78,11 @@ function accountWith(rules, { count = rules.length, hidden = [] } = {}) {
   ];
 }
 
-async function check(t, entries) {
+/** An RPC that answers from `ledger.entries`, which a test may replace on its way. */
+async function rpc(t, ledger) {
   const http = createHttpServer(async (request, response) => {
     const { id, params } = JSON.parse(await new Response(request).text());
-    const found = entries.filter(({ key }) => params.keys.includes(key));
+    const found = ledger.entries.filter(({ key }) => params.keys.includes(key));
     response.setHeader("content-type", "application/json");
     response.end(
       JSON.stringify({ jsonrpc: "2.0", id, result: { entries: found, latestLedger: LATEST } }),
@@ -83,9 +91,11 @@ async function check(t, entries) {
   await new Promise((resolve) => http.listen(0, "127.0.0.1", resolve));
   t.after(() => http.close());
   const rpcUrl = `http://127.0.0.1:${http.address().port}`;
-  const server = createServer({ rpcUrl }, { allowHttp: true });
-  return checkOtherRules(server, ACCOUNT, { policy: POLICY, token: TOKEN });
+  return createServer({ rpcUrl }, { allowHttp: true });
 }
+
+const WATCHED = { policy: POLICY, token: TOKEN };
+const check = async (t, entries) => checkOtherRules(await rpc(t, { entries }), ACCOUNT, WATCHED);
 
 /** The rules that stop the subscription of an account with `MAIN` and `others`. */
 async function stoppedBy(t, ...others) {
@@ -158,4 +168,64 @@ test("a rule the ledger does not show is never taken as a missing one", async (t
 
 test("an account of another kind is refused", async (t) => {
   await assert.rejects(check(t, []), /not an OpenZeppelin smart account/);
+});
+
+const OLD_PHONE = { id: 1, name: "old phone", type: DEFAULT, signers: [0] };
+const OLD_LAPTOP = { id: 3, name: "old laptop", type: callTo(TOKEN), signers: [1] };
+const LIMITED = { id: 4, name: "limit", type: DEFAULT, signers: [0], policies: [OTHER_POLICY] };
+
+/** Closes the rules of an account whose owner answers with `answer`. */
+async function close(t, others, answer, works = true) {
+  let rules = [MAIN, ...others];
+  const ledger = { entries: accountWith(rules) };
+  const asked = [];
+  const closed = [];
+  const error = await closeOpenRules(await rpc(t, ledger), ACCOUNT, WATCHED, {
+    agree(open) {
+      asked.push(open.map(({ name }) => name));
+      return answer;
+    },
+    async close(id) {
+      closed.push(id);
+      if (!works) return;
+      rules = rules.filter((rule) => rule.id !== id);
+      ledger.entries = accountWith(rules);
+    },
+  }).then(() => null, (error) => error);
+  return { asked, closed, error };
+}
+
+test("rules that pay with one key are closed once their owner agrees", async (t) => {
+  const { asked, closed, error } = await close(t, [OLD_PHONE, OLD_LAPTOP], true);
+  assert.equal(error, null);
+  assert.deepEqual(asked, [["old phone", "old laptop"]]);
+  assert.deepEqual(closed, [1, 3]);
+});
+
+test("without the owner's yes nothing is closed and the subscription stops", async (t) => {
+  const { asked, closed, error } = await close(t, [OLD_PHONE], false);
+  assert.ok(error instanceof OpenRules);
+  assert.equal(asked.length, 1);
+  assert.deepEqual(closed, []);
+});
+
+test("a rule that cannot be judged is shown, never closed", async (t) => {
+  const { asked, closed, error } = await close(t, [OLD_PHONE, LIMITED], true);
+  assert.deepEqual(error.rules.map(({ name }) => name), ["old phone", "limit"]);
+  assert.deepEqual(asked, []);
+  assert.deepEqual(closed, []);
+});
+
+test("a rule that is still there after its closing stops the subscription", async (t) => {
+  const { error } = await close(t, [OLD_PHONE], true, false);
+  assert.deepEqual(error.rules.map(({ id }) => id), [1]);
+});
+
+test("an account without such a rule is not asked anything", async (t) => {
+  assert.deepEqual(await close(t, [], true), { asked: [], closed: [], error: null });
+});
+
+test("the main rule cannot be removed", () => {
+  assert.throws(() => removeRule(ACCOUNT, 0), /main rule/);
+  assert.equal(removeRule(ACCOUNT, 1).body.type, "invokeHostFunction");
 });

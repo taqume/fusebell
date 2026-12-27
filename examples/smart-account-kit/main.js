@@ -1,9 +1,10 @@
 // Subscribes a wallet made with Smart Account Kit to Fusebell, on Stellar testnet.
 //   npm run example:kit      opens the page, needs a browser with passkeys
-// Steps 2 to 4 are the integration. The rest is a wallet like any other.
+// Steps 2 to 5 are the integration. The rest is a wallet with one passkey and an old rule.
 import {
   TESTNET,
   checkOtherRules,
+  closeOpenRules,
   contractErrors,
   createServer,
   policy as policyContract,
@@ -11,7 +12,7 @@ import {
   settingsScVal,
 } from "@fusebell/core";
 import { Keypair } from "@stellar/stellar-sdk";
-import { SmartAccountKit } from "smart-account-kit";
+import { SmartAccountKit, createDefaultContext } from "smart-account-kit";
 import deployment from "../../deployment.json";
 import evidence from "../../docs/evidence.json";
 
@@ -59,17 +60,30 @@ async function run() {
   succeed("Fund the wallet", succeed("Create the wallet", submitResult) && fundResult);
   show("The wallet", `${EXPLORER}/contract/${contractId}`);
 
+  const options = { resolveContextRuleIds: () => [MAIN_RULE] };
+  const { result: start } = await kit.rules.get(MAIN_RULE);
+  const old = await kit.rules.add(createDefaultContext(), "Old phone", start.signers, new Map());
+  succeed("Add an old rule", await kit.signAndSubmitAdmin(old, options));
+
   // 2. A second passkey. Until now, the first one decides alone.
   const second = await kit.signers.addPasskey(MAIN_RULE, APP, "Second device");
-  succeed("Add a second passkey", await kit.signAndSubmitAdmin(second.transaction));
+  succeed("Add a second passkey", await kit.signAndSubmitAdmin(second.transaction, options));
 
-  // 3. No other rule of the wallet may pay with one passkey. Throws and names the rule if one could.
-  await checkOtherRules(server, contractId, deployment);
-
-  // 4. The policy. Without one, the wallet needs both passkeys for everything.
+  // 3. No other rule may pay with one passkey. The owner sees such rules, and both close them.
   const { result: rule } = await kit.rules.get(MAIN_RULE);
   const both = kit.multiSigners.buildSelectedSigners(rule.signers);
-  const options = { resolveContextRuleIds: () => [MAIN_RULE] };
+  await closeOpenRules(server, contractId, deployment, {
+    agree: (rules) => {
+      const names = rules.map(({ id, name }) => `rule ${id} "${name}"`).join(", ");
+      return confirm(`One passkey can pay through ${names}. Close it with both passkeys?`);
+    },
+    close: async (id) => {
+      const removal = await kit.rules.remove(id);
+      succeed("Close the old rule", await kit.multiSigners.adminOperation(removal, both, options));
+    },
+  });
+
+  // 4. The policy. Without one, the wallet needs both passkeys for everything.
   const settings = settingsScVal({
     registry: deployment.registry,
     packages: evidence.packages.slice(0, 1), // the record to follow: a package and its team
@@ -81,6 +95,9 @@ async function run() {
   const subscribe = await kit.policies.add(MAIN_RULE, deployment.policy, settings);
   const subscribed = await kit.multiSigners.adminOperation(subscribe, both, options);
   succeed("Subscribe to Fusebell", subscribed);
+
+  // 5. Until step 4, one passkey could still add a rule. From now on it cannot, so look once more.
+  await checkOtherRules(server, contractId, deployment);
 
   // The wallet now follows the rules: small payments with one passkey, large ones with two.
   succeed("Pay 10 XLM with one passkey", await kit.transfer(deployment.token, shop, 10));

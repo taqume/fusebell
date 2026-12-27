@@ -403,8 +403,8 @@ fn one_stolen_key_changes_no_setting() {
     assert!(!s.authorize(&[], payment));
 }
 
-/// The account applies the rule that the signer names. `checkOtherRules` in packages/core therefore
-/// reads all of them before an account subscribes.
+/// The account applies the rule that the signer names. `closeOpenRules` in packages/core therefore
+/// closes the others before an account subscribes.
 #[test]
 fn the_policy_guards_the_rule_it_is_on() {
     let s = Setup::new();

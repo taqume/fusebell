@@ -10,7 +10,7 @@ import {
 } from "@stellar/stellar-sdk/base";
 import type { AssembledTransaction } from "@stellar/stellar-sdk/contract";
 import { Api, Server, assembleTransaction } from "@stellar/stellar-sdk/rpc";
-import { buildVaultAuth, type VaultSigner } from "./vault.js";
+import { MAIN_RULE, buildVaultAuth, type VaultSigner } from "./vault.js";
 
 /** Sends transactions and explains refusals. Works in Node and in browsers. */
 
@@ -251,9 +251,16 @@ export async function buildTransaction(
 export async function prepareVaultCall(
   server: Server,
   networkPassphrase: string,
-  call: { vault: string; source: string; operation: xdr.Operation; signers: VaultSigner[] },
+  call: {
+    vault: string;
+    source: string;
+    operation: xdr.Operation;
+    signers: VaultSigner[];
+    /** `MAIN_RULE` if left out. */
+    rule?: number;
+  },
 ): Promise<Transaction> {
-  const { vault, source, operation, signers } = call;
+  const { vault, source, operation, signers, rule = MAIN_RULE } = call;
   const draft = await buildTransaction(server, networkPassphrase, source, operation);
   const simulation = await server.simulateTransaction(draft);
   assertSimulated(simulation);
@@ -263,6 +270,7 @@ export async function prepareVaultCall(
   const auth = await buildVaultAuth(entry, {
     vault,
     signers,
+    rule,
     validUntilLedger: simulation.latestLedger + SIGNATURE_LEDGERS,
     networkPassphrase,
   });
