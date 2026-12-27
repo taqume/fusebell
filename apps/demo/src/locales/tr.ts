@@ -3,6 +3,10 @@ export const tr = {
   "Fusebell: Hacked Wallet. Refused Thief.": "Fusebell: Cüzdan Hacklendi. Hırsız Reddedildi.",
   "Skip to the replay": "Canlandırmaya geç",
 
+  // Only on a phone
+  "This part needs Varial's extension, so open it in a desktop browser.":
+    "Bu bölüm Varial eklentisini kullanır, bu yüzden bilgisayardaki bir tarayıcıda aç.",
+
   // The bar
   Sections: "Bölümler",
   Replay: "Canlandırma",

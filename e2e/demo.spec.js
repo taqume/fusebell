@@ -254,6 +254,49 @@ test("on a phone, the menu holds the sections and the languages", async ({ page 
   await expect(page.locator('nav a[href="#status"]')).toHaveAttribute("aria-current", "true");
 });
 
+test("a phone shows the essential parts, and the rest on request", async ({ context, page }) => {
+  await answerAboutPackage(context);
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto(DEMO);
+  const inside = async (selector) => {
+    const { y, height } = await page.locator(selector).boundingBox();
+    return y >= 0 && y + height <= 664;
+  };
+  for (const part of [".hero-bell .bell", "h1", "#play"]) expect(await inside(part), part).toBe(true);
+  for (const part of ["#ring", "#rope", ".hero .command", "#lock", "#scan-answer", "#own"]) {
+    await expect(page.locator(part), part).toBeHidden();
+  }
+
+  // The headline, both accounts and the next press are on the screen together.
+  await page.locator("#play").click();
+  await page.getByRole("button", { name: "With Fusebell, the transfer is refused" }).click();
+  await expect(page.locator("#replay")).toHaveAttribute("data-scene", "refused");
+  await page.locator("#replay").evaluate((scene) => scene.scrollIntoView({ behavior: "instant" }));
+  const top = async (selector) => (await page.locator(selector).boundingBox()).y;
+  const guarded = await page.locator("#guarded").boundingBox();
+  expect(await top("#plain")).toBeLessThan(await top("#thief"));
+  expect(await top("#thief")).toBeLessThan(guarded.y);
+  expect(guarded.y + guarded.height).toBeLessThanOrEqual(await top("#steal"));
+  expect(await inside("#steal")).toBe(true);
+
+  // The changed character is one that the visitor sees.
+  await page.locator("#change").click();
+  await expect(page.locator("#tiles .changed")).toBeVisible();
+  const tile = await page.locator("#tiles span").first().boundingBox();
+  expect(tile.width).toBeGreaterThan(36);
+
+  await page.locator("#package-form").scrollIntoViewIfNeeded();
+  await expect(page.locator("#package-answer")).toBeEmpty();
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  await expect(page.locator(".covered")).toBeVisible(ANSWER);
+
+  await expect(page.locator("#watcher-0")).toBeVisible();
+  await expect(page.locator("#record-0")).toBeHidden();
+  await page.getByRole("heading", { name: "Watched packages" }).click();
+  await expect(page.locator("#record-0")).toBeVisible();
+  await expectNoSidewaysScroll(page);
+});
+
 test("an error that the network explains is shown in its words", async ({ context, page, problems }) => {
   await context.route(/soroban-testnet\.stellar\.org/, (route) =>
     route.fulfill({
@@ -367,7 +410,8 @@ test("a late answer about a package does not move what is below it", async ({ co
     await answered;
     await route.fallback();
   });
-  for (const width of [320, 768, 1280]) {
+  // A phone has no room to keep for it, so nobody asks there before the visitor does.
+  for (const width of [900, 1280]) {
     asked = false;
     answered = new Promise((resolve) => (answer = resolve));
     await page.setViewportSize({ width, height: 640 });

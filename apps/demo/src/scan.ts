@@ -104,6 +104,8 @@ async function round(project: Project, own: number): Promise<void> {
 
 async function scan(read: () => Promise<string>): Promise<void> {
   const own = ++latest;
+  // A phone shows the result only from now on.
+  area.classList.add("asked");
   running.abort();
   show(null);
   fill("#scan-past", null);

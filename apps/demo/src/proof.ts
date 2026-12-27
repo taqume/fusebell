@@ -1,6 +1,6 @@
 import axios from "../data/axios-1.14.1.json";
 import nx from "../data/nx-devkit-21.5.0.json";
-import { explain, get, make } from "./dom.js";
+import { explain, get, make, phone } from "./dom.js";
 import { follow, say, write, type Message } from "./language.js";
 
 /** The visitor edits npm's signature, and the contract on testnet answers. */
@@ -85,6 +85,8 @@ function changeAt(at: number): void {
 /** Each press of the button changes another character. The step has no factor in common with 128. */
 const STRIDE = 37;
 let next = axios.signature.length >> 1;
+/** A phone shows the first characters, large enough for a finger. These are never faded, see style.css. */
+const ON_PHONE = 24;
 
 export function startProof(): void {
   field.value = axios.signature;
@@ -98,7 +100,7 @@ export function startProof(): void {
     if (at >= 0) changeAt(at);
   });
   get("#change").addEventListener("click", () => {
-    changeAt(next);
+    changeAt(phone.matches ? next % ON_PHONE : next);
     next = (next + STRIDE) % axios.signature.length;
   });
   get("#restore").addEventListener("click", () => {

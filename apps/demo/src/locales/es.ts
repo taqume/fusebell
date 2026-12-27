@@ -5,6 +5,10 @@ export const es: Record<Message, string> = {
   "Fusebell: Hacked Wallet. Refused Thief.": "Fusebell: billetera hackeada, ladrón rechazado",
   "Skip to the replay": "Ir a la reconstrucción",
 
+  // Only on a phone
+  "This part needs Varial's extension, so open it in a desktop browser.":
+    "Esta parte necesita la extensión de Varial, así que ábrela en un navegador de escritorio.",
+
   Sections: "Secciones",
   Replay: "El robo",
   "Break the proof": "Rompe la prueba",

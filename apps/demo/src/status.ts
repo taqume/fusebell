@@ -1,6 +1,6 @@
 import deployment from "../../../deployment.json";
 import evidence from "../../../docs/evidence.json";
-import { addressLink, facts, get, make, transactionLink } from "./dom.js";
+import { addressLink, facts, get, make, phone, transactionLink } from "./dom.js";
 import { follow, locale, say, t, write, type Message } from "./language.js";
 
 /** The watchers' last signs of life, proven incidents and the contracts. */
@@ -104,16 +104,21 @@ export function startStatus(): void {
   ];
   const asking = (id: string) => make("span", { id }, say("Asking testnet"));
   const part = (title: Message, content: Node) => make("div", {}, make("h3", {}, say(title)), content);
+  /** On a phone it lies behind its title. */
+  const more = (title: Message, content: Node) =>
+    phone.matches
+      ? make("details", { className: "more" }, make("summary", {}, make("h3", {}, say(title))), content)
+      : part(title, content);
   get("#status-body").append(
     part(
       "Watchers",
       facts(evidence.watchers.map(({ name }, i) => [say(name as Message), asking(`watcher-${i}`)])),
     ),
-    part(
+    more(
       "Watched packages",
       facts(evidence.packages.map(({ name }, i) => [document.createTextNode(name), asking(`record-${i}`)])),
     ),
-    part(
+    more(
       "Proven incidents",
       incidents.length
         ? make(
@@ -133,7 +138,7 @@ export function startStatus(): void {
           )
         : make("p", {}, say("None recorded when this page was built.")),
     ),
-    part("Contracts on testnet", facts(contracts.map(([name, address]) => [name, addressLink(address)]))),
+    more("Contracts on testnet", facts(contracts.map(([name, address]) => [name, addressLink(address)]))),
   );
   const seen = new IntersectionObserver(([entry]) => {
     if (!entry?.isIntersecting) return;

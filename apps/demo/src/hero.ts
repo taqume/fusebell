@@ -1,5 +1,5 @@
 import evidence from "../../../docs/evidence.json";
-import { get } from "./dom.js";
+import { get, phone } from "./dom.js";
 import { locale, write } from "./language.js";
 import { startRope } from "./rope.js";
 
@@ -92,7 +92,8 @@ export function startHero(): void {
     },
     { threshold: 0.5 },
   );
-  if (!calm && document.createElement("canvas").getContext("webgl2")) {
+  // A phone shows the picture, which a visitor cannot ring.
+  if (!calm && !phone.matches && document.createElement("canvas").getContext("webgl2")) {
     seen.observe(stage);
     for (const action of ["pointerdown", "keydown", "scroll"]) {
       addEventListener(action, wait, { passive: true, signal: done.signal });

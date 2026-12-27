@@ -65,3 +65,6 @@ export function explain(error: unknown): string {
   }
   return text;
 }
+
+/** The layout for phones. style.css has the same width. */
+export const phone = matchMedia("(max-width: 52rem)");

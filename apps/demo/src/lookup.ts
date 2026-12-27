@@ -1,5 +1,5 @@
 import measured from "../../../docs/measurements/stellar-packages.json";
-import { explain, facts, get, make } from "./dom.js";
+import { explain, facts, get, make, phone } from "./dom.js";
 import { Problem, follow, locale, say, t } from "./language.js";
 import type { PackageReport } from "./live.js";
 
@@ -146,6 +146,8 @@ export function startLookup(): void {
       return example;
     }),
   );
+  // The answer would push a phone's page away, or need an empty screen for it. There a visitor asks.
+  if (phone.matches) return;
   const seen = new IntersectionObserver(
     ([entry]) => {
       if (!entry?.isIntersecting) return;
