@@ -212,6 +212,18 @@ The site's project scan compares the version ranges in a lock file with [36 past
 
 On 26 December 2026 we ran `fusebell gate` on the lock file of a mobile wallet that we built before Fusebell. It answered `OK  918 dependencies checked`. The scan then named debug, error-ex, is-arrayish and simple-swizzle: each was locked at the release right before the hijacked one, and the ranges accept that one too.
 
+### Projects of other teams
+
+On 27 December 2026 we ran `fusebell gate`, CLI 1.2.0, on the lock files of three projects, with their teams' permission.
+
+| Project | Dependencies | Result |
+|---|---|---|
+| [Stormchest](https://github.com/fatmanur38/stormchest) at commit [`a019040b38`](https://github.com/fatmanur38/stormchest/tree/a019040b38), also an entry in this hackathon | 121 | Stopped on `@fontsource-variable/mona-sans` 6.0.0, 43 hours old |
+| [Offgate](https://github.com/hyrlhc/offgate) at commit [`c5cf022c84`](https://github.com/hyrlhc/offgate/tree/c5cf022c84), not part of this hackathon | 611 in two lock files, 42 and 569 | OK |
+| A third project, also an entry in this hackathon, unnamed at its team's request | 160 | OK |
+
+Nothing says that the font package is harmful. The gate waits 72 hours with every new release, so the same lock file passes later.
+
 ## False alarms
 
 How often would the dependency rule have called a healthy release foreign?
