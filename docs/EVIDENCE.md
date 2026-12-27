@@ -50,7 +50,7 @@ We chose this package because the dependency rule fits it: its last 50 stable re
 
 Contracts here cannot be changed, so a new version is a new contract. Everything proven on an earlier one is still there. The account policy stayed the same contract throughout.
 
-**25 to 27 December 2026, [`CDZCVMIA…`](https://stellar.expert/explorer/testnet/contract/CDZCVMIAM7AN5E553H4E2HJQ3BZWZSSXR3EN754HPLMD557ODFZ4LVL2).** Whoever refuted a false claim got the whole deposit. The present one [keeps half of it](decisions/0003-split-deposit.md) for the bounty, so that a false claim always costs something.
+**25 and 26 December 2026, [`CDZCVMIA…`](https://stellar.expert/explorer/testnet/contract/CDZCVMIAM7AN5E553H4E2HJQ3BZWZSSXR3EN754HPLMD557ODFZ4LVL2).** Whoever refuted a false claim got the whole deposit. The present one [keeps half of it](decisions/0003-split-deposit.md) for the bounty, so that a false claim always costs something.
 
 | What happened | Transaction |
 |---|---|
@@ -210,7 +210,7 @@ cargo test -p fusebell-registry every_known_hijack_pays
 
 The site's project scan compares the version ranges in a lock file with [36 past releases](../apps/demo/data/past-hijacks.json): the 20 above and the 18 [of 8 September 2025](https://www.aikido.dev/blog/npm-debug-and-chalk-packages-compromised), with chalk and debug in both. The dates are npm's own, and npm has removed them all. The signatures of the other 16 were not tried, because npm deletes a signature together with its release.
 
-On 27 December 2026 we ran `fusebell gate` on the lock file of a mobile wallet that we built before Fusebell. It answered `OK  918 dependencies checked`. The scan then named debug, error-ex, is-arrayish and simple-swizzle: each was locked at the release right before the hijacked one, and the ranges accept that one too.
+On 26 December 2026 we ran `fusebell gate` on the lock file of a mobile wallet that we built before Fusebell. It answered `OK  918 dependencies checked`. The scan then named debug, error-ex, is-arrayish and simple-swizzle: each was locked at the release right before the hijacked one, and the ranges accept that one too.
 
 ## False alarms
 
