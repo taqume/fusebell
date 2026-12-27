@@ -23,8 +23,8 @@ const ONLY_IN_DOCUMENTS = new Map([
   ["CADMGLTNKZ4AKJXC7O2QI55KT3GXPIGJ4NKBCM7UG5IWJCW6AHWDR5HK", "wallet made with Smart Account Kit"],
 ]);
 /**
- * A new version of the CLI is approved and published before the action may name it. Until then this
- * is the version that the action and the documents still name, such as "1.1.0". Otherwise null.
+ * The version that the action and the documents name while it is older than the CLI. Otherwise null.
+ * It stays "1.1.0" after the release of 1.2.0, because the action at the tag v1.2.0 runs CLI 1.1.0.
  */
 const VERSION_STILL_IN_USE = "1.1.0";
 const TABLE = {
