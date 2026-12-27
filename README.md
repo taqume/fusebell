@@ -229,7 +229,7 @@ scripts/     judge run, deploy, measurements
 docs/        design, threat model, evidence, draft SEP
 ```
 
-[Design](docs/DESIGN.md) · [Deploy your own](docs/DEPLOY.md) · [All transactions](docs/EVIDENCE.md)
+[Design](docs/DESIGN.md) · [Deploy your own](docs/DEPLOY.md) · [All transactions](docs/EVIDENCE.md) · [Report a vulnerability](SECURITY.md)
 
 ## Built with
 
