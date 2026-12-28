@@ -68,8 +68,8 @@ export const tr = {
 
   "Both accounts allow 3,000. We set the daily limit to 4,000, so only the proof can stop it.":
     "İki hesap da 3.000'e izin veriyor. Günlük limiti 4.000 yaptık, hırsızı yalnız kanıt durdurur.",
-  "The contract verifies npm's real signature on @nx/devkit 21.5.0.":
-    "Sözleşme, npm'in @nx/devkit 21.5.0 üzerindeki gerçek imzasını doğrular.",
+  "The contract verified npm's signature on @nx/devkit 21.5.0. nx's repository has no record of building it.":
+    "Sözleşme, @nx/devkit 21.5.0'daki npm imzasını doğruladı. nx'in deposunda bu sürümün üretim kaydı yok.",
   "Same key, same amount, signed before the proof. Anyone new now needs the second device.":
     "Aynı anahtar, aynı tutar, kanıttan önce atılmış imza. Artık yeni biri için ikinci cihaz gerekiyor.",
   "The landlord is a saved recipient, so one device is enough.":

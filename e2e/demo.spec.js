@@ -77,11 +77,14 @@ test("a visitor can go to any step of the recording", async ({ page }) => {
 });
 
 test("the first screen starts the theft with one press", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(DEMO);
   await page.getByRole("link", { name: "Play the thief" }).click();
   await expect(page.locator(".board")).toHaveAttribute("data-steps", " ready");
   await expect(page.locator("#steal")).toHaveText("Let a bot prove the hijack");
   await expect(page.locator("#steps")).toBeInViewport();
+  // The next press needs no scrolling, on a small laptop too.
+  await expect(page.locator("#steal")).toBeInViewport({ ratio: 1 });
   // The visitor has begun, so the recording does not play over it.
   await expect(page.locator(".board")).not.toHaveAttribute("data-playing");
 });

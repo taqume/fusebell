@@ -42,7 +42,7 @@ const STEPS: Record<Step, Scene> = {
   claimed: {
     title: "A bot brings npm's signature",
     headline: "A bot proves the hijack",
-    text: "The contract verifies npm's real signature on @nx/devkit 21.5.0.",
+    text: "The contract verified npm's signature on @nx/devkit 21.5.0. nx's repository has no record of building it.",
     lines: { "guarded-devices": "Two devices" },
     coin: { text: "npm's signature", from: "#bot dd", to: "#guarded .bell" },
   },

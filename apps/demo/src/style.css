@@ -461,6 +461,13 @@ nav a[aria-current] {
   --focus: var(--lead);
 }
 
+/* The board leaves room for the bar itself, so the page must not leave it again. */
+@media (min-width: 52.01rem) {
+  #replay {
+    scroll-margin-top: calc(-1 * var(--bar));
+  }
+}
+
 /* The bell rings. */
 #replay[data-scene="claimed"] {
   --scene: var(--amber);

@@ -67,8 +67,8 @@ export const es: Record<Message, string> = {
 
   "Both accounts allow 3,000. We set the daily limit to 4,000, so only the proof can stop it.":
     "Ambas cuentas permiten 3.000. Pusimos el límite diario en 4.000: solo la prueba lo detiene.",
-  "The contract verifies npm's real signature on @nx/devkit 21.5.0.":
-    "El contrato verifica la firma real de npm sobre @nx/devkit 21.5.0.",
+  "The contract verified npm's signature on @nx/devkit 21.5.0. nx's repository has no record of building it.":
+    "El contrato verificó la firma de npm en @nx/devkit 21.5.0. El repositorio de nx no tiene registro de haberlo creado.",
   "Same key, same amount, signed before the proof. Anyone new now needs the second device.":
     "La misma clave y el mismo importe, firmados antes de la prueba. Pagar a alguien nuevo exige ahora el segundo dispositivo.",
   "The landlord is a saved recipient, so one device is enough.":
