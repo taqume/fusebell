@@ -29,6 +29,7 @@ Nobody else has a say. There is no admin key, no vote and no server between the 
 | First member's computer names a wrong repository | The second member's computer asks npm which repository built the newest release, and refuses another number | [team.test.js](../packages/cli/test/team.test.js) |
 | False claim | The build record of the package's repository cancels it. Whoever shows it gets half of the deposit, the bounty gets the rest. The same release cannot be accused again | judge row 6 |
 | Claimant refutes their own false claim to save the deposit | They lose half of it all the same. A refuted claim does not touch a withdrawal notice either, so it cannot keep a team from its bounty | [treasury.rs](../contracts/registry/src/tests/treasury.rs) |
+| The thief reports their own release to earn the bounty | The bounty is a fixed amount that the team chose, and one open incident pays it once. The report itself makes every account that follows the package ask for a second device for new recipients, so the thief sets off the alarm | own_package.rs |
 | Copied report | The hunter's address is inside the seal | own_package.rs |
 | Seal used up in a stranger's record | The record's owner is inside the seal | own_package.rs |
 | Hunter's account refuses the payment to keep a claim open | The claim is settled anyway. The money waits for the hunter | [treasury.rs](../contracts/registry/src/tests/treasury.rs) |
@@ -49,7 +50,7 @@ Nobody else has a say. There is no admin key, no vote and no server between the 
 | Shared exchange address | The customer number is part of the recipient | [policy tests](../contracts/policy/src/tests.rs) |
 | A device is lost or stolen | With a third signer as a backup, any two remove the device and add a new one, also during an incident. One device alone can do neither | policy tests, `a_backup_signer_replaces_a_lost_device` |
 | Thief uses an older rule of the account | The policy guards the rule it is attached to. Subscribing finds such rules and closes them with both devices. One stolen key cannot add a new one | [rules.test.js](../packages/core/test/rules.test.js), policy tests, [subscribe.mjs](../examples/subscribe/subscribe.mjs) on testnet |
-| One watcher fails | Two run on different hosts with different keys, and any bot may join. The site shows their last sign of life | tick.test.js |
+| One watcher fails | Two run on different hosts with different keys, and any bot may join. One timer wakes both, with GitHub's own schedule as a fallback ([setup](DEPLOY.md)). The site shows their last sign of life | tick.test.js |
 
 ## Limits
 

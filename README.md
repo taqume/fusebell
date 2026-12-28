@@ -1,15 +1,15 @@
 <h1 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg"><img src="docs/media/logo.svg" alt="Fusebell" width="320"></picture></h1>
 
-<p align="center"><strong>Hacked wallet. Refused thief.</strong><br>Put a bounty on your own compromise.</p>
+<p align="center"><strong>Hacked wallet. Refused thief.</strong></p>
 
 <p align="center">
   <a href="https://github.com/taqume/fusebell/actions/workflows/ci.yml"><img src="https://github.com/taqume/fusebell/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://www.npmjs.com/package/fusebell"><img src="https://img.shields.io/npm/v/fusebell?color=0e5a46" alt="npm"></a>
 </p>
 
-When thieves hijack a wallet's code, a bot proves it on Stellar. From then on, accounts that watch it ask for a second device before they pay anyone new. The first bot to prove it earns the bounty.
+When thieves hijack a wallet's code, a bot brings the evidence to Stellar. From that moment, accounts that watch it ask for a second device before they pay anyone new. The first bot to prove it earns the bounty.
 
-Until that proof arrives, a thief with one device can send new recipients no more than the daily limit. Anything larger waits 24 hours, and a proof in that time cancels it.
+Until then, a thief with one device can send new recipients no more than the daily limit. Anything larger waits 24 hours, and a proof in that time cancels it.
 
 **[▶ Try it live](https://fusebell.vercel.app)** (no wallet, no install) · **[Scan your project](https://fusebell.vercel.app/#scan)** · **[2-minute video](https://www.youtube.com/watch?v=bWhfDattfjA)** · **[Contract on testnet](https://stellar.expert/explorer/testnet/contract/CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU)**
 
@@ -36,11 +36,13 @@ npm lets a release wait until a maintainer [approves it with 2FA](https://docs.n
 
 ## Who it is for
 
+**Who adds it first:** a team that ships a smart-account wallet on Stellar. It registers its own package and the dependencies it can watch, and each account follows up to eight of them. From then on, the accounts react by themselves. The gate is the easy way in: any developer can run it today, with no account and no setup.
+
 | Who | When they need it | What they run |
 |---|---|---|
-| A developer who installs npm packages | Before every install | `npx fusebell gate`, with no account and no setup |
-| A team that ships a wallet or an SDK | Before its next release | `npx fusebell init`, with two teammates |
 | A wallet that uses smart accounts | When it wants its users covered | [Two calls](#add-it-to-your-wallet): a second device and the policy |
+| A team that ships a wallet or an SDK | Before its next release | `npx fusebell init`, with two teammates |
+| A developer who installs npm packages | Before every install | `npx fusebell gate`, with no account and no setup |
 
 ## How it works
 
@@ -136,6 +138,14 @@ It reads your `package-lock.json` and stops on releases younger than 72 hours, o
 - **Works with today's keys.** An existing Stellar key, signed in Varial (formerly Freighter), can be the vault's first signer. A passkey on a separate approval page is the second.
 - **No server in the middle.** The account reads the incident counter during the payment itself. Nobody has to push a lock to it. The Stellar Development Foundation [asks for](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) "technical safeguards that don't depend on a person being on call". Once an incident is recorded, the lock works that way.
 
+## Why not ask for two devices every time?
+
+Because everyday payments should stay easy. One device can send a small amount to someone new at once, and a larger one after 24 hours. That is safe only while the wallet's code is clean, and no owner can watch every npm release. Fusebell takes that comfort away as soon as a release of a package that the account follows is claimed or reported as unauthorised. A refuted claim gives it back at once. After an incident, the team closes it and the owner unlocks the account with both devices.
+
+An owner who wants more caution sets `dailyLimit: 0n`. Then one device can pay someone new only after a 24-hour wait, and a proof in that time cancels the payment.
+
+In the replay, we raised the limit to 4,000 so that only the proof can stop the thief. With the 100 XLM of [our example](#add-it-to-your-wallet), a transfer of 3,000 would wait 24 hours even before any proof.
+
 ## What stops the thief
 
 | Attack | Defence |
@@ -165,7 +175,7 @@ It reads your `package-lock.json` and stops on releases younger than 72 hours, o
 - With their teams' permission, we ran the gate on [three projects of other teams](docs/EVIDENCE.md#projects-of-other-teams). It checked 892 dependencies and stopped on one: a font package that was 43 hours old. Nothing says that it is harmful, the gate simply waits 72 hours.
 - Someone outside the team, invited by us, built a vault on the live site with their own Varial (formerly Freighter) key and passkey, and [paid with both](https://stellar.expert/explorer/testnet/tx/99f2a48b382ef52681c01f40d7b66bb91fe11b46e7e5de2356f8a1b5abe6d203).
 - **Our own CLI is protected by Fusebell.** Since 1.1.0, every release needs [two approvals on Stellar](https://stellar.expert/explorer/testnet/tx/5de08b24ad202c459884e0768efd03153e78cfe39518ff2aaa0e28deae5eb05e) before npm lists it.
-- **84 contract tests**, most of them attacks, plus 52 end-to-end tests. CI runs them on every push.
+- **84 contract tests**, most of them attacks, plus 127 TypeScript tests and 53 end-to-end tests. CI runs them on every push.
 - One of them plays random sequences of reports, claims, payouts and withdrawals. After every step, the registry holds exactly the bounties, deposits and waiting rewards it owes.
 - CI rebuilds every contract from source and gets the [committed files](contracts/wasm/SHA256SUMS), byte for byte. The contracts on testnet run these.
 
