@@ -9,3 +9,11 @@ export const ALLOWED_ORIGINS: readonly string[] = import.meta.env.DEV
 
 /** The only contract a vault may be told to give orders to. */
 export const POLICY = deployment.policy;
+
+/** Fusebell's registries: the main one, and the one for the site's replay. */
+export const REGISTRIES: readonly string[] = [deployment.registry, deployment.replayRegistry];
+
+/** Checks the passkeys of this page. */
+export const PASSKEY_VERIFIER = deployment.passkeyVerifier;
+/** Checks plain Ed25519 keys. */
+export const DEVICE_VERIFIER = deployment.deviceVerifier;

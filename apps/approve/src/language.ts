@@ -1,10 +1,12 @@
 /**
  * The page's texts in Turkish and Spanish. The English text is the key, so a text without a
- * translation does not compile. The site that opens this window passes its own language on.
+ * translation does not compile. The site that opens this window has no say in the language: it
+ * could pick one that its visitor cannot read.
  */
 
 const TRANSLATIONS = {
   "Fusebell approvals": { tr: "Fusebell onayları", es: "Aprobaciones de Fusebell" },
+  Language: { tr: "Dil", es: "Idioma" },
   "Waiting for the request": { tr: "İstek bekleniyor", es: "Esperando la solicitud" },
   "Nothing to approve": { tr: "Onaylanacak bir şey yok", es: "Nada que aprobar" },
   "This page opens by itself when a vault needs its second device.": {
@@ -38,11 +40,87 @@ const TRANSLATIONS = {
     es: "este dispositivo usa un tipo de clave que Stellar no puede verificar",
   },
 
+  "Your passkey is on this device": {
+    tr: "Geçiş anahtarın bu cihazda",
+    es: "Tu passkey está en este dispositivo",
+  },
+  "Whoever steals or hacks this device may hold both keys of your vault. A phone or a security key is a better second device.": {
+    tr: "Bu cihazı çalan veya ele geçiren kişi, kasanın iki anahtarına birden ulaşabilir. Telefon veya güvenlik anahtarı daha iyi bir ikinci cihazdır.",
+    es: "Quien robe o hackee este dispositivo puede tener las dos claves de tu bóveda. Un teléfono o una llave de seguridad es un mejor segundo dispositivo.",
+  },
+  "Use another device": {
+    tr: "Başka cihaz kullan",
+    es: "Usar otro dispositivo",
+  },
+  "Keep this one": {
+    tr: "Bunu kullan",
+    es: "Conservar esta",
+  },
+  "This device already holds a passkey of the vault. Use another one.": {
+    tr: "Bu cihazda kasanın bir geçiş anahtarı zaten var. Başka bir cihaz kullan.",
+    es: "Este dispositivo ya tiene una passkey de la bóveda. Usa otro.",
+  },
+  "Fusebell vault, {time}": {
+    tr: "Fusebell kasası, {time}",
+    es: "Bóveda Fusebell, {time}",
+  },
+  "Its name is {name}.": {
+    tr: "Adı: {name}.",
+    es: "Se llama {name}.",
+  },
+  "Test the new device": {
+    tr: "Yeni cihazı dene",
+    es: "Probar el nuevo dispositivo",
+  },
+  "Nothing is paid and nothing changes. The signature only shows that this passkey works.": {
+    tr: "Hiçbir ödeme yapılmaz, hiçbir şey değişmez. İmza yalnızca bu geçiş anahtarının çalıştığını gösterir.",
+    es: "No se paga nada y nada cambia. La firma solo muestra que esta passkey funciona.",
+  },
+  "Sign the test": {
+    tr: "Denemeyi imzala",
+    es: "Firmar la prueba",
+  },
+
   // What every request shows
   "Asked by": { tr: "İsteyen site", es: "Lo solicita" },
   "From vault": { tr: "Kasa", es: "Desde la bóveda" },
   Network: { tr: "Ağ", es: "Red" },
-  "Valid until": { tr: "Son geçerlilik", es: "Válido hasta" },
+  "Valid for": {
+    tr: "Kalan süre",
+    es: "Válido durante",
+  },
+  "about {minutes} minutes": {
+    tr: "yaklaşık {minutes} dakika",
+    es: "unos {minutes} minutos",
+  },
+  "less than a minute": {
+    tr: "bir dakikadan az",
+    es: "menos de un minuto",
+  },
+  "Rule of the account": {
+    tr: "Hesabın kuralı",
+    es: "Regla de la cuenta",
+  },
+  "Checking the request": {
+    tr: "İstek kontrol ediliyor",
+    es: "Comprobando la solicitud",
+  },
+  "The request cannot be checked": {
+    tr: "İstek kontrol edilemiyor",
+    es: "No se puede comprobar la solicitud",
+  },
+  "Try again": {
+    tr: "Yeniden dene",
+    es: "Intentar de nuevo",
+  },
+  "You approved the same payment {minutes} minutes ago. If both arrive, both are paid.": {
+    tr: "Aynı ödemeyi {minutes} dakika önce onayladın. İkisi de ulaşırsa ikisi de ödenir.",
+    es: "Aprobaste el mismo pago hace {minutes} minutos. Si llegan los dos, se pagan los dos.",
+  },
+  "You approved the same payment less than a minute ago. If both arrive, both are paid.": {
+    tr: "Aynı ödemeyi bir dakikadan kısa süre önce onayladın. İkisi de ulaşırsa ikisi de ödenir.",
+    es: "Aprobaste el mismo pago hace menos de un minuto. Si llegan los dos, se pagan los dos.",
+  },
   To: { tr: "Alıcı", es: "Para" },
 
   // The orders
@@ -84,6 +162,131 @@ const TRANSLATIONS = {
     es: "Se cancelan todos los pagos que esperan en la cola de la bóveda. Si un incidente la bloqueó, un solo dispositivo puede volver a pagar a destinatarios nuevos. Stellar lo rechaza mientras haya un incidente abierto.",
   },
 
+  "Forget a saved recipient": {
+    tr: "Kayıtlı bir alıcıyı sil",
+    es: "Olvidar un destinatario guardado",
+  },
+  "Payments to this address count against the daily limit again.": {
+    tr: "Bu adrese yapılan ödemeler yeniden günlük limitten düşer.",
+    es: "Los pagos a esta dirección vuelven a contar para el límite diario.",
+  },
+  "Set the daily limit to {amount}": {
+    tr: "Günlük limiti {amount} yap",
+    es: "Fijar el límite diario en {amount}",
+  },
+  "One device can send this much to new recipients within 24 hours. The amount is in your vault's token, read with seven decimals.": {
+    tr: "Tek cihaz, 24 saat içinde yeni alıcılara bu kadar gönderebilir. Tutar, kasanın token'ı cinsindendir ve yedi ondalıkla okunur.",
+    es: "Un solo dispositivo puede enviar esta cantidad a destinatarios nuevos en 24 horas. El importe está en el token de tu bóveda, leído con siete decimales.",
+  },
+  "Change what the vault follows": {
+    tr: "Kasanın izlediklerini değiştir",
+    es: "Cambiar lo que sigue la bóveda",
+  },
+  "The vault locks when one of these packages has an incident, and no longer for others.": {
+    tr: "Kasa, bu paketlerden birinde olay açılınca kilitlenir. Başka paketler için artık kilitlenmez.",
+    es: "La bóveda se bloquea cuando uno de estos paquetes tiene un incidente, y ya no por otros.",
+  },
+  Package: {
+    tr: "Paket",
+    es: "Paquete",
+  },
+  "{name}, team {owner}": {
+    tr: "{name}, ekip {owner}",
+    es: "{name}, equipo {owner}",
+  },
+  Registry: {
+    tr: "Kayıt sözleşmesi",
+    es: "Registro",
+  },
+  "Fusebell's registry": {
+    tr: "Fusebell'in kayıt sözleşmesi",
+    es: "el registro de Fusebell",
+  },
+  "This page does not know this registry. Incidents that Fusebell's registry learns of would not lock the vault.": {
+    tr: "Bu sayfa bu kayıt sözleşmesini tanımıyor. Fusebell'in kayıt sözleşmesine ulaşan olaylar kasayı kilitlemez.",
+    es: "Esta página no conoce este registro. Los incidentes que reciba el registro de Fusebell no bloquearían la bóveda.",
+  },
+  "Add a device to the vault": {
+    tr: "Kasaya cihaz ekle",
+    es: "Añadir un dispositivo a la bóveda",
+  },
+  "From now on, this device counts like yours: together with one other it can do everything.": {
+    tr: "Bundan sonra bu cihaz da seninkiler gibi sayılır: başka bir cihazla birlikte her şeyi yapabilir.",
+    es: "Desde ahora este dispositivo cuenta como los tuyos: junto con otro puede hacerlo todo.",
+  },
+  "Remove a device from the vault": {
+    tr: "Kasadan cihaz çıkar",
+    es: "Quitar un dispositivo de la bóveda",
+  },
+  "This device can no longer sign for the vault.": {
+    tr: "Bu cihaz artık kasa için imza atamaz.",
+    es: "Este dispositivo ya no puede firmar para la bóveda.",
+  },
+  "This is the passkey you approve with.": {
+    tr: "Bu, şu an onay verdiğin geçiş anahtarı.",
+    es: "Es la passkey con la que apruebas.",
+  },
+  Device: {
+    tr: "Cihaz",
+    es: "Dispositivo",
+  },
+  "Stellar account": {
+    tr: "Stellar hesabı",
+    es: "Cuenta de Stellar",
+  },
+  "Passkey of this site": {
+    tr: "Bu sitenin geçiş anahtarı",
+    es: "Passkey de este sitio",
+  },
+  "Ed25519 key": {
+    tr: "Ed25519 anahtarı",
+    es: "Clave Ed25519",
+  },
+  Key: {
+    tr: "Anahtar",
+    es: "Clave",
+  },
+  "Checked by contract": {
+    tr: "Denetleyen sözleşme",
+    es: "La verifica el contrato",
+  },
+  "This page does not know the contract that checks this device's signatures.": {
+    tr: "Bu sayfa, bu cihazın imzalarını denetleyen sözleşmeyi tanımıyor.",
+    es: "Esta página no conoce el contrato que verifica las firmas de este dispositivo.",
+  },
+  "Devices afterwards": {
+    tr: "Sonraki cihaz sayısı",
+    es: "Dispositivos después",
+  },
+  "Protect this account with Fusebell": {
+    tr: "Bu hesabı Fusebell ile koru",
+    es: "Proteger esta cuenta con Fusebell",
+  },
+  "One device pays saved recipients any amount, and others up to the daily limit. For everything else both devices sign.": {
+    tr: "Tek cihaz, kayıtlı alıcılara her tutarı, diğerlerine günlük limite kadar öder. Geri kalan her şeyi iki cihaz imzalar.",
+    es: "Un solo dispositivo paga cualquier importe a destinatarios guardados, y a otros hasta el límite diario. Todo lo demás lo firman los dos.",
+  },
+  "Daily limit": {
+    tr: "Günlük limit",
+    es: "Límite diario",
+  },
+  "Waiting time of larger payments": {
+    tr: "Büyük ödemelerin bekleme süresi",
+    es: "Espera de los pagos mayores",
+  },
+  "{count} hours": {
+    tr: "{count} saat",
+    es: "{count} horas",
+  },
+  "{count} seconds": {
+    tr: "{count} saniye",
+    es: "{count} segundos",
+  },
+  "Saved recipient": {
+    tr: "Kayıtlı alıcı",
+    es: "Destinatario guardado",
+  },
+
   // Refusals
   Refused: { tr: "Reddedildi", es: "Rechazado" },
   "{reason}. Nothing was signed.": {
@@ -110,6 +313,38 @@ const TRANSLATIONS = {
   "The order is for another account": {
     tr: "Emir başka bir hesap için",
     es: "La orden es para otra cuenta",
+  },
+  "The order is for another rule of the account": {
+    tr: "Emir, hesabın başka bir kuralı için",
+    es: "La orden es para otra regla de la cuenta",
+  },
+  "This page knows no token but test XLM": {
+    tr: "Bu sayfa test XLM dışında token tanımıyor",
+    es: "Esta página no conoce otro token que XLM de prueba",
+  },
+  "The account does not know this device": {
+    tr: "Hesap bu cihazı tanımıyor",
+    es: "La cuenta no conoce este dispositivo",
+  },
+  "The time for this request is over": {
+    tr: "Bu isteğin süresi doldu",
+    es: "El tiempo de esta solicitud terminó",
+  },
+  "The request stays valid for more than an hour": {
+    tr: "İstek bir saatten uzun süre geçerli kalıyor",
+    es: "La solicitud sigue siendo válida más de una hora",
+  },
+  "Stellar testnet does not answer": {
+    tr: "Stellar testnet yanıt vermiyor",
+    es: "La testnet de Stellar no responde",
+  },
+  "The ledger gave an unexpected answer": {
+    tr: "Defterden beklenmeyen bir yanıt geldi",
+    es: "El libro mayor dio una respuesta inesperada",
+  },
+  "The ledger does not know this rule of the account": {
+    tr: "Defter, hesabın bu kuralını tanımıyor",
+    es: "El libro mayor no conoce esta regla de la cuenta",
   },
   "This page does not know this kind of request": {
     tr: "Bu sayfa bu tür bir isteği tanımıyor",
@@ -157,17 +392,18 @@ export type Message = keyof typeof TRANSLATIONS;
 export type Language = "en" | "tr" | "es";
 type Values = Record<string, string | number>;
 
-export const languageOf = (value: string | null): Language =>
-  value === "tr" || value === "es" ? value : "en";
+export const LANGUAGES: Record<Language, string> = { en: "English", tr: "Türkçe", es: "Español" };
+
+const isLanguage = (value: string): value is Language => Object.hasOwn(LANGUAGES, value);
+
+/** The visitor's choice on this page, then the browser's languages in their order. */
+export const chooseLanguage = (chosen: string | null, wanted: readonly string[]): Language =>
+  [chosen ?? "", ...wanted.map((tag) => tag.slice(0, 2).toLowerCase())].find(isLanguage) ?? "en";
 
 export function translate(language: Language, message: Message, values: Values = {}): string {
   const text: string = language === "en" ? message : TRANSLATIONS[message][language];
   return text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name]));
 }
-
-/** Turkish and Spanish swap the two signs: 1,234.5 is 1.234,5 there. */
-export const localAmount = (language: Language, amount: string): string =>
-  language === "en" ? amount : amount.replace(/[.,]/g, (sign) => (sign === "." ? "," : "."));
 
 /** Why the page does not sign a request. */
 export class Refusal extends Error {

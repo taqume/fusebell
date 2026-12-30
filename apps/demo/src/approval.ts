@@ -1,6 +1,6 @@
 import deployment from "../../../deployment.json";
 import { wait } from "./dom.js";
-import { Problem, currentLanguage } from "./language.js";
+import { Problem } from "./language.js";
 
 /** Talks to the approval page, which runs on another domain and keeps the passkey. */
 
@@ -12,6 +12,8 @@ export interface NewPasskey {
   /** DER, as the browser exports it. */
   publicKey: Uint8Array;
   credentialId: Uint8Array;
+  /** What the visitor's password manager calls it. */
+  name: string;
 }
 
 export interface Assertion {
@@ -21,24 +23,28 @@ export interface Assertion {
 }
 
 export interface ApprovalWindow {
-  create(): Promise<NewPasskey>;
+  /** `exclude` are passkeys whose devices may not hold this one too. */
+  create(exclude?: Uint8Array[]): Promise<NewPasskey>;
   sign(preimage: Uint8Array, credentialId: Uint8Array): Promise<Assertion>;
   close(): void;
 }
 
 /** Call it directly in a click handler. A browser blocks windows that open any later. */
 export function openApproval(): ApprovalWindow {
-  const address = `${ORIGIN}/?lang=${currentLanguage()}`;
-  const page = window.open(address, "fusebell-approval", "popup,width=480,height=720");
+  const page = window.open(ORIGIN, "fusebell-approval", "popup,width=480,height=820");
   if (!page) throw new Problem("The browser blocked the approval window. Allow pop-ups for this site.");
 
   let isReady: () => void;
   const ready = new Promise<void>((resolve) => (isReady = resolve));
   let answer: (data: { type: string; reason?: string }) => void = () => {};
+  /** What the window has to answer. It forgets the question when it is reloaded, and asks again. */
+  let question: object | null = null;
   const listener = ({ source, origin, data }: MessageEvent) => {
     if (source !== page || origin !== ORIGIN) return;
-    if (data.type === "ready") isReady();
-    else answer(data);
+    if (data.type === "ready") {
+      isReady();
+      if (question) page.postMessage(question, ORIGIN);
+    } else answer(data);
   };
   window.addEventListener("message", listener);
 
@@ -63,6 +69,7 @@ export function openApproval(): ApprovalWindow {
         throw new Problem("The approval page does not load. Close its window and try again.");
       });
       await Promise.race([ready, closed, silent]);
+      question = message;
       page.postMessage(message, ORIGIN);
       return await Promise.race([reply, closed]);
     } finally {
@@ -71,7 +78,7 @@ export function openApproval(): ApprovalWindow {
     }
   };
   return {
-    create: () => ask<NewPasskey>({ type: "create" }, "created"),
+    create: (exclude = []) => ask<NewPasskey>({ type: "create", exclude }, "created"),
     sign: (preimage, credentialId) =>
       ask<Assertion>({ type: "sign", preimage, credentialId }, "signed"),
     close: () => page.close(),

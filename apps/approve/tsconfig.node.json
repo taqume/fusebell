@@ -7,5 +7,5 @@
     "rootDir": "src",
     "outDir": "build"
   },
-  "include": ["src/xdr.ts", "src/order.ts", "src/language.ts"]
+  "include": ["src/xdr.ts", "src/order.ts", "src/language.ts", "src/ledger.ts"]
 }

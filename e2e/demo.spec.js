@@ -979,6 +979,7 @@ test("a vault with Varial and a passkey pays someone new only with both", async 
   const [creation] = await Promise.all([context.waitForEvent("page"), press("Create passkey")]);
   const { session, authenticatorId } = await addPasskeyDevice(creation);
   await creation.getByRole("button", { name: "Create passkey" }).click();
+  await creation.getByRole("button", { name: "Keep this one" }).click();
   await expect(step("Create the second device")).toContainText("Second device:");
   const { credentials } = await session.send("WebAuthn.getCredentials", { authenticatorId });
   expect(credentials).toHaveLength(1);
@@ -1008,7 +1009,7 @@ test("a vault with Varial and a passkey pays someone new only with both", async 
     await signing.getByRole("button", { name: "Approve with passkey" }).click();
   };
   const button = (name) => page.getByRole("button", { name, exact: true });
-  await approveWithPasskey(button("To someone new, both devices"), "Pay 500 test XLM");
+  await approveWithPasskey(button("To someone new, both devices"), "Pay 500.00 test XLM");
   await expect(payments).toContainText("Paid 500", { timeout: 40_000 });
   await expect(account.locator("b")).toHaveText("1,000");
   await expect(account.locator("dd").last()).toHaveText("Paid");
@@ -1035,7 +1036,7 @@ test("a vault with Varial and a passkey pays someone new only with both", async 
   await expect(waiting).toContainText("has an open incident");
   changes.getLedgerEntries = null;
 
-  await approveWithPasskey(button("Cancel it").first(), "Cancel the waiting payment of 500");
+  await approveWithPasskey(button("Cancel it").first(), "Cancel the waiting payment of 500.00");
   await expect(larger).toContainText("Cancelled.", { timeout: 40_000 });
   await expect(waiting.locator("li")).toHaveCount(1);
   await approveWithPasskey(
