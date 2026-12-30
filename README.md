@@ -9,7 +9,7 @@
 
 **Fusebell protects Stellar smart accounts when an npm package behind their wallet is hijacked.** A bot brings npm's own signature on the bad release to a contract on Stellar. From that moment, accounts that follow the package ask for a second device before they pay anyone new. The first bot to prove it earns the bounty.
 
-**It took 32 seconds on a real npm release.** On 26 December 2026 we published a version of our own package that nobody had approved. Our watcher [proved it on Stellar](https://stellar.expert/explorer/testnet/tx/3595245c1aee72af41723a0ea3995b9ce353c798b142a8c7a585bc4f2ce83465) 27 seconds after npm listed it, and five seconds later an account that follows the package [refused the thief](https://stellar.expert/explorer/testnet/tx/73accb3a37a5794a53f99b7c366c10db907e3ced5de4fe1cecf51ecf30fe7d25). We played the thief. The release, npm's signature and the transactions are real.
+**It took 25 seconds on a real npm release.** On 30 December 2026 we published a version of our own package that nobody had approved. Our watcher [proved it on Stellar](https://stellar.expert/explorer/testnet/tx/8497ec1e6751cc44600504b99dc931b1cb7b153b570d9e96b085a1f25ce2f909) 20 seconds after npm listed it, and five seconds later an account that follows the package [refused the thief](https://stellar.expert/explorer/testnet/tx/c84f5bd043669d06974f0afdaf802ab764d2c77395926796c9c6549ec8500108). It was the first of five such releases that evening. The watcher proved them after 17 seconds in the median and 22 at the longest, and [all five are listed](docs/EVIDENCE.md#our-own-package). We played the thief. The releases, npm's signatures and the transactions are real.
 
 Until a proof arrives, a thief with one device can send new recipients no more than the daily limit. Anything larger waits 24 hours, and a proof in that time cancels it.
 
@@ -90,7 +90,7 @@ The evidence is npm's own signature, checked inside the contract. No vote is nee
 
 ## See it on Stellar
 
-**Live run on 26 December 2026 (UTC):** npm listed an unapproved release of our own package at 22:59:43. Our watcher proved it on Stellar at 23:00:10, and an account that follows the package refused a thief at 23:00:15. [32 seconds in all](docs/EVIDENCE.md#our-own-package).
+**Live run on 30 December 2026 (UTC):** npm listed an unapproved release of our own package at 20:55:17. Our watcher proved it on Stellar at 20:55:37, and an account that follows the package refused a thief at 20:55:42. [25 seconds in all](docs/EVIDENCE.md#our-own-package).
 
 | What happened | Result | Transaction |
 |---|---|---|
@@ -99,7 +99,7 @@ The evidence is npm's own signature, checked inside the contract. No vote is nee
 | Same theft on an account without Fusebell | thief gets the money | [`fe2b767c`](https://stellar.expert/explorer/testnet/tx/fe2b767c24147c6c87e2d5b4144b9639be80ea2ece2c19eeb845ad242010c463) |
 | Rent to a saved recipient during the lock | paid | [`75fd3965`](https://stellar.expert/explorer/testnet/tx/75fd3965f2cfb8140be222acae3ead68fb567ec69e80ca85e41bfce1a471bccb) |
 | False claim against a healthy package | cancelled, half of the deposit went to the refuter and half into the bounty | [`30fe8392`](https://stellar.expert/explorer/testnet/tx/30fe83928b1d887980ec9446ce1098cb4320bfabb880454c801d0e67ffa3c812) |
-| Our own npm package released without approval | caught by our watcher in 27 s, a thief refused on [an account that follows it](docs/EVIDENCE.md#our-own-package) | [`3595245c`](https://stellar.expert/explorer/testnet/tx/3595245c1aee72af41723a0ea3995b9ce353c798b142a8c7a585bc4f2ce83465) |
+| Our own npm package released without approval | caught by our watcher in 20 s, a thief refused on [an account that follows it](docs/EVIDENCE.md#our-own-package) | [`8497ec1e`](https://stellar.expert/explorer/testnet/tx/8497ec1e6751cc44600504b99dc931b1cb7b153b570d9e96b085a1f25ce2f909) |
 | A dependency released from another repository, with a record [npm calls valid](docs/EVIDENCE.md#a-release-from-another-repository) | the contract [refused the record](https://stellar.expert/explorer/testnet/tx/7c052f28fe8461abc9ef1359c05a0bb900d52d4b77be66b0e98b9434770f8446), bot paid | [`40cf90c5`](https://stellar.expert/explorer/testnet/tx/40cf90c51ff407ad1aec1e84beeb7be1dcbd0e7bdc4dfd2ff3bd5e2ae0f01c30) |
 
 | Contract | Testnet address |

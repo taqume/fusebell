@@ -37,7 +37,7 @@ The main registry, with its real waiting times: 30 minutes to disprove a claim, 
 | Claim settled after 30 minutes, bot paid | [`fba83571`](https://stellar.expert/explorer/testnet/tx/fba8357188fbc6ef5b4e8c13b44445f674598df55d6b597f7c35084f9d80e886) |
 | False claim against a healthy release | [`a77aaec5`](https://stellar.expert/explorer/testnet/tx/a77aaec5acde23e84201327cd6749c9691eb039f5b9f48f338ae736de9df1de7) |
 | The false claim refuted, half of its deposit in the bounty | [`30fe8392`](https://stellar.expert/explorer/testnet/tx/30fe83928b1d887980ec9446ce1098cb4320bfabb880454c801d0e67ffa3c812) |
-| Unapproved release of our own package reported | [`3595245c`](https://stellar.expert/explorer/testnet/tx/3595245c1aee72af41723a0ea3995b9ce353c798b142a8c7a585bc4f2ce83465) |
+| Unapproved release of our own package reported | [`8497ec1e`](https://stellar.expert/explorer/testnet/tx/8497ec1e6751cc44600504b99dc931b1cb7b153b570d9e96b085a1f25ce2f909) |
 <!-- /transactions -->
 
 `npm run evidence` made all but the last one, which is [a real release on npm](#our-own-package). `npm run judge` repeats them with new accounts and shorter waiting times, and prints a link for each.
@@ -52,7 +52,7 @@ We chose this package because the dependency rule fits it: its last 50 stable re
 
 Contracts here cannot be changed, so a new version is a new contract. Everything proven on an earlier one is still there. The account policy was the same contract, [`CCXZMRZN…`](https://stellar.expert/explorer/testnet/contract/CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX), until 30 December 2026.
 
-**26 to 30 December 2026, [`CA6DSMFA…`](https://stellar.expert/explorer/testnet/contract/CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU).** The gate could not tell a proven release from a sound one, and one device could not cancel a payment. The [registry and policy of 30 December](decisions/0004-registry-and-policy-of-december-30.md) changed both, and more. The [unapproved release 1.0.6](#our-own-package) was caught here.
+**26 to 30 December 2026, [`CA6DSMFA…`](https://stellar.expert/explorer/testnet/contract/CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU).** The gate could not tell a proven release from a sound one, and one device could not cancel a payment. The [registry and policy of 30 December](decisions/0004-registry-and-policy-of-december-30.md) changed both, and more. The unapproved release 1.0.6 of our own package was caught here.
 
 | What happened | Transaction |
 |---|---|
@@ -66,6 +66,9 @@ Contracts here cannot be changed, so a new version is a new contract. Everything
 | npm's valid record of that release, refused | [`96c8f82a`](https://stellar.expert/explorer/testnet/tx/96c8f82a1a3414b2fcf693f4a42dbfc4e06ade593091dee64bac6d9e0f7f165a) |
 | That claim settled, bot paid, and the incident closed | [`0766f5df`](https://stellar.expert/explorer/testnet/tx/0766f5df76f704b352f06f9fb29fb487e00ebe71a3749ebb5388d5ed0ee4826a), [`9ee966eb`](https://stellar.expert/explorer/testnet/tx/9ee966eb34aaa360e05d751e79432aa56f9e17d65b36adc36bf14229eb441005) |
 | Versions 1.2.0 and 1.3.0 of our CLI approved | [`5de08b24`](https://stellar.expert/explorer/testnet/tx/5de08b24ad202c459884e0768efd03153e78cfe39518ff2aaa0e28deae5eb05e), [`40750145`](https://stellar.expert/explorer/testnet/tx/40750145c8649a06c269d8e6c69829903e5fb1529b5ce659bc686ccea3005070) |
+| Unapproved release 1.0.6 of our own package: listed by npm at 22:59:43, sealed at 23:00:00, reported at 23:00:10 | [`e0f1b220`](https://stellar.expert/explorer/testnet/tx/e0f1b2202b428261a34d3aa9520bd6c609be1cad0914c9c66e21608ce97157fb), [`3595245c`](https://stellar.expert/explorer/testnet/tx/3595245c1aee72af41723a0ea3995b9ce353c798b142a8c7a585bc4f2ce83465) |
+| [An account that follows it](https://stellar.expert/explorer/testnet/contract/CDQAGDOKBEPG7EXNWWTHLR3X7I4L44ABHMS6BKNRU335SQAFESUMLQT5) refused a thief, who had [been paid before](https://stellar.expert/explorer/testnet/tx/3531e95c01ad2143bab8642d1213eae5db76a44d39583a229d893312e8258408), and paid the rent | [`73accb3a`](https://stellar.expert/explorer/testnet/tx/73accb3a37a5794a53f99b7c366c10db907e3ced5de4fe1cecf51ecf30fe7d25), [`f6f5a604`](https://stellar.expert/explorer/testnet/tx/f6f5a60457158da2a563b3dd0e7ae92910115d10be699331cd80c30e84bb7392) |
+| That incident closed, the account unlocked with two devices, and a small payment with one | [`bea29b90`](https://stellar.expert/explorer/testnet/tx/bea29b909ceb5c884489eb74a0932eb362d059b1a3526949dbffba2fc112c2d3), [`98e6f04e`](https://stellar.expert/explorer/testnet/tx/98e6f04e5e756a03a5ebc044be9e4cf89d0042390382f9bba4eb6d4cd9619419), [`0e3275f9`](https://stellar.expert/explorer/testnet/tx/0e3275f93a55b8cf3200c81bd0f2ee0f7e199b0754fcd577ad93bd812a376695) |
 | Two announced thefts cancelled, with both devices, and each refused afterwards | [`cd3ead9e`](https://stellar.expert/explorer/testnet/tx/cd3ead9e797e2240b2f9fa0aaa5d6ec2e646b6d92ff43a6a9b380147d3a0056c), [`b1b3ce1b`](https://stellar.expert/explorer/testnet/tx/b1b3ce1bbc83f944c6e2a42f269baab242f0714e14bb9f6d6977d70219e834a9), [`2b3f12c2`](https://stellar.expert/explorer/testnet/tx/2b3f12c2190d1b214dfc56fce02b6f14d65d4b6bb277a5345ca028cbe8f9b02f), [`f4802ae8`](https://stellar.expert/explorer/testnet/tx/f4802ae8fc012db8ad6639bcde3cefcf81ba11fdf5abb855c902c37bd8f5a0bc) |
 | The site's earlier recording, on [`CCZDE43D…`](https://stellar.expert/explorer/testnet/contract/CCZDE43DK5UKEYI7V7EZ4K27PPYMVK3PXF7MZOWVRVSZIXRBUFI6BLCT): bot paid | [`0c092842`](https://stellar.expert/explorer/testnet/tx/0c092842948fa402d97ea00c3561e7afb7251fcc3fe66794a4071e7ff159768b) |
 
@@ -113,23 +116,34 @@ Contracts here cannot be changed, so a new version is a new contract. Everything
 
 ## Our own package
 
-[`fusebell-demo-wallet`](https://www.npmjs.com/package/fusebell-demo-wallet) belongs to our team account on Stellar. On 26 December 2026 we published version 1.0.6, which nobody had approved on Stellar, to see what happens. The registry was [the one of that day](#earlier-registries). npm listed it at 22:59:43 UTC.
+[`fusebell-demo-wallet`](https://www.npmjs.com/package/fusebell-demo-wallet) belongs to our team account on Stellar. On 30 December 2026 we published five versions that nobody had approved on Stellar, to see how long the hosted watcher takes. These are all of them, in UTC:
+
+| Version | npm listed it | Sealed | Proven on Stellar | Time | Transactions |
+|---|---|---|---|---|---|
+| 1.0.7 | 20:55:17 | 20:55:27 | 20:55:37 | **20 s** | [`e56e6351`](https://stellar.expert/explorer/testnet/tx/e56e6351919a19b3bb4ccef244013452b6a018ded3b8002aa0957555b45bda29), [`8497ec1e`](https://stellar.expert/explorer/testnet/tx/8497ec1e6751cc44600504b99dc931b1cb7b153b570d9e96b085a1f25ce2f909) |
+| 1.0.8 | 20:59:54 | 20:59:57 | 21:00:07 | **13 s** | [`42b644ee`](https://stellar.expert/explorer/testnet/tx/42b644ee5c8973d580c393455e2850e5a065dd5225f5a2f42550ccfc48659c72), [`ee235276`](https://stellar.expert/explorer/testnet/tx/ee2352767e09305b3cd8d4c8e8b364714194cb9984ac1494f2581205fef443a7) |
+| 1.0.9 | 21:03:30 | 21:03:42 | 21:03:52 | **22 s** | [`3177992a`](https://stellar.expert/explorer/testnet/tx/3177992ab468abce4d5652d325e999406fe3cb8237e37bfc3ffd5646c7407427), [`df5c7202`](https://stellar.expert/explorer/testnet/tx/df5c72025f0f79d2b3bbb377e3378823a3506e99cc93258e53e1ab22e9c843b0) |
+| 1.0.10 | 21:06:03 | 21:06:07 | 21:06:17 | **13 s** | [`8888be04`](https://stellar.expert/explorer/testnet/tx/8888be04474bc05aef44dcf25c7f0e91955eea7b2644266c555481ea793f0336), [`00239369`](https://stellar.expert/explorer/testnet/tx/002393696ca52c2322bc23c3057ee1c9fc41bc38575c054340e88960db32a1d5) |
+| 1.0.11 | 21:08:29 | 21:08:37 | 21:08:47 | **17 s** | [`889e9d96`](https://stellar.expert/explorer/testnet/tx/889e9d962b8a478b22e404e25dd1c7a7886bfc5e54ea3627913a39371ea723de), [`27da2188`](https://stellar.expert/explorer/testnet/tx/27da2188246854a092ec7c848d7472e81ee7c38e2fd4b693e4a995e7bbef8b6b) |
+
+The median is 17 seconds and the longest 22. We did not choose the second at which we published, and we left none out. The clock starts at the time that npm's own package document gives, the first moment anyone can see the release. After each one, the team's account closed the incident.
+
+An account followed the package during the first:
 
 | Time (UTC) | What happened | Transaction |
 |---|---|---|
-| 23:00:00 | The hosted watcher sealed npm's signature | [`e0f1b220`](https://stellar.expert/explorer/testnet/tx/e0f1b2202b428261a34d3aa9520bd6c609be1cad0914c9c66e21608ce97157fb) |
-| 23:00:10 | It reported the release and earned 50 XLM, **27 seconds** after npm's own time | [`3595245c`](https://stellar.expert/explorer/testnet/tx/3595245c1aee72af41723a0ea3995b9ce353c798b142a8c7a585bc4f2ce83465) |
-| 23:00:15 | A thief with one device of [an account that follows this package](https://stellar.expert/explorer/testnet/contract/CDQAGDOKBEPG7EXNWWTHLR3X7I4L44ABHMS6BKNRU335SQAFESUMLQT5) tried to take 50 XLM. **Refused**. Before the release, one device had [paid the same address](https://stellar.expert/explorer/testnet/tx/3531e95c01ad2143bab8642d1213eae5db76a44d39583a229d893312e8258408) | [`73accb3a`](https://stellar.expert/explorer/testnet/tx/73accb3a37a5794a53f99b7c366c10db907e3ced5de4fe1cecf51ecf30fe7d25) |
-| 23:00:20 | The same device paid the rent to a saved recipient | [`f6f5a604`](https://stellar.expert/explorer/testnet/tx/f6f5a60457158da2a563b3dd0e7ae92910115d10be699331cd80c30e84bb7392) |
-| 23:00:25 | The team's account closed the incident, signed by two of its three keys | [`bea29b90`](https://stellar.expert/explorer/testnet/tx/bea29b909ceb5c884489eb74a0932eb362d059b1a3526949dbffba2fc112c2d3) |
-| 23:00:30 | The user unlocked the account with two devices | [`98e6f04e`](https://stellar.expert/explorer/testnet/tx/98e6f04e5e756a03a5ebc044be9e4cf89d0042390382f9bba4eb6d4cd9619419) |
-| 23:00:35 | One device can make small payments again | [`0e3275f9`](https://stellar.expert/explorer/testnet/tx/0e3275f93a55b8cf3200c81bd0f2ee0f7e199b0754fcd577ad93bd812a376695) |
+| 20:55:37 | The watcher reported version 1.0.7 and earned 50 XLM | [`8497ec1e`](https://stellar.expert/explorer/testnet/tx/8497ec1e6751cc44600504b99dc931b1cb7b153b570d9e96b085a1f25ce2f909) |
+| 20:55:42 | A thief with one device of [the account](https://stellar.expert/explorer/testnet/contract/CCPA2PB5KIQL7M2KFWEADG2FYD5LPMN6ZJET5GRHOKXSIRDEH4PKXNWV) tried to take 50 XLM. **Refused**. Before the release, one device had [paid the same address](https://stellar.expert/explorer/testnet/tx/870063237271d84d4701e1788d4552170acde6742777f1be22d818c0a2c7b5fa) | [`c84f5bd0`](https://stellar.expert/explorer/testnet/tx/c84f5bd043669d06974f0afdaf802ab764d2c77395926796c9c6549ec8500108) |
+| 20:55:47 | The same device paid the rent to a saved recipient | [`157e44eb`](https://stellar.expert/explorer/testnet/tx/157e44ebe332edd32dca3ead794307d4f7506a2743c7770ee08e868764bc35b8) |
+| 20:55:52 | The team's account closed the incident, signed by two of its three keys | [`1f0aebb2`](https://stellar.expert/explorer/testnet/tx/1f0aebb2366e8c90a8c6882dc9c932f45dca93d2b67fe6f08d1c0fcebb78a15b) |
+| 20:55:57 | The user unlocked the account with two devices | [`395a47ba`](https://stellar.expert/explorer/testnet/tx/395a47ba4e5a4b0f3bf48351d07d424746e2805d8434b6f369d3ba78d362b960) |
+| 20:56:02 | One device can make small payments again | [`1fd1faa2`](https://stellar.expert/explorer/testnet/tx/1fd1faa220f8f97ec8292214731d3ed40930af5f087e97afde1d00d52d309319) |
+
+Nobody started the watcher by hand. A Cloudflare Worker wakes it every minute, and as soon as npm's list of changes names the package. The account, its user and the thief are ours. `npm run evidence:own -- <version>` records such a run.
+
+On the [earlier registries](#earlier-registries), where it woke only once a minute, the same watcher had reported version 1.0.0 after 14 seconds, whose approval did not count yet, and the unapproved 1.0.2, 1.0.4 and 1.0.6 after 15, 26 and 27.
 
 **The approved release stayed quiet.** On an [earlier registry](#earlier-registries), two of the team's three keys had [approved version 1.0.5](https://stellar.expert/explorer/testnet/tx/c0138d64cd7ce8b5216de1db1cafd8c0044d1a7a058d679854d7901a258859a5) on 25 December at 20:39:09. Before each signature, the release was rebuilt from source and compared. npm listed that very file at 23:25:39, long after the approval counted. Both watchers ran again within two minutes and reported `ok`, and the count stayed at one incident.
-
-Nobody started the watcher by hand. It wakes once a minute. The clock starts when npm lists the release, the first moment anyone can see it. The account, its user and the thief are ours. `npm run evidence:own -- <version>` records such a run.
-
-It was the fourth catch. On the [earlier registries](#earlier-registries), the same watcher had reported version 1.0.0 after 14 seconds, whose approval did not count yet, the unapproved 1.0.2 after 15 seconds and the unapproved 1.0.4 after 26 seconds.
 
 ## A release from another repository
 

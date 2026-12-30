@@ -516,7 +516,8 @@ test("a part of the page appears when a visitor scrolls to it, and its clock sta
   // Without a graphics card, the bell above may block the page for seconds.
   await expect(moment).toHaveClass(/arriving/, ANSWER);
   await expect(page.locator("#clock")).toHaveText(/^0/);
-  expect(Number(ending)).toBeGreaterThan(20);
+  const { publishedAt, reportedAt } = evidence.ownPackage;
+  expect(ending).toBe(((Date.parse(reportedAt) - Date.parse(publishedAt)) / 1_000).toFixed(1));
   await page.locator("#status-title").scrollIntoViewIfNeeded();
   await expect(page.locator("#status-title")).toHaveClass(/arriving/);
 });

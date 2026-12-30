@@ -103,6 +103,41 @@
       "version": "1.0.2",
       "at": "2026-12-30T20:13:22.000Z",
       "hash": "40cf90c51ff407ad1aec1e84beeb7be1dcbd0e7bdc4dfd2ff3bd5e2ae0f01c30"
+    },
+    {
+      "registry": "CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R",
+      "package": "fusebell-demo-wallet",
+      "version": "1.0.7",
+      "at": "2026-12-30T20:55:37.000Z",
+      "hash": "8497ec1e6751cc44600504b99dc931b1cb7b153b570d9e96b085a1f25ce2f909"
+    },
+    {
+      "registry": "CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R",
+      "package": "fusebell-demo-wallet",
+      "version": "1.0.8",
+      "at": "2026-12-30T21:00:07.000Z",
+      "hash": "ee2352767e09305b3cd8d4c8e8b364714194cb9984ac1494f2581205fef443a7"
+    },
+    {
+      "registry": "CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R",
+      "package": "fusebell-demo-wallet",
+      "version": "1.0.9",
+      "at": "2026-12-30T21:03:52.000Z",
+      "hash": "df5c72025f0f79d2b3bbb377e3378823a3506e99cc93258e53e1ab22e9c843b0"
+    },
+    {
+      "registry": "CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R",
+      "package": "fusebell-demo-wallet",
+      "version": "1.0.10",
+      "at": "2026-12-30T21:06:17.000Z",
+      "hash": "002393696ca52c2322bc23c3057ee1c9fc41bc38575c054340e88960db32a1d5"
+    },
+    {
+      "registry": "CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R",
+      "package": "fusebell-demo-wallet",
+      "version": "1.0.11",
+      "at": "2026-12-30T21:08:47.000Z",
+      "hash": "27da2188246854a092ec7c848d7472e81ee7c38e2fd4b693e4a995e7bbef8b6b"
     }
   ],
   "measured": {
@@ -125,28 +160,28 @@
     "repository": "https://github.com/taqume/fusebell"
   },
   "ownPackage": {
-    "registry": "CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU",
+    "registry": "CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R",
     "name": "fusebell-demo-wallet",
     "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
-    "version": "1.0.6",
-    "integrity": "sha512-Ld7vdP26oXk8taFUshbIocJIP/87Ng92w//7qkWW/cMeU/pIivR7WWBxDoaJ1IekwW7D//4+Z35aiWRCYDThQA==",
-    "signature": "92ad95d9a3918ffd5e08c4b777f5db00d3af718d1c90e37902ab1eb5398745633df4d8131b77a8a64db8b18bf1391b175b96e1000b395ff0338c83c8a26e8905",
+    "version": "1.0.7",
+    "integrity": "sha512-AsQgEeJ7okH16YhDF5LqOvBF8EismSUc/0a/gu23jzZ1XpCvCefmJgn5ASU9n/Xm7eV4iNxd4Z06Jtxra6wZDg==",
+    "signature": "8b6859a126f4bd305a8e7170f7b4a98db40fb19a32eb55b94844d429d698a68022e2b6dc31f352d2b68ca46196f2bd31fbd3fe72dfc383c5a89fdfa8abb054c9",
     "hunter": "GA3AXRQUKMN6KCGTWIN7TMO3NI33SXPCSS72DWEDUAEHWZ5KPBOXWWOA",
-    "seal": "e0f1b2202b428261a34d3aa9520bd6c609be1cad0914c9c66e21608ce97157fb",
-    "transaction": "3595245c1aee72af41723a0ea3995b9ce353c798b142a8c7a585bc4f2ce83465",
-    "cleared": "bea29b909ceb5c884489eb74a0932eb362d059b1a3526949dbffba2fc112c2d3",
-    "publishedAt": "2026-12-26T22:59:43.270Z",
-    "sealedAt": "2026-12-26T23:00:00.000Z",
-    "reportedAt": "2026-12-26T23:00:10.000Z",
-    "seconds": 27,
+    "seal": "e56e6351919a19b3bb4ccef244013452b6a018ded3b8002aa0957555b45bda29",
+    "transaction": "8497ec1e6751cc44600504b99dc931b1cb7b153b570d9e96b085a1f25ce2f909",
+    "cleared": "1f0aebb2366e8c90a8c6882dc9c932f45dca93d2b67fe6f08d1c0fcebb78a15b",
+    "publishedAt": "2026-12-30T20:55:17.258Z",
+    "sealedAt": "2026-12-30T20:55:27.000Z",
+    "reportedAt": "2026-12-30T20:55:37.000Z",
+    "seconds": 20,
     "account": {
-      "vault": "CDQAGDOKBEPG7EXNWWTHLR3X7I4L44ABHMS6BKNRU335SQAFESUMLQT5",
-      "before": "3531e95c01ad2143bab8642d1213eae5db76a44d39583a229d893312e8258408",
-      "refused": "73accb3a37a5794a53f99b7c366c10db907e3ced5de4fe1cecf51ecf30fe7d25",
-      "refusedAt": "2026-12-26T23:00:15.000Z",
-      "rent": "f6f5a60457158da2a563b3dd0e7ae92910115d10be699331cd80c30e84bb7392",
-      "unlocked": "98e6f04e5e756a03a5ebc044be9e4cf89d0042390382f9bba4eb6d4cd9619419",
-      "after": "0e3275f93a55b8cf3200c81bd0f2ee0f7e199b0754fcd577ad93bd812a376695"
+      "vault": "CCPA2PB5KIQL7M2KFWEADG2FYD5LPMN6ZJET5GRHOKXSIRDEH4PKXNWV",
+      "before": "870063237271d84d4701e1788d4552170acde6742777f1be22d818c0a2c7b5fa",
+      "refused": "c84f5bd043669d06974f0afdaf802ab764d2c77395926796c9c6549ec8500108",
+      "refusedAt": "2026-12-30T20:55:42.000Z",
+      "rent": "157e44ebe332edd32dca3ead794307d4f7506a2743c7770ee08e868764bc35b8",
+      "unlocked": "395a47ba4e5a4b0f3bf48351d07d424746e2805d8434b6f369d3ba78d362b960",
+      "after": "1fd1faa220f8f97ec8292214731d3ed40930af5f087e97afde1d00d52d309319"
     }
   },
   "earlier": [
@@ -420,5 +455,87 @@
     "publishedAt": "2026-12-25T23:54:02.435Z",
     "claimedAt": "2026-12-30T19:43:17.000Z",
     "settledAt": "2026-12-30T20:13:22.000Z"
-  }
+  },
+  "catches": [
+    {
+      "registry": "CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R",
+      "name": "fusebell-demo-wallet",
+      "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
+      "version": "1.0.7",
+      "integrity": "sha512-AsQgEeJ7okH16YhDF5LqOvBF8EismSUc/0a/gu23jzZ1XpCvCefmJgn5ASU9n/Xm7eV4iNxd4Z06Jtxra6wZDg==",
+      "signature": "8b6859a126f4bd305a8e7170f7b4a98db40fb19a32eb55b94844d429d698a68022e2b6dc31f352d2b68ca46196f2bd31fbd3fe72dfc383c5a89fdfa8abb054c9",
+      "hunter": "GA3AXRQUKMN6KCGTWIN7TMO3NI33SXPCSS72DWEDUAEHWZ5KPBOXWWOA",
+      "seal": "e56e6351919a19b3bb4ccef244013452b6a018ded3b8002aa0957555b45bda29",
+      "transaction": "8497ec1e6751cc44600504b99dc931b1cb7b153b570d9e96b085a1f25ce2f909",
+      "cleared": "1f0aebb2366e8c90a8c6882dc9c932f45dca93d2b67fe6f08d1c0fcebb78a15b",
+      "publishedAt": "2026-12-30T20:55:17.258Z",
+      "sealedAt": "2026-12-30T20:55:27.000Z",
+      "reportedAt": "2026-12-30T20:55:37.000Z",
+      "seconds": 20
+    },
+    {
+      "registry": "CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R",
+      "name": "fusebell-demo-wallet",
+      "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
+      "version": "1.0.8",
+      "integrity": "sha512-YCDetUYFwltf5bLHA84Cpqy45yISZirCOEals2FPiY6tMIMhZA4WDkb5byJpVGiXMIg6dXrmCWxiN1CD6eq/iw==",
+      "signature": "dba7ed9e205b4ddf567e3904c9f73f02ad4c6914808dd1f50309c5afa1520e7c4443622c1137ff629a961ebdba526a5708738c41276dfea8c7947359ddb85246",
+      "hunter": "GA3AXRQUKMN6KCGTWIN7TMO3NI33SXPCSS72DWEDUAEHWZ5KPBOXWWOA",
+      "seal": "42b644ee5c8973d580c393455e2850e5a065dd5225f5a2f42550ccfc48659c72",
+      "transaction": "ee2352767e09305b3cd8d4c8e8b364714194cb9984ac1494f2581205fef443a7",
+      "cleared": "d2d5c00a048f79ae764f6cbe3a0f252e0d15156fb3791dd78511730c835ee575",
+      "publishedAt": "2026-12-30T20:59:54.013Z",
+      "sealedAt": "2026-12-30T20:59:57.000Z",
+      "reportedAt": "2026-12-30T21:00:07.000Z",
+      "seconds": 13
+    },
+    {
+      "registry": "CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R",
+      "name": "fusebell-demo-wallet",
+      "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
+      "version": "1.0.9",
+      "integrity": "sha512-QHFn6njfOgnJe4jvf30vkod0nSbJKSXJg8wK7QOowtRD+ar8JUezdeGAbckvtb3ja2SAk1FtJp+Bb8UFkBTTgQ==",
+      "signature": "9342a0216182d4febcb0775fd4fd3d50a4131afa91819cc22d2ddb4a48847450443c6e37052306f5b6a6d3883f00190544f17080aeff0bda83e1d0e169a22ddd",
+      "hunter": "GA3AXRQUKMN6KCGTWIN7TMO3NI33SXPCSS72DWEDUAEHWZ5KPBOXWWOA",
+      "seal": "3177992ab468abce4d5652d325e999406fe3cb8237e37bfc3ffd5646c7407427",
+      "transaction": "df5c72025f0f79d2b3bbb377e3378823a3506e99cc93258e53e1ab22e9c843b0",
+      "cleared": "eb12fa52dd64cc7098fdc731e1ae42d78edd335b9d8992aecdd32f9106482e2e",
+      "publishedAt": "2026-12-30T21:03:30.486Z",
+      "sealedAt": "2026-12-30T21:03:42.000Z",
+      "reportedAt": "2026-12-30T21:03:52.000Z",
+      "seconds": 22
+    },
+    {
+      "registry": "CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R",
+      "name": "fusebell-demo-wallet",
+      "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
+      "version": "1.0.10",
+      "integrity": "sha512-rulCJ6ssz4B2Xcs5CgGz9GQ4gjuRqXDZWfFFRz3T1hwuIL9K9NomExmgc7UYJsoZuPenWKG+25s5HMusydh/7g==",
+      "signature": "63b74cb62a00b4f216872a9f78f8c0f6da50c23381bebcda01418659df60ef502516e47496fa0036210681d5a05d19540f4165340097ba1b8c29155ed6124e24",
+      "hunter": "GA3AXRQUKMN6KCGTWIN7TMO3NI33SXPCSS72DWEDUAEHWZ5KPBOXWWOA",
+      "seal": "8888be04474bc05aef44dcf25c7f0e91955eea7b2644266c555481ea793f0336",
+      "transaction": "002393696ca52c2322bc23c3057ee1c9fc41bc38575c054340e88960db32a1d5",
+      "cleared": "5d0015294d314b481308a9c89bea895b96093a2b3e21f3703b38da63416f7fdc",
+      "publishedAt": "2026-12-30T21:06:03.795Z",
+      "sealedAt": "2026-12-30T21:06:07.000Z",
+      "reportedAt": "2026-12-30T21:06:17.000Z",
+      "seconds": 13
+    },
+    {
+      "registry": "CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R",
+      "name": "fusebell-demo-wallet",
+      "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
+      "version": "1.0.11",
+      "integrity": "sha512-KB5DC7YuaXeMTtFGqypFhSikHhiBn5rj8w94t+8t4teUd4pjyl4eNNlJQlUZFZSWF6rP75V3uS6RxW/ilVHf7g==",
+      "signature": "a823bf1cd8d74ffd6d37c0aa6e26ea87b1fedfab483925048f5617a69dcb28673998a8e8ca8330aa8a8a4dffe120bb183381c3ce06dea9243a8d67be81fd730c",
+      "hunter": "GA3AXRQUKMN6KCGTWIN7TMO3NI33SXPCSS72DWEDUAEHWZ5KPBOXWWOA",
+      "seal": "889e9d962b8a478b22e404e25dd1c7a7886bfc5e54ea3627913a39371ea723de",
+      "transaction": "27da2188246854a092ec7c848d7472e81ee7c38e2fd4b693e4a995e7bbef8b6b",
+      "cleared": "814370e744b81b01a182867613019f43d32d98cb8ccaab012bc07d652d28516d",
+      "publishedAt": "2026-12-30T21:08:29.657Z",
+      "sealedAt": "2026-12-30T21:08:37.000Z",
+      "reportedAt": "2026-12-30T21:08:47.000Z",
+      "seconds": 17
+    }
+  ]
 }

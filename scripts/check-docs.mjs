@@ -117,7 +117,15 @@ const number = (value) => value.toLocaleString("en-US");
 function secondsToRefusal({ publishedAt, account }) {
   return Math.round((Date.parse(account.refusedAt) - Date.parse(publishedAt)) / 1_000);
 }
+// Every catch counts, the slow ones too.
+const caught = evidence.catches.map(({ seconds }) => seconds).sort((a, b) => a - b);
+expect(caught.length % 2 === 1, "docs/evidence.json: an even number of catches has no one in the middle");
+for (const { version, seconds } of evidence.catches) {
+  const row = new RegExp(`^\\| ${version.replaceAll(".", "\\.")} \\|.*\\*\\*${seconds} s\\*\\*`, "m");
+  expect(row.test(text("docs/EVIDENCE.md")), `docs/EVIDENCE.md does not list the catch of ${version}`);
+}
 for (const sentence of [
+  `after ${caught[(caught.length - 1) / 2]} seconds in the median and ${caught.at(-1)} at the longest`,
   `**${number(genuine.accepted)} of ${number(genuine.tested)}** real npm signatures pass`,
   `**${number(altered.refused)} of ${number(altered.tested)}** altered copies are refused`,
   `**${contractTests} contract tests**`,
