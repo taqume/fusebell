@@ -17,7 +17,9 @@ Accounts hold the addresses of the policy and the verifiers, and none of them de
 npm run deploy -- --registries
 ```
 
-After a change of the policy as well, `npm run deploy -- --contracts` creates new registries and a new policy. The vault's code and both verifiers stay, so passkeys keep working.
+Accounts that subscribed before keep the old registry. Each owner moves their account with two devices (`set_packages` on the policy, `setPackages` in `fusebell/core`), while the account is not locked. Keep the watchers on the old registry until then, and register your packages in the new one first.
+
+After a change of the policy as well, `npm run deploy -- --contracts` creates new registries and a new policy. An account with the old policy keeps it until its owner adds the new one. The vault's code and both verifiers stay, so passkeys keep working.
 
 After a testnet reset, run the first command again, then create the evidence again and publish both sites.
 
@@ -89,8 +91,8 @@ The CLI is registered in its own [fusebell.json](../packages/cli/fusebell.json),
 1. Set the version and push the commit, without a tag:
 
    ```sh
-   npm version 1.2.0 --workspace packages/cli --no-git-tag-version
-   git commit -am "chore: release the CLI as 1.2.0"
+   npm version 1.3.0 --workspace packages/cli --no-git-tag-version
+   git commit -am "chore: release the CLI as 1.3.0"
    git push origin main
    ```
 
@@ -99,15 +101,15 @@ The CLI is registered in its own [fusebell.json](../packages/cli/fusebell.json),
    ```sh
    cd packages/cli
    node bin/fusebell.js pack
-   node bin/fusebell.js approve fusebell-1.2.0.tgz
+   node bin/fusebell.js approve fusebell-1.3.0.tgz
    node bin/fusebell.js sign approve.fusebell-tx
    ```
 
 3. Wait 15 minutes, until the gate says *is approved*. Only then push the tag:
 
    ```sh
-   node bin/fusebell.js gate fusebell-1.2.0.tgz
-   git tag v1.2.0 && git push origin v1.2.0
+   node bin/fusebell.js gate fusebell-1.3.0.tgz
+   git tag v1.3.0 && git push origin v1.3.0
    ```
 
 4. The workflow builds the file again and runs the same gate on it. Without a counting approval of this very file it stops. Only the file that passed is staged on npm, with npm's publish record.

@@ -15,19 +15,43 @@ Accounts and pools can react to prices, but not to the state of the software tha
 ```rust
 /// (incident count, incident open, claim pending)
 fn state(e: Env, name: Bytes, owner: Address) -> Result<(u32, bool, bool), Error>;
+
+#[contracterror]
+pub enum Error {
+    /// `owner` keeps no record of `name`.
+    NotRegistered = 1,
+    // Further errors are up to the registry.
+}
 ```
 
 | Value | Meaning |
 |---|---|
-| `name` | Package name in UTF-8, exactly as the registry spells it, for example `@scope/name` |
+| `name` | Name of a package on npm in UTF-8, exactly as npm spells it, for example `@scope/name` |
 | `owner` | Account whose record to read. Several owners may keep records of the same package |
-| incident count | Proven incidents so far. It MUST never decrease |
+| incident count | Incidents so far, proven or raised by someone the owner named. It MUST never decrease |
 | incident open | The owner has not closed the latest incident |
 | claim pending | At least one claim is neither confirmed nor refuted |
 
-An implementation MUST fail for a record that does not exist. Otherwise a typing mistake would look like a healthy package.
+The name belongs to npm. A registry for another source of packages needs an address of its own, so that one name never means two packages.
+
+An implementation MUST fail with `NotRegistered` for a record that does not exist. Otherwise a typing mistake would look like a healthy package.
 
 An implementation SHOULD extend the lifetime of the entries it reads, so that a record in use is not archived.
+
+## Events
+
+A caller reads `state`. Screens and watchers also want to know when it changed, so an implementation SHOULD publish these events. Each has two topics, its name and the record's ID, `SHA-256(name ‖ 0x00 ‖ XDR(owner))`. The data is a map.
+
+| Event | Data | `state` afterwards |
+|---|---|---|
+| `accused` | `version: Bytes`, `hunter: Address` | claim pending |
+| `refuted` | `version: Bytes` | this claim is gone |
+| `settled` | `version: Bytes`, `hunter: Address` | count one higher, incident open |
+| `reported` | `version: Bytes`, `hunter: Address` | count one higher, incident open. There was no claim before it |
+| `panicked` | `guard: Address` | count one higher, incident open. Someone the owner named raised it |
+| `cleared` | none | incident closed, count unchanged |
+
+An implementation MAY publish more events, and more fields in these.
 
 ## Use by a contract
 
@@ -35,7 +59,7 @@ An implementation SHOULD extend the lifetime of the entries it reads, so that a 
 2. Call `state` during the action to protect, not before it.
 3. If the count is higher than the stored one, or an incident is open, ask for stronger approval.
 4. If a claim is pending, do the same, and end it by itself when the claim is gone.
-5. Raise the stored count only with the stronger approval, and never while an incident is open.
+5. Raise the stored count only with the stronger approval, and never while an incident is open. Let the approval name the count it accepts. Otherwise one signed on a quiet day could end a later incident.
 
 A caller SHOULD keep a safe way out, such as payments to known recipients. A false claim must not freeze anyone's money.
 

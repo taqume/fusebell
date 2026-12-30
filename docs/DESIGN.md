@@ -24,13 +24,13 @@ flowchart TB
 | Core, CLI, watcher | [packages](../packages) | npm, Sigstore and Stellar helpers, commands, bot |
 | Site, approval page | [apps](../apps) | The live demo and the page that holds the passkey |
 
-No contract has an admin or an upgrade path. The npm key, the Rekor key and the waiting times are fixed when the registry is created. The keys of Sigstore's certificate log are constants in its code.
+No contract has an admin or an upgrade path. The npm key, the Rekor key and the waiting times are fixed when the registry is created. The key of Sigstore's certificate log is a constant in its code. A team can add another log for its own record, which counts after seven days.
 
 ## Two rules
 
 **Own package.** The team publishes one empty version named `0.0.0-guard.<its Stellar address>`. npm signs it, and that signature ties the package to the address. From then on every release needs an on-chain approval of its exact file, 900 seconds before it counts. A signed release without one is an incident at once.
 
-**Dependency.** The author does not take part. The team names the GitHub repository that builds the package, by the number GitHub gave it. Any release can be accused against a deposit. Anyone can show that this repository built it. They get half of the deposit and the other half joins the bounty, so a false claim always [costs something](decisions/0003-split-deposit.md). If nobody does within 30 minutes, it becomes an incident. A valid record of another repository does not count, [and this is why](decisions/0002-build-repository.md).
+**Dependency.** The author does not take part. The team names the GitHub repository that builds the package, by the number GitHub gave it. Any release can be accused against a deposit. Anyone can show that this repository built it. They get half of the deposit and the other half joins the bounty, so a false claim always [costs something](decisions/0003-split-deposit.md). If nobody does within 30 minutes, it becomes an incident. A valid record of another repository does not count, [and this is why](decisions/0002-build-repository.md). Sigstore's authority signs with P-384, which Stellar cannot verify natively. Its log countersigns every certificate with P-256, so the contract checks the log's stamp. A build may be 90 days old when it is accused, and a healthy one can be recorded before anyone doubts it.
 
 ```mermaid
 sequenceDiagram
@@ -62,9 +62,9 @@ The second rule is offered only where at least 90% of the last 50 stable release
 | Claim pending | one device | two devices | two devices |
 | Incident | one device | two devices, older queued payments are void | two devices |
 
-One device may do two things only: transfer the account's token, and announce a payment. Two devices may do everything, always, so an account is never frozen. The lock stays until the team closes the incident and the user renews with two devices.
+One device may do three things only: transfer the account's token, announce a payment, and cancel one. The limit counts the last 24 hours in hourly parts. An announced payment can go out for three days after its wait. Two devices may do everything but leave the rule with fewer than two signers. Ending the protection takes every signer. The lock stays until the team closes the incident and the user renews with two devices.
 
-The policy calls `state(package, owner)` during the payment itself. No message has to reach the account.
+The policy calls `state(package, owner)` during the payment itself. No message has to reach the account. With `set_packages`, two devices let the account follow other packages or another registry, and it keeps its recipients.
 
 ## Bytes
 
@@ -83,9 +83,9 @@ The record ID contains the owner, so nobody can occupy a package's name. The sea
 
 ## Rent
 
-Every write, and every read a payment makes, extends the entries it touches to 60 days. Two large items are extended by those who should pay for them: baselines by their owner, contract code by `npm run extend`.
+A write, and a read that a payment makes, extends an entry to 60 days once fewer than 30 are left. Two large items are extended by those who should pay for them: baselines by their owner, contract code by `npm run extend`.
 
-Decisions that are easy to get wrong are collected with their reasons in [decisions/0001](decisions/0001-contract-rules.md) and [0002](decisions/0002-build-repository.md).
+Decisions that are easy to get wrong are collected with their reasons in [decisions/0001](decisions/0001-contract-rules.md), [0002](decisions/0002-build-repository.md) and [0004](decisions/0004-registry-and-policy-of-december-30.md).
 
 ## Related work
 

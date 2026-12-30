@@ -104,16 +104,20 @@ for (const path of ["fusebell.json", "packages/cli/fusebell.json", "examples/dem
 // ---- Measured numbers ----
 
 const { genuine, altered, contractTests, endToEndTests, judgeSeconds } = evidence.measured;
-const written = execFileSync("git", ["grep", "-c", "#\\[test\\]", "--", "contracts"], { encoding: "utf8" })
-  .trim()
-  .split("\n")
-  .reduce((sum, line) => sum + Number(line.split(":").at(-1)), 0);
+const countLines = (pattern, ...paths) =>
+  execFileSync("git", ["grep", "-c", pattern, "--", ...paths], { encoding: "utf8" })
+    .trim()
+    .split("\n")
+    .reduce((sum, line) => sum + Number(line.split(":").at(-1)), 0);
+const written = countLines("#\\[test\\]", "contracts");
+const typescriptTests = countLines("^test(", "packages/*/test/*.test.js", "apps/*/test/*.test.js");
 expect(contractTests === written, `docs/evidence.json: ${contractTests} contract tests, not ${written}`);
 const number = (value) => value.toLocaleString("en-US");
 for (const sentence of [
   `**${number(genuine.accepted)} of ${number(genuine.tested)}** real npm signatures pass`,
   `**${number(altered.refused)} of ${number(altered.tested)}** altered copies are refused`,
   `**${contractTests} contract tests**`,
+  `${typescriptTests} TypeScript tests`,
   `${endToEndTests} end-to-end tests`,
   `about ${Math.round(judgeSeconds / 60)} minutes`,
   `caught by our watcher in ${evidence.ownPackage.seconds} s`,
