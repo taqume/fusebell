@@ -180,8 +180,10 @@ export const cancel = (vault: Vault, payment: Payment, approval: ApprovalWindow)
   order(vault, cancelPayment(vault.address, deployment.policy, payment), approval);
 
 /** A renewal voids every payment announced before it. */
-export const cancelAll = (vault: Vault, approval: ApprovalWindow): Promise<string> =>
-  order(vault, renewVault(vault.address, deployment.policy), approval);
+export async function cancelAll(vault: Vault, approval: ApprovalWindow): Promise<string> {
+  const incidents = (await recordState(vault.watched))?.count ?? 0;
+  return order(vault, renewVault(vault.address, deployment.policy, incidents), approval);
+}
 
 export interface Waiting {
   payments: QueuedPayment[];

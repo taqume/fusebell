@@ -43,6 +43,7 @@ It repeats the attack on testnet with new accounts in about two minutes and prin
 | Compare the documents with the data files | `npm run docs:check`, also in CI |
 | Format and lint | `npm run lint` |
 | New registries only, after a change of the registry | `npm run deploy -- --registries`, then `docs/DEPLOY.md` |
+| New registries and policy, same vault and verifiers | `npm run deploy -- --contracts` |
 | Rebuild wasm | `stellar contract build --out-dir contracts/wasm`, then `shasum -a 256 *.wasm > SHA256SUMS` in that folder. Needs Stellar CLI 30.1.0 or later. |
 
 ## Rules

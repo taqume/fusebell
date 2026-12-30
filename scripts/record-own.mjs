@@ -52,7 +52,7 @@ const stateOf = async () => (await readReleases(server, registry, ref, [version]
 const members = MEMBERS.map(loadIdentity);
 const { teamCall } = connectRegistry(registry);
 
-if ((await stateOf()).closed) throw new Error(`${version} is on record already`);
+if ((await stateOf()).violation) throw new Error(`${version} is on record already`);
 if ((await readRecord(server, registry, ref)).open) throw new Error("An incident is open");
 
 // The user's first device is stolen: the thief has a copy of its key.
@@ -107,7 +107,7 @@ for (const start = Date.now(); ; await sleep(POLL_MS)) {
   if (Date.now() - start > PATIENCE_MS) throw new Error("No report in time");
   // One failed request must not end the run, because the release happens only once.
   const reported = await stateOf().catch(() => null);
-  if (reported?.closed) break;
+  if (reported?.violation) break;
   if (Date.now() - preparedAt < RENEW_THEFT_MS) continue;
   theft = (await prepare(thief, pay(thief, 50), [first]).catch(() => null)) ?? theft;
   preparedAt = Date.now();
@@ -122,7 +122,8 @@ account.rent = await run("rent", user, pay(landlord, 200), [first]);
 
 const report = await findReport();
 const cleared = await teamCall(team, members, "clear", { name: utf8(NAME), owner: team });
-account.unlocked = await run("unlocked", user, renewVault(vault, policy), [first, second]);
+const { count } = await readRecord(server, registry, ref);
+account.unlocked = await run("unlocked", user, renewVault(vault, policy, count), [first, second]);
 account.after = await run("after", user, pay(thief, 10), [first]);
 
 const { releases } = await getPackage(NAME, { fresh: true });

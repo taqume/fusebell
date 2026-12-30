@@ -185,12 +185,14 @@ class PackageRound {
     for (const version of fresh) {
       const state = states.get(version)!;
       const base = { name: ref.name, version };
-      if (state.closed) {
+      const release = document?.releases.find((candidate) => candidate.version === version);
+      // Another file under the same version is not the sound one.
+      const sound = state.sound && (!release || release.integrity === state.sound);
+      if (state.violation || sound) {
         findings.push({ ...base, state: "closed" });
         continue;
       }
       try {
-        const release = document?.releases.find((candidate) => candidate.version === version);
         // A claim already names the file, so its refutation needs no signature.
         const outcome = state.claim
           ? await this.decideClaim(version, state.claim)

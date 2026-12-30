@@ -78,6 +78,7 @@ const TRANSLATIONS = {
     tr: "Kasanın kilidini aç ve bekleyenleri iptal et",
     es: "Desbloquear la bóveda y cancelar lo que espera",
   },
+  "Incidents so far": { tr: "Bugüne kadarki olaylar", es: "Incidentes hasta ahora" },
   "Every payment that waits in the vault's queue is cancelled. If an incident locked the vault, one device can pay new recipients again. Stellar refuses this while an incident is open.": {
     tr: "Kasanın sırasında bekleyen her ödeme iptal edilir. Kasayı bir olay kilitlediyse, tek cihaz yeni alıcılara yeniden ödeme yapabilir. Olay açıkken Stellar bunu reddeder.",
     es: "Se cancelan todos los pagos que esperan en la cola de la bóveda. Si un incidente la bloqueó, un solo dispositivo puede volver a pagar a destinatarios nuevos. Stellar lo rechaza mientras haya un incidente abierto.",

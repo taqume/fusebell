@@ -213,6 +213,8 @@ function describe({ order }: Approval): HTMLElement[] {
     case "unlock":
       return [
         heading(t("Unlock the vault and cancel what waits")),
+        // The approval is worthless after another incident.
+        facts([[t("Incidents so far"), String(order.incidents)]]),
         element(
           "p",
           t("Every payment that waits in the vault's queue is cancelled. If an incident locked the vault, one device can pay new recipients again. Stellar refuses this while an incident is open."),

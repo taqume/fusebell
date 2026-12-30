@@ -49,6 +49,8 @@ import { XLM, create, createAccounts, explorer, send, server, upload, xlm } from
 const APPROVAL_LAG = 10;
 const WINDOW = 20;
 const QUEUE_DELAY = 15;
+/** The stored build record is older than the 90 days of the main deployment. */
+const MAX_CERTIFICATE_AGE = 3_650 * 86_400;
 
 const BOUNTY = xlm(50);
 const THEFT = xlm(3_000);
@@ -111,6 +113,7 @@ function constructorArguments(npmKey) {
     Address.fromString(XLM).toScVal(),
     seconds(APPROVAL_LAG),
     seconds(WINDOW),
+    seconds(MAX_CERTIFICATE_AGE),
   ];
 }
 
@@ -296,7 +299,10 @@ async function replay() {
     ]);
 
     // Signed while still allowed and sent after the incident, so the refusal is on the ledger.
-    const earlyRenewal = await prepare(user, renewVault(vault, policy.address), [first, second]);
+    // Both name the count of a quiet day.
+    const renewal = (incidents) => renewVault(vault, policy.address, incidents);
+    const early = await prepare(user, renewal(0), [first, second]);
+    const stale = await prepare(thief, renewal(0), [first, second]);
     await row(7, "Nobody refutes the @nx/devkit claim within the window", async () => {
       const settled = await settle(guard, { ...record(hijacked, team), version: utf8(hijacked.version) });
       const { count, open } = await status();
@@ -304,14 +310,15 @@ async function replay() {
       return { text: "bounty paid, incident open", link: explorer.transaction(settled.hash) };
     });
     await row(9, "Unlock while the incident is open, two devices", async () => ({
-      link: expectRefused(await submit(server, earlyRenewal), POLICY_ERROR.IncidentOpen),
+      link: expectRefused(await submit(server, early), POLICY_ERROR.IncidentOpen),
       text: "refused",
     }));
     await row(10, "Unlock after the team closed the incident, two devices", async () => {
       await call(team, "clear", record(hijacked, team));
+      expectRefused(await submit(server, stale), POLICY_ERROR.IncidentsChanged);
       return {
-        link: await run(user, renewVault(vault, policy.address), [first, second]),
-        text: "unlocked",
+        link: await run(user, renewal((await status()).count), [first, second]),
+        text: "unlocked, and an approval from before the incident is refused",
       };
     });
     await row(11, "One guard raises panic", async () => {
@@ -510,7 +517,7 @@ async function replay() {
       const ref = { name, owner };
       const { count } = await readRecord(server, registry, ref);
       const state = (await readReleases(server, registry, ref, [version])).get(version);
-      expect(count > 0 && state.closed, "the registry has no such incident");
+      expect(count > 0 && state.violation, "the registry has no such incident");
       return {
         text: `${name} ${version} is on record, reported by our hosted watcher`,
         link: explorer.transaction(transaction),

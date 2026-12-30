@@ -63,7 +63,7 @@ test("the page reads and signs exactly what the official SDK wrote, 5,000 random
       [queuePayment(vault, POLICY, { to, amount: units }), { kind: "queue", to }],
       [cancelPayment(vault, POLICY, { to, amount: units }), { kind: "cancel", to }],
       [saveRecipient(vault, POLICY, to), { kind: "save", to }],
-      [renewVault(vault, POLICY), { kind: "unlock" }],
+      [renewVault(vault, POLICY, i), { kind: "unlock", incidents: i }],
     ];
     for (const [operation, expected] of orders) {
       const preimage = preimageOf(operation, vault, { expiration });
@@ -101,7 +101,7 @@ test("requests the page does not fully understand are refused", () => {
   const nothing = nativeToScVal(0n, { type: "i128" });
   const hidden = invocationOf(pay(TEST_XLM));
   const cases = [
-    [/unknown contract/, preimageOf(renewVault(vault, contract()), vault)],
+    [/unknown contract/, preimageOf(renewVault(vault, contract(), 0), vault)],
     [/does not know/, preimageOf(pay(contract()), vault)],
     [/does not know/, preimageOf(new Contract(TEST_XLM).call("approve"), vault)],
     [/does not know/, preimageOf(execute(POLICY, "set_limit", own), vault)],
@@ -109,7 +109,7 @@ test("requests the page does not fully understand are refused", () => {
     [/not positive/, preimageOf(pay(TEST_XLM, { amount: 0n }), vault)],
     [/not positive/, preimageOf(pay(TEST_XLM, { amount: -5n }), vault)],
     [/another account/, preimageOf(execute(POLICY, "renew", [otherVault, own[1]]), vault)],
-    [/expected form/, preimageOf(execute(POLICY, "renew", [...own, own[1]]), vault)],
+    [/expected form/, preimageOf(execute(POLICY, "renew", own), vault)],
     [/unknown contract/, preimageOf(cancelPayment(vault, contract(), { to, amount: 5n }), vault)],
     [/another account/, preimageOf(execute(POLICY, "cancel", [otherVault, own[1], ...payment]), vault)],
     [/another account/, preimageOf(execute(POLICY, "cancel", [own[0], otherRule, ...payment]), vault)],

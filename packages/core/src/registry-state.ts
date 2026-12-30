@@ -1,6 +1,7 @@
 import {
   Keypair,
   Operation,
+  hash,
   nativeToScVal,
   scValToNative,
   xdr,
@@ -17,6 +18,8 @@ import { contractDataKey, readEntries, readInstance, variant } from "./ledger-en
 
 /** Seconds between a team's `leave` and its `withdraw`. */
 export const WITHDRAWAL_NOTICE = 7 * 86_400;
+/** Seconds after the notice in which `withdraw` works. Later it takes a new `leave`. */
+export const WITHDRAWAL_TIME = 7 * 86_400;
 /** Data entry under which a watcher keeps its heartbeat. */
 const HEARTBEAT = "fusebell";
 const HEARTBEAT_LENGTH = 64;
@@ -33,6 +36,8 @@ export interface RegistryConfig {
   rekorKey: Uint8Array<ArrayBuffer>;
   token: string;
   approvalLag: number;
+  /** Oldest certificate, in seconds, that proves a build. */
+  maxCertificateAge: number;
 }
 
 export interface RecordState {
@@ -52,19 +57,25 @@ export interface RecordState {
   leaving: number | null;
   /** npm keys the owner added. Each counts from `since`, in Unix seconds. */
   extraKeys: { key: Uint8Array; since: number }[];
+  /** Certificate logs the owner added. Whoever holds such a key can refute any claim. */
+  extraLogs: { key: Uint8Array; issuer: Uint8Array; since: number }[];
+  /** Whether the owner ended this rule. It takes no new claims, for good. */
+  retired: boolean;
   /** Tells whether a version existed before the record. */
   inBaseline: (version: string) => boolean;
 }
 
 export interface ReleaseState {
-  /** Reported, refuted or used for registration. */
-  closed: boolean;
+  /** Proven to be unauthorised. */
+  violation: boolean;
+  /** Integrity of the file that is proven to be the package's own, or null. */
+  sound: string | null;
   approval: { at: number; integrity: string } | null;
   claim: { at: number; integrity: string; hunter: string; deposit: bigint } | null;
 }
 
 /** Everything the registry stores about a record itself. */
-const RECORD_ENTRIES = ["Rule", "Status", "Pot", "Baseline", "ExtraKeys", "Leaving"];
+const RECORD_ENTRIES = ["Rule", "Status", "Pot", "Baseline", "ExtraKeys", "ExtraLogs", "Leaving"];
 
 const text = (data: Uint8Array) => new TextDecoder().decode(data);
 const bytes = (data: Uint8Array) => nativeToScVal(data, { type: "bytes" });
@@ -81,17 +92,19 @@ export async function readRegistryConfig(
 ): Promise<RegistryConfig> {
   const config = (await readInstance(server, registry))?.get("Config");
   if (!config) throw new Error(`${registry} is not a Fusebell registry`);
-  const { npm_key, rekor_key, token, approval_lag } = config as {
+  const { npm_key, rekor_key, token, approval_lag, max_certificate_age } = config as {
     npm_key: Uint8Array;
     rekor_key: Uint8Array;
     token: string;
     approval_lag: bigint;
+    max_certificate_age: bigint;
   };
   return {
     npmKey: npm_key,
     rekorKey: Uint8Array.from(rekor_key),
     token,
     approvalLag: Number(approval_lag),
+    maxCertificateAge: Number(max_certificate_age),
   };
 }
 
@@ -103,16 +116,17 @@ export async function readRecord(
 ): Promise<RecordState | null> {
   const id = bytes(recordId(name, owner));
   const keys = RECORD_ENTRIES.map((key) => variant(key, id));
-  const [rule, status, pot, baseline, extraKeys, leaving] = (await readEntries(
+  const [rule, status, pot, baseline, extraKeys, extraLogs, leaving] = (await readEntries(
     server,
     registry,
     keys,
   )) as [
     { fee: bigint; mode: ["Own"] | ["Dependency", bigint, Uint8Array] } | undefined,
-    { count: number; open: boolean; paid: boolean; pending: number } | undefined,
+    { count: number; open: boolean; paid: boolean; pending: number; retired: boolean } | undefined,
     bigint | undefined,
     Uint8Array | undefined,
     { key: Uint8Array; since: bigint }[] | undefined,
+    { key: Uint8Array; issuer: Uint8Array; since: bigint }[] | undefined,
     bigint | undefined,
   ];
   if (!rule) return null;
@@ -138,6 +152,8 @@ export async function readRecord(
     pending: status.pending,
     leaving: leaving === undefined ? null : Number(leaving),
     extraKeys: (extraKeys ?? []).map(({ key, since }) => ({ key, since: Number(since) })),
+    extraLogs: (extraLogs ?? []).map((log) => ({ ...log, since: Number(log.since) })),
+    retired: status.retired,
     inBaseline: (version) => digests.has(toHex(versionDigest(version))),
   };
 }
@@ -149,21 +165,26 @@ export async function readReleases(
   versions: string[],
 ): Promise<Map<string, ReleaseState>> {
   const id = bytes(recordId(name, owner));
-  const keys = versions.flatMap((version) => [
-    variant("Release", id, bytes(utf8(version))),
-    variant("Claim", id, bytes(utf8(version))),
-  ]);
+  const keys = versions.flatMap((version) => {
+    const digest = bytes(hash(utf8(version)));
+    return [variant("Release", id, digest), variant("Claim", id, digest)];
+  });
   const values = await readEntries(server, registry, keys);
   return new Map(
     versions.map((version, i) => {
-      const release = values[2 * i] as ["Closed"] | ["Approved", bigint, Uint8Array] | undefined;
+      const release = values[2 * i] as
+        | ["Violation"]
+        | ["Sound", Uint8Array]
+        | ["Approved", bigint, Uint8Array]
+        | undefined;
       const claim = values[2 * i + 1] as
         | { at: bigint; integrity: Uint8Array; hunter: string; deposit: bigint }
         | undefined;
       return [
         version,
         {
-          closed: release?.[0] === "Closed",
+          violation: release?.[0] === "Violation",
+          sound: release?.[0] === "Sound" ? text(release[1]) : null,
           approval:
             release?.[0] === "Approved"
               ? { at: Number(release[1]), integrity: text(release[2]) }

@@ -28,7 +28,9 @@ const number = (value, type) => nativeToScVal(value, { type });
 const POLICY = contract();
 const VAULT = contract();
 const DELAY = 86_400;
-const RENEWED_AT = 1_000;
+const NOW = Math.floor(Date.now() / 1_000);
+const QUEUE_TIME = 3 * 86_400;
+const RENEWED_AT = NOW - DELAY - QUEUE_TIME - 1_000;
 const SINCE = 100;
 
 const key = (name, ...values) =>
@@ -48,7 +50,14 @@ function ledgerWith(stored) {
   });
   return [
     [key("Settings"), settings],
-    [key("Seen"), scvStruct({ incidents: number(0, "u32"), at: number(RENEWED_AT, "u64") })],
+    [
+      key("Seen"),
+      scvStruct({
+        incidents: number(0, "u32"),
+        at: number(RENEWED_AT, "u64"),
+        during_incident: xdr.ScVal.scvBool(false),
+      }),
+    ],
     ...stored.map(({ at, ...payment }) => [queuedKey(payment), number(at, "u64")]),
   ].map(([entryKey, val]) => {
     const parts = {
@@ -123,21 +132,30 @@ test("the queue lists what the ledger still holds, not what the events announced
   const paid = { to: account(), amount: 5_000_000_000n };
   const renewed = { to: account(), amount: 7n };
   const otherRule = { to: account(), amount: 9n, rule: 1 };
-  const at = RENEWED_AT + 1;
+  const expired = { to: account(), amount: 11n };
+  const at = NOW - DELAY;
   const { server } = await rpc(t, {
     latest: 200,
     pages: [
       {
         // One was announced twice. It is still one payment.
-        events: [waiting, paid, renewed, otherRule, waiting].map((p, i) => eventOf(p, 110 + i)),
+        events: [waiting, paid, renewed, expired, otherRule, waiting].map((p, i) => eventOf(p, 110 + i)),
         until: 200,
       },
     ],
     // The policy keeps payments that a renewal made void. One of the same second is void as well.
-    entries: ledgerWith([{ ...waiting, at }, { ...renewed, at: RENEWED_AT }]),
+    entries: ledgerWith([
+      { ...waiting, at },
+      { ...renewed, at: RENEWED_AT },
+      { ...expired, at: at - QUEUE_TIME },
+    ]),
   });
   assert.deepEqual(await readQueue(server, POLICY, VAULT, SINCE), [
-    { ...waiting, readyAt: new Date((at + DELAY) * 1_000) },
+    {
+      ...waiting,
+      readyAt: new Date((at + DELAY) * 1_000),
+      expiresAt: new Date((at + DELAY + QUEUE_TIME) * 1_000),
+    },
   ]);
 });
 
@@ -150,7 +168,7 @@ test("an empty answer about old ledgers does not end the search", async (t) => {
       { events: [], until: 20_099 },
       { events: [eventOf(late, 24_000)], until: 25_000 },
     ],
-    entries: ledgerWith([{ ...late, at: RENEWED_AT + 1 }]),
+    entries: ledgerWith([{ ...late, at: NOW }]),
   });
   const queue = await readQueue(server, POLICY, VAULT, SINCE);
   assert.deepEqual(queue.map(({ to }) => to), [late.to]);
@@ -177,4 +195,20 @@ test("a cancellation names the same payment as its announcement", () => {
   assert.equal(method, "cancel");
   assert.deepEqual([policy, "queue", order], argumentsOf(queuePayment(VAULT, POLICY, payment)));
   assert.deepEqual(order, [VAULT, 0, payment.to, payment.amount]);
+});
+
+test("a saved recipient keeps the number of an M address apart from the account", () => {
+  const base = account();
+  const muxed = StrKey.encodeMed25519PublicKey(
+    Uint8Array.from([...StrKey.decodeEd25519PublicKey(base), 0, 0, 0, 0, 0, 0, 1, 2]),
+  );
+  const settings = { registry: contract(), packages: [], token: contract(), dailyLimit: 1n, queueDelay: 0 };
+  const { recipients } = scValToNative(settingsScVal({ ...settings, recipients: [muxed, base] }));
+  assert.deepEqual(
+    recipients.map(({ address, id }) => [address, id ?? null]),
+    [
+      [base, 258n],
+      [base, null],
+    ],
+  );
 });

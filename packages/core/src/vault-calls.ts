@@ -1,4 +1,4 @@
-import { Address, Contract, hash, nativeToScVal, xdr } from "@stellar/stellar-sdk/base";
+import { Address, Contract, StrKey, hash, nativeToScVal, xdr } from "@stellar/stellar-sdk/base";
 import { addressXdr } from "./evidence.js";
 import type { PackageRef } from "./registry-state.js";
 import { MAIN_RULE, compareSigners, scvStruct, signerScVal, type SignerId } from "./vault.js";
@@ -20,21 +20,39 @@ export interface VaultSettings {
 const address = (value: string) => Address.fromString(value).toScVal();
 const i128 = (value: bigint) => nativeToScVal(value, { type: "i128" });
 
-/** How the policy remembers a recipient. An `M...` address keeps its number. */
+/** How the policy finds a queued payment. An `M...` address keeps its number. */
 export function recipientId(recipient: string): Uint8Array {
   return hash(addressXdr(recipient));
 }
 
+/** A saved recipient. Exchanges share one address and tell customers apart by the number in `M...`. */
+function recipientScVal(recipient: string): xdr.ScVal {
+  if (!StrKey.isValidMed25519PublicKey(recipient)) {
+    return scvStruct({ address: address(recipient), id: xdr.ScVal.scvVoid() });
+  }
+  // The key's 32 bytes, then the number's 8.
+  const data = Uint8Array.from(StrKey.decodeMed25519PublicKey(recipient));
+  const id = new DataView(data.buffer).getBigUint64(32);
+  return scvStruct({
+    address: address(StrKey.encodeEd25519PublicKey(data.slice(0, 32))),
+    id: nativeToScVal(id, { type: "u64" }),
+  });
+}
+
+const packagesScVal = (packages: PackageRef[]) =>
+  xdr.ScVal.scvVec(
+    packages.map(({ name, owner }) =>
+      scvStruct({ name: nativeToScVal(new TextEncoder().encode(name)), owner: address(owner) }),
+    ),
+  );
+
 /** The settings an account gives the policy when it subscribes. */
 export function settingsScVal(settings: VaultSettings): xdr.ScVal {
-  const packages = settings.packages.map(({ name, owner }) =>
-    scvStruct({ name: nativeToScVal(new TextEncoder().encode(name)), owner: address(owner) }),
-  );
   return scvStruct({
     registry: address(settings.registry),
-    packages: xdr.ScVal.scvVec(packages),
+    packages: packagesScVal(settings.packages),
     token: address(settings.token),
-    recipients: xdr.ScVal.scvVec(settings.recipients.map((r) => nativeToScVal(recipientId(r)))),
+    recipients: xdr.ScVal.scvVec(settings.recipients.map(recipientScVal)),
     daily_limit: i128(settings.dailyLimit),
     queue_delay: nativeToScVal(settings.queueDelay, { type: "u64" }),
   });
@@ -95,7 +113,7 @@ function callPolicy(vault: string, policy: string, fn: string, args: xdr.ScVal[]
   );
 }
 
-/** Announces a payment above the daily limit. The only order one device may give alone. */
+/** Announces a payment above the daily limit. One device is enough. */
 export function queuePayment(
   vault: string,
   policy: string,
@@ -104,7 +122,7 @@ export function queuePayment(
   return callPolicy(vault, policy, "queue", [address(payment.to), i128(payment.amount)]);
 }
 
-/** Takes one announced payment back. Needs both devices. */
+/** Takes one announced payment back. One device is enough. */
 export function cancelPayment(
   vault: string,
   policy: string,
@@ -113,9 +131,23 @@ export function cancelPayment(
   return callPolicy(vault, policy, "cancel", [address(payment.to), i128(payment.amount)]);
 }
 
-/** Unlocks the vault after every incident is closed, and voids every payment announced so far. */
-export function renewVault(vault: string, policy: string): xdr.Operation {
-  return callPolicy(vault, policy, "renew", []);
+/**
+ * Unlocks the vault after every incident is closed, and voids every payment announced so far.
+ * `incidents` is the sum of the watched records' counts that the owner saw. Another incident makes
+ * the order worthless, so it cannot be signed in advance.
+ */
+export function renewVault(vault: string, policy: string, incidents: number): xdr.Operation {
+  return callPolicy(vault, policy, "renew", [nativeToScVal(incidents, { type: "u32" })]);
+}
+
+/** Makes the vault follow other packages, or the same ones in another registry. */
+export function setPackages(
+  vault: string,
+  policy: string,
+  watched: Pick<VaultSettings, "registry" | "packages">,
+): xdr.Operation {
+  const args = [address(watched.registry), packagesScVal(watched.packages)];
+  return callPolicy(vault, policy, "set_packages", args);
 }
 
 /** Lets one device pay this address from now on. */

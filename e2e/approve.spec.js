@@ -197,10 +197,11 @@ test("a cancellation cannot be mistaken for a payment", async ({ context }) => {
 test("an unlock says that it cancels every waiting payment", async ({ context }) => {
   const { page } = await open(context, {
     type: "sign",
-    preimage: preimageOf(renewVault(VAULT, policy)),
+    preimage: preimageOf(renewVault(VAULT, policy, 3)),
     credentialId: [1],
   });
   await expect(page.getByRole("heading")).toHaveText("Unlock the vault and cancel what waits");
+  await expect(page.getByText("3", { exact: true })).toBeVisible();
   await expect(page.getByText("Every payment that waits in the vault's queue is cancelled.")).toBeVisible();
 });
 

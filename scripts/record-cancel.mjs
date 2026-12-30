@@ -4,7 +4,6 @@
 // Writes the transactions to docs/evidence.json.
 import { readFileSync, writeFileSync } from "node:fs";
 import {
-  CallRefused,
   TESTNET,
   cancelPayment,
   fromHex,
@@ -12,6 +11,7 @@ import {
   prepareVaultCall,
   queuePayment,
   readQueue,
+  readRecord,
   renewVault,
   submit,
   transfer,
@@ -39,9 +39,10 @@ const second = {
   sign: (digest) => secondDevice.sign(digest),
 };
 const { sequence: since } = await server.getLatestLedger();
+const watched = { name: "@stellar/stellar-sdk", owner: team };
 const settings = {
   registry,
-  packages: [{ name: "@stellar/stellar-sdk", owner: team }],
+  packages: [watched],
   token,
   recipients: [],
   dailyLimit: xlm(100),
@@ -95,18 +96,14 @@ await run("queuedOther", thief, queuePayment(vault, policy, other), [first]);
 await sleep(QUEUE_DELAY + 5);
 await expectQueue(one.amount, other.amount);
 
-const cancel = cancelPayment(vault, policy, one);
-const alone = await prepare(user, cancel, [first]).catch((error) => error);
-if (!(alone instanceof CallRefused) || !namesOf(alone.errors).includes("SecondDeviceRequired")) {
-  throw new Error("One device was enough to cancel");
-}
 let stolen = await prepareTheft(one);
-await run("cancelled", user, cancel, [first, second]);
+await run("cancelled", user, cancelPayment(vault, policy, one), [second]);
 await expectRefused("refused", stolen);
 await expectQueue(other.amount);
 
 stolen = await prepareTheft(other);
-await run("cancelledAll", user, renewVault(vault, policy), [first, second]);
+const { count } = await readRecord(server, registry, watched);
+await run("cancelledAll", user, renewVault(vault, policy, count), [first, second]);
 await expectRefused("refusedOther", stolen);
 await expectQueue();
 

@@ -17,6 +17,8 @@ Accounts hold the addresses of the policy and the verifiers, and none of them de
 npm run deploy -- --registries
 ```
 
+After a change of the policy as well, `npm run deploy -- --contracts` creates new registries and a new policy. The vault's code and both verifiers stay, so passkeys keep working.
+
 After a testnet reset, run the first command again, then create the evidence again and publish both sites.
 
 To build the wasm files yourself you need Rust and the Stellar CLI 30.1.0:

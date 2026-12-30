@@ -3,7 +3,7 @@
  * `FAKE_WORLD`. The answers of the registry are real ledger entries.
  */
 import { buildBaseline, recordId, utf8 } from "@fusebell/core";
-import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk/base";
+import { Address, hash, nativeToScVal, xdr } from "@stellar/stellar-sdk/base";
 
 const { now, registry, packages, records = [], down } = JSON.parse(process.env.FAKE_WORLD);
 const { persistent } = xdr.ContractDataDurability;
@@ -32,6 +32,7 @@ function store(key, val) {
 
 const config = struct({
   approval_lag: number(900, "u64"),
+  max_certificate_age: number(7_776_000, "u64"),
   min_window: number(1_800, "u64"),
   npm_key: bytes(new Uint8Array(65)),
   rekor_key: bytes(new Uint8Array(65)),
@@ -49,14 +50,14 @@ for (const { name, owner, dependency, open = false, baseline = [], releases = {}
   store(variant("Rule", id), struct({ fee: number(1, "i128"), mode }));
   const status = { count: number(0, "u32"), pending: number(0, "u32") };
   const bool = (value) => xdr.ScVal.scvBool(value);
-  store(variant("Status", id), struct({ ...status, open: bool(open), paid: bool(false) }));
+  store(variant("Status", id), struct({ ...status, open: bool(open), paid: bool(false), retired: bool(false) }));
   store(variant("Baseline", id), bytes(buildBaseline(baseline)));
   for (const [version, release] of Object.entries(releases)) {
     const { approvedAt, integrity } = release;
     const value = approvedAt
       ? variant("Approved", number(Date.parse(approvedAt) / 1_000, "u64"), bytes(utf8(integrity)))
-      : variant("Closed");
-    store(variant("Release", id, bytes(utf8(version))), value);
+      : variant("Violation");
+    store(variant("Release", id, bytes(hash(utf8(version)))), value);
   }
 }
 

@@ -166,8 +166,8 @@ export async function judgeRelease({ registry, team, packages }, file) {
     readRegistryConfig(server, registry),
     readReleases(server, registry, { name, owner: team }, [version]),
   ]);
-  const { approval, closed } = states.get(version);
-  if (closed) return `${id} was reported or used before`;
+  const { approval, violation, sound } = states.get(version);
+  if (violation || sound) return `${id} was reported or used before`;
   if (!approval) return `${id} is not approved`;
   if (approval.integrity !== integrityOf(file)) return `${id}: another file was approved`;
   const wait = Math.ceil(approval.at + approvalLag - Date.now() / 1_000);

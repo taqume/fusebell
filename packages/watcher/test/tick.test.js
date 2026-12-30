@@ -58,7 +58,7 @@ function fakeChain({ window = null, repository = "33684726", baseline = [], buil
   const releases = new Map();
   const chain = { sent: [], beats: [], pending: 0, clock: () => START, down: false };
   const entry = (version) =>
-    releases.get(version) ?? { closed: false, approval: null, claim: null };
+    releases.get(version) ?? { violation: false, sound: null, approval: null, claim: null };
   const act = async (what, version, change) => {
     // Two watchers read the same state before either transaction lands.
     await new Promise((resolve) => setImmediate(resolve));
@@ -103,9 +103,9 @@ function fakeChain({ window = null, repository = "33684726", baseline = [], buil
     sealedAt: async () => chain.sealedAt ?? null,
     report: (proof, timeProof) =>
       act("report", proof.version, (state) => {
-        if (state.closed) refuse(13);
+        if (state.violation || state.sound) refuse(13);
         chain.lastReport = { proof, timeProof };
-        chain.set(proof.version, { closed: true });
+        chain.set(proof.version, { violation: true });
       }),
     accuse: (proof) =>
       act("accuse", proof.version, (state) => {
@@ -115,9 +115,9 @@ function fakeChain({ window = null, repository = "33684726", baseline = [], buil
         chain.set(proof.version, { claim: { at, integrity, hunter: OWNER, deposit: 1n } });
       }),
     refute: (_, version) =>
-      act("refute", version, () => chain.set(version, { closed: true, claim: null })),
+      act("refute", version, () => chain.set(version, { sound: chain.get?.(version)?.claim?.integrity ?? "sound", claim: null })),
     settle: (_, version) =>
-      act("settle", version, () => chain.set(version, { closed: true, claim: null })),
+      act("settle", version, () => chain.set(version, { violation: true, claim: null })),
     heartbeat: async () => chain.beats.at(-1) ?? null,
     beat: async (status, at) => {
       chain.beats.push({ status, at });

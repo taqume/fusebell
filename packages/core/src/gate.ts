@@ -197,12 +197,12 @@ export async function judgeRegistered(
 /** What a registered team said about one release of its package. */
 function judgeApproval(
   version: string,
-  { approval, closed }: ReleaseState,
+  { approval, violation }: ReleaseState,
   facts: { pkg: Package; owner: string; record: RecordState; approvalLag: number; now: number },
 ): { reason?: Reason; approval?: Approval; vouched?: boolean } {
   const { pkg, owner, record, approvalLag, now } = facts;
   const id = `${pkg.name}@${version}`;
-  if (closed) return { reason: { kind: "reported", id } };
+  if (violation) return { reason: { kind: "reported", id } };
   if (record.inBaseline(version)) return { approval: { id, owner: null } };
   const release = pkg.releases.find((candidate) => candidate.version === version);
   const inTime =

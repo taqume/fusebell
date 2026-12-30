@@ -11,8 +11,12 @@ export interface QueuedPayment {
   amount: bigint;
   /** From then on, one device can send it. */
   readyAt: Date;
+  /** From then on, it has to be announced again. */
+  expiresAt: Date;
 }
 
+/** Seconds a payment may still go out once it is ready. */
+const QUEUE_TIME = 3 * 86_400;
 /** Events the RPC returns in one answer. */
 const PAGE = 1_000;
 
@@ -45,7 +49,11 @@ export async function readQueue(
     const at = queued[i];
     // Paid and cancelled payments have no entry. A renewal leaves the older ones behind as void.
     if (at === undefined || at <= seen.at) return [];
-    return [{ ...payment, readyAt: new Date(Number(at + settings.queue_delay) * 1_000) }];
+    const ready = Number(at + settings.queue_delay);
+    const expiresAt = new Date((ready + QUEUE_TIME) * 1_000);
+    // The policy ignores an expired one, but it stays in the ledger.
+    if (expiresAt.getTime() <= Date.now()) return [];
+    return [{ ...payment, readyAt: new Date(ready * 1_000), expiresAt }];
   });
 }
 

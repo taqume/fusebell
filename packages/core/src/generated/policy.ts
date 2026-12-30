@@ -37,7 +37,15 @@ export const Errors = {
    */
   9: {message:"IncidentOpen"},
   10: {message:"TooManyRecipients"},
-  11: {message:"NotFound"}
+  11: {message:"NotFound"},
+  /**
+   * The renewal was signed for another number of incidents.
+   */
+  12: {message:"IncidentsChanged"},
+  /**
+   * Without the policy the account asks for every signer, so all of them have to be there.
+   */
+  13: {message:"AllSignersRequired"}
 }
 
 
@@ -46,7 +54,7 @@ export const Errors = {
 
 export interface Settings {
   /**
- * What one device may send to new recipients per day.
+ * What one device may send to new recipients in any 24 hours.
  */
 daily_limit: i128;
   packages: Array<WatchedPackage>;
@@ -55,11 +63,21 @@ daily_limit: i128;
  */
 queue_delay: u64;
   /**
- * `sha256(XDR(MuxedAddress))` of each saved recipient.
+ * One device may pay these without a limit, also during an incident.
  */
-recipients: Array<Uint8Array>;
+recipients: Array<Recipient>;
   registry: string;
   token: string;
+}
+
+
+/**
+ * Exchanges share one address and tell customers apart by number, so another number is another
+ * recipient.
+ */
+export interface Recipient {
+  address: string;
+  id: Option<u64>;
 }
 
 
@@ -188,16 +206,18 @@ export type ContextRuleType = {tag: "Default", values: void} | {tag: "CallContra
 export interface Client {
   /**
    * Construct and simulate a queue transaction. Returns an `AssembledTransaction` object which will have a `result` field containing the result of the simulation. If this transaction changes contract state, you will need to call `signAndSend()` on the returned object.
-   * Announces a payment above the daily limit. It may go out after `queue_delay` seconds
-   * unless an incident happens first.
+   * Announces a payment above the daily limit. It may go out after `queue_delay` seconds, for
+   * three days, unless an incident happens first. Announcing it again changes nothing.
    */
   queue: ({account, rule_id, to, amount}: {account: string, rule_id: u32, to: string, amount: i128}, options?: MethodOptions) => Promise<AssembledTransaction<null>>
 
   /**
    * Construct and simulate a renew transaction. Returns an `AssembledTransaction` object which will have a `result` field containing the result of the simulation. If this transaction changes contract state, you will need to call `signAndSend()` on the returned object.
-   * Unlocks the account once every incident is closed. Payments queued earlier become void.
+   * Unlocks the account once every incident is closed. `incidents` is the number the owner saw,
+   * so an approval from a quiet day cannot end a later lock. Payments queued earlier become
+   * void.
    */
-  renew: ({account, rule_id}: {account: string, rule_id: u32}, options?: MethodOptions) => Promise<AssembledTransaction<null>>
+  renew: ({account, rule_id, incidents}: {account: string, rule_id: u32, incidents: u32}, options?: MethodOptions) => Promise<AssembledTransaction<null>>
 
   /**
    * Construct and simulate a cancel transaction. Returns an `AssembledTransaction` object which will have a `result` field containing the result of the simulation. If this transaction changes contract state, you will need to call `signAndSend()` on the returned object.
@@ -230,6 +250,14 @@ export interface Client {
   uninstall: ({context_rule, smart_account}: {context_rule: ContextRule, smart_account: string}, options?: MethodOptions) => Promise<AssembledTransaction<null>>
 
   /**
+   * Construct and simulate a set_packages transaction. Returns an `AssembledTransaction` object which will have a `result` field containing the result of the simulation. If this transaction changes contract state, you will need to call `signAndSend()` on the returned object.
+   * Follows other packages, or the same ones in another registry. Refused while the account is
+   * locked, or while an old or new package has an open incident. Payments queued earlier become
+   * void.
+   */
+  set_packages: ({account, rule_id, registry, packages}: {account: string, rule_id: u32, registry: string, packages: Array<WatchedPackage>}, options?: MethodOptions) => Promise<AssembledTransaction<null>>
+
+  /**
    * Construct and simulate a save_recipient transaction. Returns an `AssembledTransaction` object which will have a `result` field containing the result of the simulation. If this transaction changes contract state, you will need to call `signAndSend()` on the returned object.
    */
   save_recipient: ({account, rule_id, to}: {account: string, rule_id: u32, to: string}, options?: MethodOptions) => Promise<AssembledTransaction<null>>
@@ -257,22 +285,24 @@ export class Client extends ContractClient {
   }
   constructor(public readonly options: ContractClientOptions) {
     super(
-      new ContractSpec([ "AAAABAAAAAAAAAAAAAAABUVycm9yAAAAAAAACwAAAAAAAAAQQWxyZWFkeUluc3RhbGxlZAAAAAEAAAAAAAAADE5vdEluc3RhbGxlZAAAAAIAAAAAAAAAD0ludmFsaWRTZXR0aW5ncwAAAAADAAAAS1RoZSBhY2NvdW50IG5lZWRzIHR3byBzaWduZXJzLCBvciBub2JvZHkgY291bGQgdW5sb2NrIGl0IGFmdGVyIGFuIGluY2lkZW50LgAAAAASVHdvU2lnbmVyc1JlcXVpcmVkAAAAAAAEAAAAJk9ubHkgdHdvIGRldmljZXMgdG9nZXRoZXIgbWF5IGRvIHRoaXMuAAAAAAAUU2Vjb25kRGV2aWNlUmVxdWlyZWQAAAAFAAAARUEgd2F0Y2hlZCBwYWNrYWdlIGhhZCBhbiBpbmNpZGVudCBzaW5jZSB0aGUgYWNjb3VudCB3YXMgbGFzdCByZW5ld2VkLgAAAAAAAAhJbmNpZGVudAAAAAYAAAAwQSBjbGFpbSBhZ2FpbnN0IGEgd2F0Y2hlZCBwYWNrYWdlIGlzIHN0aWxsIG9wZW4uAAAAB0NhdXRpb24AAAAABwAAAFJPdmVyIHRoZSBkYWlseSBsaW1pdCwgYW5kIG5vIG1hdGNoaW5nIHBheW1lbnQgaGFzIHdhaXRlZCBsb25nIGVub3VnaCBpbiB0aGUgcXVldWUuAAAAAAAJTm90UXVldWVkAAAAAAAACAAAAClUaGUgdGVhbSBoYXMgbm90IGNsb3NlZCB0aGUgaW5jaWRlbnQgeWV0LgAAAAAAAAxJbmNpZGVudE9wZW4AAAAJAAAAAAAAABFUb29NYW55UmVjaXBpZW50cwAAAAAAAAoAAAAAAAAACE5vdEZvdW5kAAAACw==",
+      new ContractSpec([ "AAAABAAAAAAAAAAAAAAABUVycm9yAAAAAAAADQAAAAAAAAAQQWxyZWFkeUluc3RhbGxlZAAAAAEAAAAAAAAADE5vdEluc3RhbGxlZAAAAAIAAAAAAAAAD0ludmFsaWRTZXR0aW5ncwAAAAADAAAAS1RoZSBhY2NvdW50IG5lZWRzIHR3byBzaWduZXJzLCBvciBub2JvZHkgY291bGQgdW5sb2NrIGl0IGFmdGVyIGFuIGluY2lkZW50LgAAAAASVHdvU2lnbmVyc1JlcXVpcmVkAAAAAAAEAAAAJk9ubHkgdHdvIGRldmljZXMgdG9nZXRoZXIgbWF5IGRvIHRoaXMuAAAAAAAUU2Vjb25kRGV2aWNlUmVxdWlyZWQAAAAFAAAARUEgd2F0Y2hlZCBwYWNrYWdlIGhhZCBhbiBpbmNpZGVudCBzaW5jZSB0aGUgYWNjb3VudCB3YXMgbGFzdCByZW5ld2VkLgAAAAAAAAhJbmNpZGVudAAAAAYAAAAwQSBjbGFpbSBhZ2FpbnN0IGEgd2F0Y2hlZCBwYWNrYWdlIGlzIHN0aWxsIG9wZW4uAAAAB0NhdXRpb24AAAAABwAAAFJPdmVyIHRoZSBkYWlseSBsaW1pdCwgYW5kIG5vIG1hdGNoaW5nIHBheW1lbnQgaGFzIHdhaXRlZCBsb25nIGVub3VnaCBpbiB0aGUgcXVldWUuAAAAAAAJTm90UXVldWVkAAAAAAAACAAAAClUaGUgdGVhbSBoYXMgbm90IGNsb3NlZCB0aGUgaW5jaWRlbnQgeWV0LgAAAAAAAAxJbmNpZGVudE9wZW4AAAAJAAAAAAAAABFUb29NYW55UmVjaXBpZW50cwAAAAAAAAoAAAAAAAAACE5vdEZvdW5kAAAACwAAADdUaGUgcmVuZXdhbCB3YXMgc2lnbmVkIGZvciBhbm90aGVyIG51bWJlciBvZiBpbmNpZGVudHMuAAAAABBJbmNpZGVudHNDaGFuZ2VkAAAADAAAAFZXaXRob3V0IHRoZSBwb2xpY3kgdGhlIGFjY291bnQgYXNrcyBmb3IgZXZlcnkgc2lnbmVyLCBzbyBhbGwgb2YgdGhlbSBoYXZlIHRvIGJlIHRoZXJlLgAAAAAAEkFsbFNpZ25lcnNSZXF1aXJlZAAAAAAADQ==",
         "AAAABQAAAAAAAAAAAAAABlF1ZXVlZAAAAAAAAQAAAAZxdWV1ZWQAAAAAAAUAAAAAAAAAB2FjY291bnQAAAAAEwAAAAEAAAAAAAAAB3J1bGVfaWQAAAAABAAAAAAAAAAAAAAAAnRvAAAAAAAUAAAAAAAAAAAAAAAGYW1vdW50AAAAAAALAAAAAAAAAAAAAAAIcmVhZHlfYXQAAAAGAAAAAAAAAAI=",
         "AAAABQAAAAAAAAAAAAAAB1JlbmV3ZWQAAAAAAQAAAAdyZW5ld2VkAAAAAAMAAAAAAAAAB2FjY291bnQAAAAAEwAAAAEAAAAAAAAAB3J1bGVfaWQAAAAABAAAAAAAAAAAAAAACWluY2lkZW50cwAAAAAAAAQAAAAAAAAAAg==",
         "AAAABQAAAAAAAAAAAAAACUNhbmNlbGxlZAAAAAAAAAEAAAAJY2FuY2VsbGVkAAAAAAAABAAAAAAAAAAHYWNjb3VudAAAAAATAAAAAQAAAAAAAAAHcnVsZV9pZAAAAAAEAAAAAAAAAAAAAAACdG8AAAAAABQAAAAAAAAAAAAAAAZhbW91bnQAAAAAAAsAAAAAAAAAAg==",
-        "AAAAAAAAAHZBbm5vdW5jZXMgYSBwYXltZW50IGFib3ZlIHRoZSBkYWlseSBsaW1pdC4gSXQgbWF5IGdvIG91dCBhZnRlciBgcXVldWVfZGVsYXlgIHNlY29uZHMKdW5sZXNzIGFuIGluY2lkZW50IGhhcHBlbnMgZmlyc3QuAAAAAAAFcXVldWUAAAAAAAAEAAAAAAAAAAdhY2NvdW50AAAAABMAAAAAAAAAB3J1bGVfaWQAAAAABAAAAAAAAAACdG8AAAAAABQAAAAAAAAABmFtb3VudAAAAAAACwAAAAA=",
-        "AAAAAAAAAFdVbmxvY2tzIHRoZSBhY2NvdW50IG9uY2UgZXZlcnkgaW5jaWRlbnQgaXMgY2xvc2VkLiBQYXltZW50cyBxdWV1ZWQgZWFybGllciBiZWNvbWUgdm9pZC4AAAAABXJlbmV3AAAAAAAAAgAAAAAAAAAHYWNjb3VudAAAAAATAAAAAAAAAAdydWxlX2lkAAAAAAQAAAAA",
+        "AAAAAAAAAKxBbm5vdW5jZXMgYSBwYXltZW50IGFib3ZlIHRoZSBkYWlseSBsaW1pdC4gSXQgbWF5IGdvIG91dCBhZnRlciBgcXVldWVfZGVsYXlgIHNlY29uZHMsIGZvcgp0aHJlZSBkYXlzLCB1bmxlc3MgYW4gaW5jaWRlbnQgaGFwcGVucyBmaXJzdC4gQW5ub3VuY2luZyBpdCBhZ2FpbiBjaGFuZ2VzIG5vdGhpbmcuAAAABXF1ZXVlAAAAAAAABAAAAAAAAAAHYWNjb3VudAAAAAATAAAAAAAAAAdydWxlX2lkAAAAAAQAAAAAAAAAAnRvAAAAAAAUAAAAAAAAAAZhbW91bnQAAAAAAAsAAAAA",
+        "AAAAAAAAALlVbmxvY2tzIHRoZSBhY2NvdW50IG9uY2UgZXZlcnkgaW5jaWRlbnQgaXMgY2xvc2VkLiBgaW5jaWRlbnRzYCBpcyB0aGUgbnVtYmVyIHRoZSBvd25lciBzYXcsCnNvIGFuIGFwcHJvdmFsIGZyb20gYSBxdWlldCBkYXkgY2Fubm90IGVuZCBhIGxhdGVyIGxvY2suIFBheW1lbnRzIHF1ZXVlZCBlYXJsaWVyIGJlY29tZQp2b2lkLgAAAAAAAAVyZW5ldwAAAAAAAAMAAAAAAAAAB2FjY291bnQAAAAAEwAAAAAAAAAHcnVsZV9pZAAAAAAEAAAAAAAAAAlpbmNpZGVudHMAAAAAAAAEAAAAAA==",
         "AAAAAAAAAAAAAAAGY2FuY2VsAAAAAAAEAAAAAAAAAAdhY2NvdW50AAAAABMAAAAAAAAAB3J1bGVfaWQAAAAABAAAAAAAAAACdG8AAAAAABQAAAAAAAAABmFtb3VudAAAAAAACwAAAAA=",
         "AAAAAAAAAAAAAAAHZW5mb3JjZQAAAAAEAAAAAAAAAAdjb250ZXh0AAAAB9AAAAAHQ29udGV4dAAAAAAAAAAAFWF1dGhlbnRpY2F0ZWRfc2lnbmVycwAAAAAAA+oAAAfQAAAABlNpZ25lcgAAAAAAAAAAAAxjb250ZXh0X3J1bGUAAAfQAAAAC0NvbnRleHRSdWxlAAAAAAAAAAANc21hcnRfYWNjb3VudAAAAAAAABMAAAAA",
         "AAAAAAAAAAAAAAAHaW5zdGFsbAAAAAADAAAAAAAAAA5pbnN0YWxsX3BhcmFtcwAAAAAH0AAAAAhTZXR0aW5ncwAAAAAAAAAMY29udGV4dF9ydWxlAAAH0AAAAAtDb250ZXh0UnVsZQAAAAAAAAAADXNtYXJ0X2FjY291bnQAAAAAAAATAAAAAA==",
         "AAAAAAAAAAAAAAAIc2V0dGluZ3MAAAACAAAAAAAAAAdhY2NvdW50AAAAABMAAAAAAAAAB3J1bGVfaWQAAAAABAAAAAEAAAfQAAAACFNldHRpbmdz",
         "AAAAAAAAAAAAAAAJc2V0X2xpbWl0AAAAAAAAAwAAAAAAAAAHYWNjb3VudAAAAAATAAAAAAAAAAdydWxlX2lkAAAAAAQAAAAAAAAAC2RhaWx5X2xpbWl0AAAAAAsAAAAA",
         "AAAAAAAAAAAAAAAJdW5pbnN0YWxsAAAAAAAAAgAAAAAAAAAMY29udGV4dF9ydWxlAAAH0AAAAAtDb250ZXh0UnVsZQAAAAAAAAAADXNtYXJ0X2FjY291bnQAAAAAAAATAAAAAA==",
+        "AAAAAAAAALxGb2xsb3dzIG90aGVyIHBhY2thZ2VzLCBvciB0aGUgc2FtZSBvbmVzIGluIGFub3RoZXIgcmVnaXN0cnkuIFJlZnVzZWQgd2hpbGUgdGhlIGFjY291bnQgaXMKbG9ja2VkLCBvciB3aGlsZSBhbiBvbGQgb3IgbmV3IHBhY2thZ2UgaGFzIGFuIG9wZW4gaW5jaWRlbnQuIFBheW1lbnRzIHF1ZXVlZCBlYXJsaWVyIGJlY29tZQp2b2lkLgAAAAxzZXRfcGFja2FnZXMAAAAEAAAAAAAAAAdhY2NvdW50AAAAABMAAAAAAAAAB3J1bGVfaWQAAAAABAAAAAAAAAAIcmVnaXN0cnkAAAATAAAAAAAAAAhwYWNrYWdlcwAAA+oAAAfQAAAADldhdGNoZWRQYWNrYWdlAAAAAAAA",
         "AAAAAAAAAAAAAAANX19jb25zdHJ1Y3RvcgAAAAAAAAAAAAAA",
         "AAAAAAAAAAAAAAAOc2F2ZV9yZWNpcGllbnQAAAAAAAMAAAAAAAAAB2FjY291bnQAAAAAEwAAAAAAAAAHcnVsZV9pZAAAAAAEAAAAAAAAAAJ0bwAAAAAAFAAAAAA=",
         "AAAAAAAAAAAAAAAQcmVtb3ZlX3JlY2lwaWVudAAAAAMAAAAAAAAAB2FjY291bnQAAAAAEwAAAAAAAAAHcnVsZV9pZAAAAAAEAAAAAAAAAAJ0bwAAAAAAFAAAAAA=",
-        "AAAAAQAAAAAAAAAAAAAACFNldHRpbmdzAAAABgAAADNXaGF0IG9uZSBkZXZpY2UgbWF5IHNlbmQgdG8gbmV3IHJlY2lwaWVudHMgcGVyIGRheS4AAAAAC2RhaWx5X2xpbWl0AAAAAAsAAAAAAAAACHBhY2thZ2VzAAAD6gAAB9AAAAAOV2F0Y2hlZFBhY2thZ2UAAAAAACxTZWNvbmRzIGEgbGFyZ2VyIHBheW1lbnQgd2FpdHMgaW4gdGhlIHF1ZXVlLgAAAAtxdWV1ZV9kZWxheQAAAAAGAAAANGBzaGEyNTYoWERSKE11eGVkQWRkcmVzcykpYCBvZiBlYWNoIHNhdmVkIHJlY2lwaWVudC4AAAAKcmVjaXBpZW50cwAAAAAD6gAAA+4AAAAgAAAAAAAAAAhyZWdpc3RyeQAAABMAAAAAAAAABXRva2VuAAAAAAAAEw==",
+        "AAAAAQAAAAAAAAAAAAAACFNldHRpbmdzAAAABgAAADtXaGF0IG9uZSBkZXZpY2UgbWF5IHNlbmQgdG8gbmV3IHJlY2lwaWVudHMgaW4gYW55IDI0IGhvdXJzLgAAAAALZGFpbHlfbGltaXQAAAAACwAAAAAAAAAIcGFja2FnZXMAAAPqAAAH0AAAAA5XYXRjaGVkUGFja2FnZQAAAAAALFNlY29uZHMgYSBsYXJnZXIgcGF5bWVudCB3YWl0cyBpbiB0aGUgcXVldWUuAAAAC3F1ZXVlX2RlbGF5AAAAAAYAAABCT25lIGRldmljZSBtYXkgcGF5IHRoZXNlIHdpdGhvdXQgYSBsaW1pdCwgYWxzbyBkdXJpbmcgYW4gaW5jaWRlbnQuAAAAAAAKcmVjaXBpZW50cwAAAAAD6gAAB9AAAAAJUmVjaXBpZW50AAAAAAAAAAAAAAhyZWdpc3RyeQAAABMAAAAAAAAABXRva2VuAAAAAAAAEw==",
+        "AAAAAQAAAGdFeGNoYW5nZXMgc2hhcmUgb25lIGFkZHJlc3MgYW5kIHRlbGwgY3VzdG9tZXJzIGFwYXJ0IGJ5IG51bWJlciwgc28gYW5vdGhlciBudW1iZXIgaXMgYW5vdGhlcgpyZWNpcGllbnQuAAAAAAAAAAAJUmVjaXBpZW50AAAAAAAAAgAAAAAAAAAHYWRkcmVzcwAAAAATAAAAAAAAAAJpZAAAAAAD6AAAAAY=",
         "AAAAAQAAAAAAAAAAAAAADldhdGNoZWRQYWNrYWdlAAAAAAACAAAAAAAAAARuYW1lAAAADgAAACdXaG9zZSByZWNvcmQgdG8gdHJ1c3QgZm9yIHRoaXMgcGFja2FnZS4AAAAABW93bmVyAAAAAAAAEw==",
         "AAAAAgAAAF9Db250cmFjdCBleGVjdXRhYmxlIHVzZWQgZm9yIGNyZWF0aW5nIGEgbmV3IGNvbnRyYWN0IGFuZCB1c2VkIGluCmBDcmVhdGVDb250cmFjdEhvc3RGbkNvbnRleHRgLgAAAAAAAAAAEkNvbnRyYWN0RXhlY3V0YWJsZQAAAAAAAgAAAAEAAAB4RXhlY3V0YWJsZSBzcGVjaWZpZWQgYnkgdGhlIGNvbnRyYWN0IGluc3RhbmNlIGFzIGEgc3BlY2lmaWMgV2FzbSBjb250cmFjdCBjb2RlIGVudHJ5IGlkZW50aWZpZWQgYnkgaXRzIFdhc20gc2hhMjU2IGhhc2guAAAABFdhc20AAAABAAAD7gAAACAAAAABAAAAX0V4ZWN1dGFibGUgcmVmZXJlbmNlIHZpYSBhIHBlcnNpc3RlbnQgc3RvcmFnZSBlbnRyeSBvd25lZCBieSB0aGlzIGNvbnRyYWN0IG9yIGFub3RoZXIgY29udHJhY3QuAAAAAAtFeHRlcm5hbFJlZgAAAAABAAAH0AAAABVDb250cmFjdEV4ZWN1dGFibGVSZWYAAAA=",
         "AAAAAQAAAMBFeGVjdXRhYmxlIHJlZmVyZW5jZWQgdmlhIGEgcGVyc2lzdGVudCBzdG9yYWdlIGVudHJ5IG93bmVkIGJ5IGEgY29udHJhY3QsCmVpdGhlciB0aGlzIGNvbnRyYWN0IG9yIGFub3RoZXIgY29udHJhY3QuCgpUaGUgcGVyc2lzdGVudCBzdG9yYWdlIGVudHJ5IG93bmVkIGJ5IHRoZSBgb3duZXJgIGhhcyB0aGUgYHRhZ2AgYXMgaXRzIGtleS4AAAAAAAAAFUNvbnRyYWN0RXhlY3V0YWJsZVJlZgAAAAAAAAIAAAAAAAAABW93bmVyAAAAAAAAEwAAAAAAAAADdGFnAAAAABA=",
@@ -295,6 +325,7 @@ export class Client extends ContractClient {
         settings: this.txFromJSON<Settings>,
         set_limit: this.txFromJSON<null>,
         uninstall: this.txFromJSON<null>,
+        set_packages: this.txFromJSON<null>,
         save_recipient: this.txFromJSON<null>,
         remove_recipient: this.txFromJSON<null>
   }

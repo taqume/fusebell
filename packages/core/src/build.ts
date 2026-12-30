@@ -12,6 +12,8 @@ const PAYLOAD_TYPE = "application/vnd.in-toto+json";
 /** Sigstore's certificate log of 2022. The registry contract is bound to the same one. */
 const LOG_KEY =
   "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEiPSlFi0CmFTfEjCUqF9HuCEcYXNKAaYalIJmBZ8yyezPjTqhxrKBpMnaocVtLJBI1eM3uXnQzQGAJdJ4gs9Fyw==";
+/** Number of that log in a proof. A record's own logs count from 1. */
+const BUILT_IN_LOG = 0;
 /** SHA-256 of Fulcio's intermediate public key. */
 const ISSUER = "w1XuU9aeaKreBOXGzCAs+sEfvKpn6aK6emTO0q7IzNA=";
 const GITHUB = "https://token.actions.githubusercontent.com";
@@ -161,6 +163,7 @@ export function buildProofArgument(proof: BuildProof): registry.BuildProof {
     log_signature: proof.logSignature,
     statement: proof.statement,
     signature: proof.signature,
+    log: BUILT_IN_LOG,
   };
 }
 

@@ -46,6 +46,7 @@ export const builtReleases = () =>
         log_signature: fromHex(logSignature),
         statement: fromHex(statement),
         signature: fromHex(signature),
+        log: 0,
       },
     };
   });

@@ -11,7 +11,7 @@ export const TEST_XLM = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYS
 export type Order =
   | { kind: "pay" | "queue" | "cancel"; to: string; amount: string }
   | { kind: "save"; to: string }
-  | { kind: "unlock" };
+  | { kind: "unlock"; incidents: number };
 
 export interface Approval {
   order: Order;
@@ -49,8 +49,8 @@ function orderOf(
     if (account !== vault || rule !== 0) throw new Refusal("The order is for another account");
     const rest = (list as Value[]).slice(2);
     if (name === "renew") {
-      expectTypes(rest, []);
-      return { kind: "unlock" };
+      const [incidents] = expectTypes(rest, ["u32"]);
+      return { kind: "unlock", incidents: incidents as number };
     }
     if (name === "save_recipient") {
       const [to] = expectTypes(rest, ["address"]);
