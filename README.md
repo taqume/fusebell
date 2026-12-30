@@ -171,7 +171,7 @@ The same check in GitHub Actions, before your packages are installed:
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: taqume/fusebell@f4bb0b72f90cd7834484b2501b96d27308ff572c # CLI 1.2.0
+- uses: taqume/fusebell@b5cffc09bbc76aafd6aa34ff487aaa5547f5e86e # CLI 1.3.0
 ```
 
 ## Why Stellar
