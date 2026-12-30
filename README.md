@@ -13,7 +13,7 @@
 
 Until a proof arrives, a thief with one device can send new recipients no more than the daily limit. Anything larger waits 24 hours, and a proof in that time cancels it.
 
-**[▶ Try it live](https://fusebell.vercel.app)** (no wallet, no install) · **[Scan your project](https://fusebell.vercel.app/#scan)** · **[2-minute video](https://www.youtube.com/watch?v=bWhfDattfjA)** · **[Contract on testnet](https://stellar.expert/explorer/testnet/contract/CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU)**
+**[▶ Try it live](https://fusebell.vercel.app)** (no wallet, no install) · **[Scan your project](https://fusebell.vercel.app/#scan)** · **[2-minute video](https://www.youtube.com/watch?v=bWhfDattfjA)** · **[Contract on testnet](https://stellar.expert/explorer/testnet/contract/CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R)**
 
 [![One stolen key, two accounts: one loses 3,000, the other refuses the thief](docs/media/replay.gif)](https://fusebell.vercel.app/#replay)
 
@@ -32,8 +32,8 @@ No wallet, no keys, no install for the first three.
 
 | Question | Answer | Confirm it |
 |---|---|---|
-| Can the proof be faked? | 8,064 of 8,064 altered signatures were refused. So was a record that npm itself calls valid, because the wrong repository had built the release | [Refused record](https://stellar.expert/explorer/testnet/tx/96c8f82a1a3414b2fcf693f4a42dbfc4e06ade593091dee64bac6d9e0f7f165a) · [Test](contracts/registry/src/tests/signatures.rs) |
-| Can the owner still pay during an incident? | Yes. While the account was locked, the rent went out with one device | [Rent](https://stellar.expert/explorer/testnet/tx/0d439770f748f78f513fb20aa18d65984c1ca805d1ef2f957de7b7ae2f760092) |
+| Can the proof be faked? | 8,064 of 8,064 altered signatures were refused. So was a record that npm itself calls valid, because the wrong repository had built the release | [Refused record](https://stellar.expert/explorer/testnet/tx/7c052f28fe8461abc9ef1359c05a0bb900d52d4b77be66b0e98b9434770f8446) · [Test](contracts/registry/src/tests/signatures.rs) |
+| Can the owner still pay during an incident? | Yes. While the account was locked, the rent went out with one device | [Rent](https://stellar.expert/explorer/testnet/tx/75fd3965f2cfb8140be222acae3ead68fb567ec69e80ca85e41bfce1a471bccb) |
 | What is new about it? | The contract checks npm's own signature and reads which GitHub repository built a release. The account reads the result during the payment, so nobody has to push a lock to it | [Design](docs/DESIGN.md) |
 | Can others build on it? | An existing OpenZeppelin smart account subscribes with [one call](#add-it-to-your-wallet) from `fusebell/core`, which first tries the new device. CI rebuilds every contract, byte for byte | [subscribe.mjs](examples/subscribe/subscribe.mjs) |
 
@@ -47,7 +47,7 @@ A wallet is built from hundreds of npm packages. Steal one publishing account, a
 |---|---|---|
 | May 2026 | [TanStack's own build pipeline](https://tanstack.com/blog/npm-supply-chain-compromise-postmortem) was hijacked and published 84 malicious versions of 42 packages in six minutes. No npm token was stolen | Two teammates approve each file on Stellar, so files that only the pipeline made are proven |
 | Mar 2026 | [axios 1.14.1](https://www.stepsecurity.io/blog/axios-compromised-on-npm-malicious-versions-drop-remote-access-trojan) was hijacked. It was live for almost three hours, and the official Stellar SDK's version range accepted it | Proven if its team registers it. In your project, the 72-hour gate stops it |
-| Aug 2025 | The build tool [nx](https://nx.dev/blog/s1ngularity-postmortem) was hijacked for four hours. Its team noticed because the malicious releases lacked npm's publish record, the same gap that Fusebell proves on chain | Proven, even if only you follow it. [We replay it](https://stellar.expert/explorer/testnet/tx/f8a9235f58710b0e3d86e6435cf5c9515b717c8dbf70316df221edaa9fc11c71) |
+| Aug 2025 | The build tool [nx](https://nx.dev/blog/s1ngularity-postmortem) was hijacked for four hours. Its team noticed because the malicious releases lacked npm's publish record, the same gap that Fusebell proves on chain | Proven, even if only you follow it. [We replay it](https://stellar.expert/explorer/testnet/tx/fba8357188fbc6ef5b4e8c13b44445f674598df55d6b597f7c35084f9d80e886) |
 | Apr 2025 | [xrpl.js](https://www.aikido.dev/blog/xrp-supplychain-attack-official-npm-package-infected-with-crypto-stealing-backdoor), the official SDK of the XRP Ledger, was released with code that steals wallet keys | Proven if its team registers it. In your project, the 72-hour gate stops it |
 
 After the npm attack of September 2025, the Stellar Development Foundation [audited every project](https://stellar.org/blog/developers/npm-supply-chain-attack-response) in its GitHub organisation. We looked at 209 npm packages built on Stellar's SDK with at least 500 downloads a month. The latest release of 155 has no signed publish record, so a release from a stolen account would look like any other ([method](docs/EVIDENCE.md#packages-built-on-stellar)). In 114 open Stellar projects, 30% of the past year's lock file updates brought in a release younger than 72 hours ([method](docs/EVIDENCE.md#young-releases-in-stellar-projects)).
@@ -94,19 +94,19 @@ The evidence is npm's own signature, checked inside the contract. No vote is nee
 
 | What happened | Result | Transaction |
 |---|---|---|
-| Real `@nx/devkit` 21.5.0 signature reported | bot paid, new recipients need two devices | [`f8a9235f`](https://stellar.expert/explorer/testnet/tx/f8a9235f58710b0e3d86e6435cf5c9515b717c8dbf70316df221edaa9fc11c71) |
-| Thief's transfer, valid seconds earlier | **refused** | [`a92d5c8c`](https://stellar.expert/explorer/testnet/tx/a92d5c8c3ed78c62a9b558170fee12d136a813f9f56bcb726780f9aa04e19cf5) |
-| Same theft on an account without Fusebell | thief gets the money | [`8bfb40b7`](https://stellar.expert/explorer/testnet/tx/8bfb40b7d19325d865a7fa014c4352c5f967eb4d51feceb323389dc782ebd705) |
-| Rent to a saved recipient during the lock | paid | [`0d439770`](https://stellar.expert/explorer/testnet/tx/0d439770f748f78f513fb20aa18d65984c1ca805d1ef2f957de7b7ae2f760092) |
-| False claim against a healthy package | cancelled, half of the deposit went to the refuter and half into the bounty | [`3e3b0ba1`](https://stellar.expert/explorer/testnet/tx/3e3b0ba1bbe30ca9ddd43154d45846186fdcc4c5cdf4d78c63764d8b3004c917) |
+| Real `@nx/devkit` 21.5.0 signature reported | bot paid, new recipients need two devices | [`fba83571`](https://stellar.expert/explorer/testnet/tx/fba8357188fbc6ef5b4e8c13b44445f674598df55d6b597f7c35084f9d80e886) |
+| Thief's transfer, valid seconds earlier | **refused** | [`ccbe8c4d`](https://stellar.expert/explorer/testnet/tx/ccbe8c4dde253dc8d97c8af613148939f2b4d8e0eac29ea84e2b2044f5336a58) |
+| Same theft on an account without Fusebell | thief gets the money | [`fe2b767c`](https://stellar.expert/explorer/testnet/tx/fe2b767c24147c6c87e2d5b4144b9639be80ea2ece2c19eeb845ad242010c463) |
+| Rent to a saved recipient during the lock | paid | [`75fd3965`](https://stellar.expert/explorer/testnet/tx/75fd3965f2cfb8140be222acae3ead68fb567ec69e80ca85e41bfce1a471bccb) |
+| False claim against a healthy package | cancelled, half of the deposit went to the refuter and half into the bounty | [`30fe8392`](https://stellar.expert/explorer/testnet/tx/30fe83928b1d887980ec9446ce1098cb4320bfabb880454c801d0e67ffa3c812) |
 | Our own npm package released without approval | caught by our watcher in 27 s, a thief refused on [an account that follows it](docs/EVIDENCE.md#our-own-package) | [`3595245c`](https://stellar.expert/explorer/testnet/tx/3595245c1aee72af41723a0ea3995b9ce353c798b142a8c7a585bc4f2ce83465) |
-| A dependency released from another repository, with a record [npm calls valid](docs/EVIDENCE.md#a-release-from-another-repository) | the contract [refused the record](https://stellar.expert/explorer/testnet/tx/96c8f82a1a3414b2fcf693f4a42dbfc4e06ade593091dee64bac6d9e0f7f165a), bot paid | [`0766f5df`](https://stellar.expert/explorer/testnet/tx/0766f5df76f704b352f06f9fb29fb487e00ebe71a3749ebb5388d5ed0ee4826a) |
+| A dependency released from another repository, with a record [npm calls valid](docs/EVIDENCE.md#a-release-from-another-repository) | the contract [refused the record](https://stellar.expert/explorer/testnet/tx/7c052f28fe8461abc9ef1359c05a0bb900d52d4b77be66b0e98b9434770f8446), bot paid | [`40cf90c5`](https://stellar.expert/explorer/testnet/tx/40cf90c51ff407ad1aec1e84beeb7be1dcbd0e7bdc4dfd2ff3bd5e2ae0f01c30) |
 
 | Contract | Testnet address |
 |---|---|
-| Registry | [`CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU`](https://stellar.expert/explorer/testnet/contract/CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU) |
-| Account policy | [`CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX`](https://stellar.expert/explorer/testnet/contract/CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX) |
-| Demo vault | [`CANIORC6D2EBTEHGBEUHFPN3CECO3U4XZDRXXHPTFIUCAVEULSHPCPV7`](https://stellar.expert/explorer/testnet/contract/CANIORC6D2EBTEHGBEUHFPN3CECO3U4XZDRXXHPTFIUCAVEULSHPCPV7) |
+| Registry | [`CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R`](https://stellar.expert/explorer/testnet/contract/CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R) |
+| Account policy | [`CBH46K5V4FYFTU2DBV67DNFIAN7WQON3HL3546WA2PSGXCM3JB7IGVSV`](https://stellar.expert/explorer/testnet/contract/CBH46K5V4FYFTU2DBV67DNFIAN7WQON3HL3546WA2PSGXCM3JB7IGVSV) |
+| Demo vault | [`CAVAVASIBZVBCFC2FOSAPDYALVNPSV3WXQQLQ3TP7JTLTAESYQTRERYU`](https://stellar.expert/explorer/testnet/contract/CAVAVASIBZVBCFC2FOSAPDYALVNPSV3WXQQLQ3TP7JTLTAESYQTRERYU) |
 
 npm removed the malicious `@nx/devkit` within hours. We use only its public signature, never its code.
 
@@ -176,7 +176,7 @@ The same check in GitHub Actions, before your packages are installed:
 
 ## Why Stellar
 
-- **Proof on chain.** Stellar verifies npm's P-256 signatures natively. One proof costs about 0.05 XLM.
+- **Proof on chain.** Stellar verifies npm's P-256 signatures natively. One proof costs about 0.10 XLM.
 - **Accounts with rules.** The lock is a policy on a standard [OpenZeppelin smart account](https://docs.openzeppelin.com/stellar-contracts), not a new wallet.
 - **Works with today's keys.** An existing Stellar key, signed in Varial (formerly Freighter), can be the vault's first signer. A passkey on a separate approval page is the second.
 - **Built with what Stellar shipped in 2026.** [OpenZeppelin Contracts v0.8](https://github.com/OpenZeppelin/stellar-contracts) for the accounts, [Smart Account Kit 0.11](#add-it-to-your-wallet) for wallets that subscribe, Varial for the first device. The registry is built with the SDK of Protocol 30.

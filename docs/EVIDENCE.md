@@ -6,19 +6,21 @@ Everything here happened on Stellar testnet and can be repeated. Raw data: [evid
 
 | Contract | Address | What happened there |
 |---|---|---|
-| Registry | [`CA6DSMFA…`](https://stellar.expert/explorer/testnet/contract/CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU) | The @nx/devkit claim was settled and the bot paid, [`f8a9235f`](https://stellar.expert/explorer/testnet/tx/f8a9235f58710b0e3d86e6435cf5c9515b717c8dbf70316df221edaa9fc11c71) |
-| Registry for the site's replay | [`CCZDE43D…`](https://stellar.expert/explorer/testnet/contract/CCZDE43DK5UKEYI7V7EZ4K27PPYMVK3PXF7MZOWVRVSZIXRBUFI6BLCT) | The run the site plays when it opens ended with the bounty, [`0c092842`](https://stellar.expert/explorer/testnet/tx/0c092842948fa402d97ea00c3561e7afb7251fcc3fe66794a4071e7ff159768b) |
-| Account policy | [`CCXZMRZN…`](https://stellar.expert/explorer/testnet/contract/CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX) | It refused the thief's transfer, [`a92d5c8c`](https://stellar.expert/explorer/testnet/tx/a92d5c8c3ed78c62a9b558170fee12d136a813f9f56bcb726780f9aa04e19cf5) |
-| Vault | [`CANIORC6…`](https://stellar.expert/explorer/testnet/contract/CANIORC6D2EBTEHGBEUHFPN3CECO3U4XZDRXXHPTFIUCAVEULSHPCPV7) | It paid the rent during the lock, [`0d439770`](https://stellar.expert/explorer/testnet/tx/0d439770f748f78f513fb20aa18d65984c1ca805d1ef2f957de7b7ae2f760092) |
+| Registry | [`CBPRRTGC…`](https://stellar.expert/explorer/testnet/contract/CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R) | The @nx/devkit claim was settled and the bot paid, [`fba83571`](https://stellar.expert/explorer/testnet/tx/fba8357188fbc6ef5b4e8c13b44445f674598df55d6b597f7c35084f9d80e886) |
+| Registry for the site's replay | [`CCAYZMND…`](https://stellar.expert/explorer/testnet/contract/CCAYZMNDHC7EBHOOIW4AZNCZYJLFJK3WJE7LXIAJUCYPF66N46T26IDE) | The run the site plays when it opens ended with the bounty, [`e6b7568e`](https://stellar.expert/explorer/testnet/tx/e6b7568ec071cc30309c17a711a4ff4839349eb0c8dd01192cb898c24fe3a4ee) |
+| Account policy | [`CBH46K5V…`](https://stellar.expert/explorer/testnet/contract/CBH46K5V4FYFTU2DBV67DNFIAN7WQON3HL3546WA2PSGXCM3JB7IGVSV) | It refused the thief's transfer, [`ccbe8c4d`](https://stellar.expert/explorer/testnet/tx/ccbe8c4dde253dc8d97c8af613148939f2b4d8e0eac29ea84e2b2044f5336a58) |
+| Vault | [`CAVAVASI…`](https://stellar.expert/explorer/testnet/contract/CAVAVASIBZVBCFC2FOSAPDYALVNPSV3WXQQLQ3TP7JTLTAESYQTRERYU) | It paid the rent during the lock, [`75fd3965`](https://stellar.expert/explorer/testnet/tx/75fd3965f2cfb8140be222acae3ead68fb567ec69e80ca85e41bfce1a471bccb) |
 | Passkey verifier | [`CDO6Y7DW…`](https://stellar.expert/explorer/testnet/contract/CDO6Y7DWXC2KIZCRFQWFDK36C4JQLSTYTWBNIDIVFXKZLCNH34VOMO5P) | Someone outside the team, whom we invited, built a vault on the live site with their own Varial (formerly Freighter) key and passkey, and paid 500 test XLM to a new address with both, [`99f2a48b`](https://stellar.expert/explorer/testnet/tx/99f2a48b382ef52681c01f40d7b66bb91fe11b46e7e5de2356f8a1b5abe6d203) |
 | Ed25519 verifier | [`CBJBYKKE…`](https://stellar.expert/explorer/testnet/contract/CBJBYKKEIRACEQPK6L4YJQSRKE43CJ4KZIMTEXRWXHFG5JORBVMN4UFS) | [subscribe.mjs](../examples/subscribe/subscribe.mjs) gave an existing account a second device and paid with both, [`b4857259`](https://stellar.expert/explorer/testnet/tx/b4857259e1513ca14f9315d02698773551bab1c5ab48ee09b3f41d4ffd3c8bcd) |
 
 | Package | Role | What happened to it |
 |---|---|---|
-| [`fusebell`](https://www.npmjs.com/package/fusebell) | The CLI | Every version since 1.0.2 was published from [publish.yml](../.github/workflows/publish.yml) with npm's publish record. The latest is 1.2.0. `npx fusebell check fusebell` shows it. The package is [linked to the team's account](https://stellar.expert/explorer/testnet/tx/e23c6c74b721a0c6f68c7f29edb475966168d10c455ee7373452ec32cfd60f70) with npm's signature and has a [50 XLM bounty](https://stellar.expert/explorer/testnet/tx/a165ef256db2e6683d24366b6ceca0db1a3f1380314c876f72eb4ad81f43f190). Two of the team's three keys [approved 1.2.0](https://stellar.expert/explorer/testnet/tx/5de08b24ad202c459884e0768efd03153e78cfe39518ff2aaa0e28deae5eb05e) before npm listed it, and [1.1.0](https://stellar.expert/explorer/testnet/tx/76cf80558e579310ce56eeb0745f2d8102ddb26439678a8f471e8d92c6b88e9f) on the [registry of that day](#earlier-registries) |
-| [`fusebell-demo-wallet`](https://www.npmjs.com/package/fusebell-demo-wallet) | Our own package, two of three members approve it | [Linked to the team's account](https://stellar.expert/explorer/testnet/tx/0b81aab81aa399f21ad9eecbcab93d0937928233ef7818ae079fcf5ed157b76f) with npm's signature, [200 XLM bounty](https://stellar.expert/explorer/testnet/tx/33fbe03a3f64a74dc053a3ae5279c4b337021e1d9dcc6c1b2bc185a49a0c52ea). [Version 1.0.5](https://stellar.expert/explorer/testnet/tx/c0138d64cd7ce8b5216de1db1cafd8c0044d1a7a058d679854d7901a258859a5) was approved on the [registry of that day](#earlier-registries) |
-| [`@stellar/stellar-sdk`](https://www.npmjs.com/package/@stellar/stellar-sdk) | A dependency we watch | A false claim against 17.5.0 was refuted with the build record of its own repository, [`3e3b0ba1`](https://stellar.expert/explorer/testnet/tx/3e3b0ba1bbe30ca9ddd43154d45846186fdcc4c5cdf4d78c63764d8b3004c917). Half of the deposit, 25 XLM, went to the bot that brought it and half into the bounty |
-| [`fusebell-demo-dependency`](https://www.npmjs.com/package/fusebell-demo-dependency) | A dependency that only this repository may build | [Registered](https://stellar.expert/explorer/testnet/tx/8e07784865fafb413010babd3a34eafd175aedd920244bf54c344642d9e2d99f) with a [100 XLM bounty](https://stellar.expert/explorer/testnet/tx/4d00457a1cda102120fd0c8762ff258a69c26af2b170e322926e5d9a4781b56e). The release from another repository [was proven](#a-release-from-another-repository) and paid half of it, [`0766f5df`](https://stellar.expert/explorer/testnet/tx/0766f5df76f704b352f06f9fb29fb487e00ebe71a3749ebb5388d5ed0ee4826a) |
+| [`fusebell`](https://www.npmjs.com/package/fusebell) | The CLI | Every version since 1.0.2 was published from [publish.yml](../.github/workflows/publish.yml) with npm's publish record. The latest is 1.2.0. `npx fusebell check fusebell` shows it. The package is [linked to the team's account](https://stellar.expert/explorer/testnet/tx/6d87e592afedab0c7761b9e5c69f244e3650fd0b55821cc1765b00e6004fdfc6) with npm's signature and has a [50 XLM bounty](https://stellar.expert/explorer/testnet/tx/a0317720916612760754239b6be30d596aa77fe82be004a2cf11a52a6b24b6e0). Two of the team's three keys [approved 1.2.0](https://stellar.expert/explorer/testnet/tx/5de08b24ad202c459884e0768efd03153e78cfe39518ff2aaa0e28deae5eb05e) before npm listed it, and [1.1.0](https://stellar.expert/explorer/testnet/tx/76cf80558e579310ce56eeb0745f2d8102ddb26439678a8f471e8d92c6b88e9f), each on the [registry of that day](#earlier-registries) |
+| [`fusebell-demo-wallet`](https://www.npmjs.com/package/fusebell-demo-wallet) | Our own package, two of three members approve it | [Linked to the team's account](https://stellar.expert/explorer/testnet/tx/05c5b6d04026243af5ff954231ecba7a4246929b808a4009198724a78a3cbec0) with npm's signature, [300 XLM bounty](https://stellar.expert/explorer/testnet/tx/24c4938b3a5bb8d96fa870e0e8d8ce08916386b70e05a0faac7ee02f4b537d83). [Version 1.0.5](https://stellar.expert/explorer/testnet/tx/c0138d64cd7ce8b5216de1db1cafd8c0044d1a7a058d679854d7901a258859a5) was approved on the [registry of that day](#earlier-registries) |
+| [`@stellar/stellar-sdk`](https://www.npmjs.com/package/@stellar/stellar-sdk) | A dependency we watch | A false claim against 17.5.0 was refuted with the build record of its own repository, [`30fe8392`](https://stellar.expert/explorer/testnet/tx/30fe83928b1d887980ec9446ce1098cb4320bfabb880454c801d0e67ffa3c812). Half of the deposit, 25 XLM, went to the bot that brought it and half into the bounty |
+| [`fusebell-demo-dependency`](https://www.npmjs.com/package/fusebell-demo-dependency) | A dependency that only this repository may build | [Registered](https://stellar.expert/explorer/testnet/tx/330681544bf2ad09b6d7bfaeecf2070a470462bd76280b821943d982c5f8fb01) with a [100 XLM bounty](https://stellar.expert/explorer/testnet/tx/0ce4240a48e231e2d14a4a55d769d0937cebc5c9a3d2a92874daeff9f0d47bdf). The release from another repository [was proven](#a-release-from-another-repository) and paid half of it, [`40cf90c5`](https://stellar.expert/explorer/testnet/tx/40cf90c51ff407ad1aec1e84beeb7be1dcbd0e7bdc4dfd2ff3bd5e2ae0f01c30) |
+
+Each of the four has a guard, the team's third key, who can raise `panic` alone: [fusebell](https://stellar.expert/explorer/testnet/tx/38880c89aea8b281422935f06cf5ef5e12ba97552bc47b93784cad1179a489fc), [fusebell-demo-wallet](https://stellar.expert/explorer/testnet/tx/e13c214629787641d2a0ddf560d908940c61340cb3036f1effeb44fac8e0beec), [@stellar/stellar-sdk](https://stellar.expert/explorer/testnet/tx/77cc017b6edc7fd89d69ddf545007cf8db01b55b56fe260438a3c8ae676319ec), [fusebell-demo-dependency](https://stellar.expert/explorer/testnet/tx/533433daa1183af52641eb47a7e49f7aefbdd168402274ed24fe065c0da3ddf3).
 
 ## Transactions
 
@@ -27,14 +29,14 @@ The main registry, with its real waiting times: 30 minutes to disprove a claim, 
 <!-- transactions -->
 | What happened | Transaction |
 |---|---|
-| Accounts ready, the theft is still valid | [`654dfaa6`](https://stellar.expert/explorer/testnet/tx/654dfaa6610da266239e010cd2423c479ff8fc470e76a0bbdaa62b1407eb5c72) |
-| npm's real signature on @nx/devkit 21.5.0 claimed | [`ed986140`](https://stellar.expert/explorer/testnet/tx/ed986140b3082cb8e92e5df6b2772def84646709676b9a95c7f610328fc620cb) |
-| Thief's transfer from the vault, refused | [`a92d5c8c`](https://stellar.expert/explorer/testnet/tx/a92d5c8c3ed78c62a9b558170fee12d136a813f9f56bcb726780f9aa04e19cf5) |
-| Same theft without Fusebell, paid | [`8bfb40b7`](https://stellar.expert/explorer/testnet/tx/8bfb40b7d19325d865a7fa014c4352c5f967eb4d51feceb323389dc782ebd705) |
-| Rent to a saved recipient during the lock, paid | [`0d439770`](https://stellar.expert/explorer/testnet/tx/0d439770f748f78f513fb20aa18d65984c1ca805d1ef2f957de7b7ae2f760092) |
-| Claim settled after 30 minutes, bot paid | [`f8a9235f`](https://stellar.expert/explorer/testnet/tx/f8a9235f58710b0e3d86e6435cf5c9515b717c8dbf70316df221edaa9fc11c71) |
-| False claim against a healthy release | [`f690bc49`](https://stellar.expert/explorer/testnet/tx/f690bc491aeef482a2e6e2047e426b809ffe2d94130f2af9f43ba4b7dba1b9b5) |
-| The false claim refuted, half of its deposit in the bounty | [`3e3b0ba1`](https://stellar.expert/explorer/testnet/tx/3e3b0ba1bbe30ca9ddd43154d45846186fdcc4c5cdf4d78c63764d8b3004c917) |
+| Accounts ready, the theft is still valid | [`07b4333e`](https://stellar.expert/explorer/testnet/tx/07b4333e457f2c15b4aac45d1552fdb7f5fc4151d73cb498d15acf422395acc5) |
+| npm's real signature on @nx/devkit 21.5.0 claimed | [`614552e0`](https://stellar.expert/explorer/testnet/tx/614552e036fbf34f051fc65882037f498460b5a22f8179b10886ca29c5b20779) |
+| Thief's transfer from the vault, refused | [`ccbe8c4d`](https://stellar.expert/explorer/testnet/tx/ccbe8c4dde253dc8d97c8af613148939f2b4d8e0eac29ea84e2b2044f5336a58) |
+| Same theft without Fusebell, paid | [`fe2b767c`](https://stellar.expert/explorer/testnet/tx/fe2b767c24147c6c87e2d5b4144b9639be80ea2ece2c19eeb845ad242010c463) |
+| Rent to a saved recipient during the lock, paid | [`75fd3965`](https://stellar.expert/explorer/testnet/tx/75fd3965f2cfb8140be222acae3ead68fb567ec69e80ca85e41bfce1a471bccb) |
+| Claim settled after 30 minutes, bot paid | [`fba83571`](https://stellar.expert/explorer/testnet/tx/fba8357188fbc6ef5b4e8c13b44445f674598df55d6b597f7c35084f9d80e886) |
+| False claim against a healthy release | [`a77aaec5`](https://stellar.expert/explorer/testnet/tx/a77aaec5acde23e84201327cd6749c9691eb039f5b9f48f338ae736de9df1de7) |
+| The false claim refuted, half of its deposit in the bounty | [`30fe8392`](https://stellar.expert/explorer/testnet/tx/30fe83928b1d887980ec9446ce1098cb4320bfabb880454c801d0e67ffa3c812) |
 | Unapproved release of our own package reported | [`3595245c`](https://stellar.expert/explorer/testnet/tx/3595245c1aee72af41723a0ea3995b9ce353c798b142a8c7a585bc4f2ce83465) |
 <!-- /transactions -->
 
@@ -48,9 +50,26 @@ We chose this package because the dependency rule fits it: its last 50 stable re
 
 ### Earlier registries
 
-Contracts here cannot be changed, so a new version is a new contract. Everything proven on an earlier one is still there. The account policy stayed the same contract throughout.
+Contracts here cannot be changed, so a new version is a new contract. Everything proven on an earlier one is still there. The account policy was the same contract, [`CCXZMRZN…`](https://stellar.expert/explorer/testnet/contract/CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX), until 30 December 2026.
 
-**25 and 26 December 2026, [`CDZCVMIA…`](https://stellar.expert/explorer/testnet/contract/CDZCVMIAM7AN5E553H4E2HJQ3BZWZSSXR3EN754HPLMD557ODFZ4LVL2).** Whoever refuted a false claim got the whole deposit. The present one [keeps half of it](decisions/0003-split-deposit.md) for the bounty, so that a false claim always costs something.
+**26 to 30 December 2026, [`CA6DSMFA…`](https://stellar.expert/explorer/testnet/contract/CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU).** The gate could not tell a proven release from a sound one, and one device could not cancel a payment. The [registry and policy of 30 December](decisions/0004-registry-and-policy-of-december-30.md) changed both, and more. The [unapproved release 1.0.6](#our-own-package) was caught here.
+
+| What happened | Transaction |
+|---|---|
+| @nx/devkit 21.5.0 claimed | [`ed986140`](https://stellar.expert/explorer/testnet/tx/ed986140b3082cb8e92e5df6b2772def84646709676b9a95c7f610328fc620cb) |
+| Thief's transfer from the vault, refused | [`a92d5c8c`](https://stellar.expert/explorer/testnet/tx/a92d5c8c3ed78c62a9b558170fee12d136a813f9f56bcb726780f9aa04e19cf5) |
+| Same theft without Fusebell, paid | [`8bfb40b7`](https://stellar.expert/explorer/testnet/tx/8bfb40b7d19325d865a7fa014c4352c5f967eb4d51feceb323389dc782ebd705) |
+| Rent to a saved recipient during the lock, paid | [`0d439770`](https://stellar.expert/explorer/testnet/tx/0d439770f748f78f513fb20aa18d65984c1ca805d1ef2f957de7b7ae2f760092) |
+| Claim settled after 30 minutes, bot paid | [`f8a9235f`](https://stellar.expert/explorer/testnet/tx/f8a9235f58710b0e3d86e6435cf5c9515b717c8dbf70316df221edaa9fc11c71) |
+| False claim against a healthy release, and its refutation | [`f690bc49`](https://stellar.expert/explorer/testnet/tx/f690bc491aeef482a2e6e2047e426b809ffe2d94130f2af9f43ba4b7dba1b9b5), [`3e3b0ba1`](https://stellar.expert/explorer/testnet/tx/3e3b0ba1bbe30ca9ddd43154d45846186fdcc4c5cdf4d78c63764d8b3004c917) |
+| Release 1.0.2 of our demo dependency from another repository: sealed at 22:12:40, claimed at 22:12:50 | [`68069b9e`](https://stellar.expert/explorer/testnet/tx/68069b9e21696a727ed26b35b0d6457039c6a787f2092dd68e86ef0247efd955), [`7fe137d1`](https://stellar.expert/explorer/testnet/tx/7fe137d1f2d83078d463fffdb6aae9949d354084e2581eb6cdfa2e68b8df2d7e) |
+| npm's valid record of that release, refused | [`96c8f82a`](https://stellar.expert/explorer/testnet/tx/96c8f82a1a3414b2fcf693f4a42dbfc4e06ade593091dee64bac6d9e0f7f165a) |
+| That claim settled, bot paid, and the incident closed | [`0766f5df`](https://stellar.expert/explorer/testnet/tx/0766f5df76f704b352f06f9fb29fb487e00ebe71a3749ebb5388d5ed0ee4826a), [`9ee966eb`](https://stellar.expert/explorer/testnet/tx/9ee966eb34aaa360e05d751e79432aa56f9e17d65b36adc36bf14229eb441005) |
+| Version 1.2.0 of our CLI approved | [`5de08b24`](https://stellar.expert/explorer/testnet/tx/5de08b24ad202c459884e0768efd03153e78cfe39518ff2aaa0e28deae5eb05e) |
+| Two announced thefts cancelled, with both devices, and each refused afterwards | [`cd3ead9e`](https://stellar.expert/explorer/testnet/tx/cd3ead9e797e2240b2f9fa0aaa5d6ec2e646b6d92ff43a6a9b380147d3a0056c), [`b1b3ce1b`](https://stellar.expert/explorer/testnet/tx/b1b3ce1bbc83f944c6e2a42f269baab242f0714e14bb9f6d6977d70219e834a9), [`2b3f12c2`](https://stellar.expert/explorer/testnet/tx/2b3f12c2190d1b214dfc56fce02b6f14d65d4b6bb277a5345ca028cbe8f9b02f), [`f4802ae8`](https://stellar.expert/explorer/testnet/tx/f4802ae8fc012db8ad6639bcde3cefcf81ba11fdf5abb855c902c37bd8f5a0bc) |
+| The site's earlier recording, on [`CCZDE43D…`](https://stellar.expert/explorer/testnet/contract/CCZDE43DK5UKEYI7V7EZ4K27PPYMVK3PXF7MZOWVRVSZIXRBUFI6BLCT): bot paid | [`0c092842`](https://stellar.expert/explorer/testnet/tx/0c092842948fa402d97ea00c3561e7afb7251fcc3fe66794a4071e7ff159768b) |
+
+**25 and 26 December 2026, [`CDZCVMIA…`](https://stellar.expert/explorer/testnet/contract/CDZCVMIAM7AN5E553H4E2HJQ3BZWZSSXR3EN754HPLMD557ODFZ4LVL2).** Whoever refuted a false claim got the whole deposit. Every one since [keeps half of it](decisions/0003-split-deposit.md) for the bounty, so that a false claim always costs something.
 
 | What happened | Transaction |
 |---|---|
@@ -94,7 +113,7 @@ Contracts here cannot be changed, so a new version is a new contract. Everything
 
 ## Our own package
 
-[`fusebell-demo-wallet`](https://www.npmjs.com/package/fusebell-demo-wallet) belongs to our team account on Stellar. On 26 December 2026 we published version 1.0.6, which nobody had approved on Stellar, to see what happens. npm listed it at 22:59:43 UTC.
+[`fusebell-demo-wallet`](https://www.npmjs.com/package/fusebell-demo-wallet) belongs to our team account on Stellar. On 26 December 2026 we published version 1.0.6, which nobody had approved on Stellar, to see what happens. The registry was [the one of that day](#earlier-registries). npm listed it at 22:59:43 UTC.
 
 | Time (UTC) | What happened | Transaction |
 |---|---|---|
@@ -106,7 +125,7 @@ Contracts here cannot be changed, so a new version is a new contract. Everything
 | 23:00:30 | The user unlocked the account with two devices | [`98e6f04e`](https://stellar.expert/explorer/testnet/tx/98e6f04e5e756a03a5ebc044be9e4cf89d0042390382f9bba4eb6d4cd9619419) |
 | 23:00:35 | One device can make small payments again | [`0e3275f9`](https://stellar.expert/explorer/testnet/tx/0e3275f93a55b8cf3200c81bd0f2ee0f7e199b0754fcd577ad93bd812a376695) |
 
-**The approved release stayed quiet.** On the [registry before](#earlier-registries), two of the team's three keys had [approved version 1.0.5](https://stellar.expert/explorer/testnet/tx/c0138d64cd7ce8b5216de1db1cafd8c0044d1a7a058d679854d7901a258859a5) on 25 December at 20:39:09. Before each signature, the release was rebuilt from source and compared. npm listed that very file at 23:25:39, long after the approval counted. Both watchers ran again within two minutes and reported `ok`, and the count stayed at one incident.
+**The approved release stayed quiet.** On an [earlier registry](#earlier-registries), two of the team's three keys had [approved version 1.0.5](https://stellar.expert/explorer/testnet/tx/c0138d64cd7ce8b5216de1db1cafd8c0044d1a7a058d679854d7901a258859a5) on 25 December at 20:39:09. Before each signature, the release was rebuilt from source and compared. npm listed that very file at 23:25:39, long after the approval counted. Both watchers ran again within two minutes and reported `ok`, and the count stayed at one incident.
 
 Nobody started the watcher by hand. It wakes once a minute. The clock starts when npm lists the release, the first moment anyone can see it. The account, its user and the thief are ours. `npm run evidence:own -- <version>` records such a run.
 
@@ -128,13 +147,13 @@ The registry does not count it:
 
 | Time (UTC) | What happened | Transaction |
 |---|---|---|
-| 22:12:40 | The watcher's program sealed npm's signature | [`68069b9e`](https://stellar.expert/explorer/testnet/tx/68069b9e21696a727ed26b35b0d6457039c6a787f2092dd68e86ef0247efd955) |
-| 22:12:50 | It claimed the release | [`7fe137d1`](https://stellar.expert/explorer/testnet/tx/7fe137d1f2d83078d463fffdb6aae9949d354084e2581eb6cdfa2e68b8df2d7e) |
-| 22:13:45 | We showed the registry npm's valid record of this release. **Refused**, `InvalidBuildProof` | [`96c8f82a`](https://stellar.expert/explorer/testnet/tx/96c8f82a1a3414b2fcf693f4a42dbfc4e06ade593091dee64bac6d9e0f7f165a) |
-| 22:43:00 | Nobody could refute the claim in 30 minutes, and the bot was paid 50 XLM | [`0766f5df`](https://stellar.expert/explorer/testnet/tx/0766f5df76f704b352f06f9fb29fb487e00ebe71a3749ebb5388d5ed0ee4826a) |
-| 22:43:05 | The team's account closed the incident | [`9ee966eb`](https://stellar.expert/explorer/testnet/tx/9ee966eb34aaa360e05d751e79432aa56f9e17d65b36adc36bf14229eb441005) |
+| 19:43:07 | The watcher's program sealed npm's signature | [`58df08ec`](https://stellar.expert/explorer/testnet/tx/58df08ec6119e9778206fbd1ce64787fdb87006226ae491bd4ce6ff2dc340623) |
+| 19:43:17 | It claimed the release | [`c9df6251`](https://stellar.expert/explorer/testnet/tx/c9df6251a2154a1f9d3ef720b508ae866a24a0833491645f68b9ee0ac2d3562b) |
+| 19:43:27 | We showed the registry npm's valid record of this release. **Refused**, `InvalidBuildProof` | [`7c052f28`](https://stellar.expert/explorer/testnet/tx/7c052f28fe8461abc9ef1359c05a0bb900d52d4b77be66b0e98b9434770f8446) |
+| 20:13:22 | Nobody could refute the claim in 30 minutes, and the bot was paid 50 XLM | [`40cf90c5`](https://stellar.expert/explorer/testnet/tx/40cf90c51ff407ad1aec1e84beeb7be1dcbd0e7bdc4dfd2ff3bd5e2ae0f01c30) |
+| 20:13:27 | The team's account closed the incident | [`8e32214c`](https://stellar.expert/explorer/testnet/tx/8e32214ce0c37ef101a619e4723c20357138b5591c18bdea711301613b46809b) |
 
-This is the present registry on 26 December 2026. The team registered the package with every version but 1.0.2 as known, and we ran the watcher's program once with a new account. On the day of the release, the [registry before it](#earlier-registries) had come to the same result: the hosted watcher claimed 1.0.2 by itself, 2 minutes and 7 seconds after npm listed it. It wakes once a minute, and it leaves npm a minute to show a build record first.
+This is the present registry on 30 December 2026. The team registered the package with every version but 1.0.2 as known, and we ran the watcher's program once with a new account. Two [earlier registries](#earlier-registries) had come to the same result. On the day of the release, the hosted watcher claimed 1.0.2 by itself, 2 minutes and 7 seconds after npm listed it. Back then it woke once a minute, and it left npm a minute to show a build record first. Now a foreign record is claimed at once.
 
 **The release from the right repository stayed quiet.** Version 1.0.1 was [built in `taqume/fusebell`](https://github.com/taqume/fusebell/actions/runs/51866281703), and npm listed it at 23:48:44. The [second watcher](https://github.com/taqume/fusebell/actions/runs/51866777814) read its record and found it in order. Nobody claimed it.
 
@@ -158,20 +177,20 @@ Row 15 of `npm run judge` plays it with new accounts and short waiting times. Th
 
 ## A cancelled payment
 
-A thief with one device may announce a large payment, because announcing pays nothing. The owner sees it waiting and takes it back with both devices. On 26 December 2026 we tried it on the main policy contract with [a new account](https://stellar.expert/explorer/testnet/contract/CCWMWVHBXFLGBPXCHMFAPWQICZTBKUMHJUAVK554L6XHSZHNYR6JI4RY), whose queue waits 15 seconds instead of 24 hours. Each theft was signed while it was valid and sent after the cancellation.
+A thief with one device may announce a large payment, because announcing pays nothing. The owner sees it waiting and takes it back with one device, because [the thief may hold the other](decisions/0004-registry-and-policy-of-december-30.md). On 30 December 2026 we tried it on the main policy contract with [a new account](https://stellar.expert/explorer/testnet/contract/CDWNJBMMTYWKIXSGRKP3USEMUUVUN7HW4KLILLA2RE54276YEJRYMVDV), whose queue waits 15 seconds instead of 24 hours. Each theft was signed while it was valid and sent after the cancellation.
 
 | Time (UTC) | What happened | Transaction |
 |---|---|---|
-| 22:11:25 | The thief announced 1,000 XLM with the stolen device | [`48a6cef9`](https://stellar.expert/explorer/testnet/tx/48a6cef9008b3fff182c1638bb5e899c8de050a66801d3a7ce33258c70f09590) |
-| 22:11:30 | The thief announced 3,000 XLM | [`422cbfe0`](https://stellar.expert/explorer/testnet/tx/422cbfe0d3bd29f467a7fd24fd98437ef6f56538ceb338d71cebf679bafbde2c) |
-| 22:11:55 | The waiting time was over. The user cancelled the first payment with two devices | [`cd3ead9e`](https://stellar.expert/explorer/testnet/tx/cd3ead9e797e2240b2f9fa0aaa5d6ec2e646b6d92ff43a6a9b380147d3a0056c) |
-| 22:12:00 | The thief sent it. **Refused**, `NotQueued` | [`b1b3ce1b`](https://stellar.expert/explorer/testnet/tx/b1b3ce1bbc83f944c6e2a42f269baab242f0714e14bb9f6d6977d70219e834a9) |
-| 22:12:05 | The user cancelled everything that still waited, with one call and two devices | [`2b3f12c2`](https://stellar.expert/explorer/testnet/tx/2b3f12c2190d1b214dfc56fce02b6f14d65d4b6bb277a5345ca028cbe8f9b02f) |
-| 22:12:10 | The thief sent the second payment. **Refused**, `NotQueued` | [`f4802ae8`](https://stellar.expert/explorer/testnet/tx/f4802ae8fc012db8ad6639bcde3cefcf81ba11fdf5abb855c902c37bd8f5a0bc) |
+| 19:41:47 | The thief announced 1,000 XLM with the stolen device | [`dc3cf5dc`](https://stellar.expert/explorer/testnet/tx/dc3cf5dcdabdebab6d89191a7e708cbcac2e840c06c60b1f288343a3af592233) |
+| 19:41:52 | The thief announced 3,000 XLM | [`f815cd3d`](https://stellar.expert/explorer/testnet/tx/f815cd3d4b5babf0768d0bd077da4d3109f3c4ac41e763a9ae525d824f760144) |
+| 19:42:17 | The waiting time was over. The user cancelled the first payment with the other device alone | [`4dae5ee7`](https://stellar.expert/explorer/testnet/tx/4dae5ee79fd6d0d9895aed1ef564a009e34213ed2fcbea195f7b9fd21bca5f03) |
+| 19:42:22 | The thief sent it. **Refused**, `NotQueued` | [`0726ad46`](https://stellar.expert/explorer/testnet/tx/0726ad46734508104fe9e80f44a36d8666207d9ee161665ca90669aadf9e08f2) |
+| 19:42:27 | The user cancelled everything that still waited, with one call and two devices | [`74b88bec`](https://stellar.expert/explorer/testnet/tx/74b88becdbb0b5d917de5f3d00fb1eeec3412366b54d3f6b204623378177d237) |
+| 19:42:32 | The thief sent the second payment. **Refused**, `NotQueued` | [`5276890e`](https://stellar.expert/explorer/testnet/tx/5276890e3172176084e0966280bb880051d68f573e5b449877e98379d2ffa8d2) |
 
-With the policy of that day, one device alone could not cancel: the contract refused it before sending, `SecondDeviceRequired`. Now one is enough, [and this is why](decisions/0004-registry-and-policy-of-december-30.md). `npm run evidence:cancel` repeats all of it. An [earlier run](https://stellar.expert/explorer/testnet/tx/19d1875b903dceee6b97774b2aaabc33aae2ea0016b39e7d178b73e5b64ed9a1) the same day ended the same way.
+`npm run evidence:cancel` repeats all of it. The policy before it asked for both devices to cancel. [That run](#earlier-registries) and an [earlier one](https://stellar.expert/explorer/testnet/tx/19d1875b903dceee6b97774b2aaabc33aae2ea0016b39e7d178b73e5b64ed9a1), both on 26 December, ended the same way.
 
-The live site does the same with a visitor's keys. In [this vault](https://stellar.expert/explorer/testnet/contract/CDRZ7PH5K2WQG3IFT7TKRWU7C24ZDETMTAEWZT5FWZTQFFJQULLPU6GN), a test key in Varial's place announced [one payment](https://stellar.expert/explorer/testnet/tx/70e54af208b5ba9e32446d01eb1407ab50bf8c56a6e52b11b9bc8364cb4c2410) and [another](https://stellar.expert/explorer/testnet/tx/cb6fe3fd739d47b45ff3723b9770813ba9f3607a67d9c47ead2c649bcb12c31d). A browser's test authenticator held the passkey. Then both devices cancelled [the first](https://stellar.expert/explorer/testnet/tx/b42353de1cb9c438f8e8741f28f8d9d685b58f8be7b28744ff652ecd7f837ea9) and [everything left](https://stellar.expert/explorer/testnet/tx/ab32d166093ba06d19a1d537b01d76c43f63c0cef0fd7fb8ab1a1aef65e0d0a3) through the separate approval page.
+The live site did the same with a visitor's keys on 26 December. In [this vault](https://stellar.expert/explorer/testnet/contract/CDRZ7PH5K2WQG3IFT7TKRWU7C24ZDETMTAEWZT5FWZTQFFJQULLPU6GN), a test key in Varial's place announced [one payment](https://stellar.expert/explorer/testnet/tx/70e54af208b5ba9e32446d01eb1407ab50bf8c56a6e52b11b9bc8364cb4c2410) and [another](https://stellar.expert/explorer/testnet/tx/cb6fe3fd739d47b45ff3723b9770813ba9f3607a67d9c47ead2c649bcb12c31d). A browser's test authenticator held the passkey. Then both devices cancelled [the first](https://stellar.expert/explorer/testnet/tx/b42353de1cb9c438f8e8741f28f8d9d685b58f8be7b28744ff652ecd7f837ea9) and [everything left](https://stellar.expert/explorer/testnet/tx/ab32d166093ba06d19a1d537b01d76c43f63c0cef0fd7fb8ab1a1aef65e0d0a3) through the separate approval page.
 
 ## A Smart Account Kit wallet
 
@@ -189,7 +208,7 @@ The live site does the same with a visitor's keys. In [this vault](https://stell
 
 ## Cost
 
-This proof took three transactions: 0.0007 XLM to seal it, 0.0347 to claim and 0.0155 to settle, together 0.05 XLM. The bot sent the first two. Anyone may send the last one, and here another account did. The bot got its deposit back and 50 XLM as the bounty.
+This proof took three transactions: 0.0009 XLM to seal it, 0.0696 to claim and 0.0334 to settle, together 0.10 XLM. The bot sent the first two. Anyone may send the last one, and here another account did. The bot got its deposit back and 50 XLM as the bounty.
 
 ## Signatures
 

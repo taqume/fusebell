@@ -1,15 +1,15 @@
 {
-  "registry": "CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU",
-  "policy": "CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX",
+  "registry": "CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R",
+  "policy": "CBH46K5V4FYFTU2DBV67DNFIAN7WQON3HL3546WA2PSGXCM3JB7IGVSV",
   "transactions": {
-    "ready": "654dfaa6610da266239e010cd2423c479ff8fc470e76a0bbdaa62b1407eb5c72",
-    "claimed": "ed986140b3082cb8e92e5df6b2772def84646709676b9a95c7f610328fc620cb",
-    "falseClaim": "f690bc491aeef482a2e6e2047e426b809ffe2d94130f2af9f43ba4b7dba1b9b5",
-    "rent": "0d439770f748f78f513fb20aa18d65984c1ca805d1ef2f957de7b7ae2f760092",
-    "refused": "a92d5c8c3ed78c62a9b558170fee12d136a813f9f56bcb726780f9aa04e19cf5",
-    "stolen": "8bfb40b7d19325d865a7fa014c4352c5f967eb4d51feceb323389dc782ebd705",
-    "refuted": "3e3b0ba1bbe30ca9ddd43154d45846186fdcc4c5cdf4d78c63764d8b3004c917",
-    "settled": "f8a9235f58710b0e3d86e6435cf5c9515b717c8dbf70316df221edaa9fc11c71"
+    "ready": "07b4333e457f2c15b4aac45d1552fdb7f5fc4151d73cb498d15acf422395acc5",
+    "falseClaim": "a77aaec5acde23e84201327cd6749c9691eb039f5b9f48f338ae736de9df1de7",
+    "claimed": "614552e036fbf34f051fc65882037f498460b5a22f8179b10886ca29c5b20779",
+    "refused": "ccbe8c4dde253dc8d97c8af613148939f2b4d8e0eac29ea84e2b2044f5336a58",
+    "stolen": "fe2b767c24147c6c87e2d5b4144b9639be80ea2ece2c19eeb845ad242010c463",
+    "refuted": "30fe83928b1d887980ec9446ce1098cb4320bfabb880454c801d0e67ffa3c812",
+    "rent": "75fd3965f2cfb8140be222acae3ead68fb567ec69e80ca85e41bfce1a471bccb",
+    "settled": "fba8357188fbc6ef5b4e8c13b44445f674598df55d6b597f7c35084f9d80e886"
   },
   "team": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
   "incidents": [
@@ -89,10 +89,24 @@
       "version": "1.0.6",
       "at": "2026-12-26T23:00:10.000Z",
       "hash": "3595245c1aee72af41723a0ea3995b9ce353c798b142a8c7a585bc4f2ce83465"
+    },
+    {
+      "registry": "CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R",
+      "package": "@nx/devkit",
+      "version": "21.5.0",
+      "at": "2026-12-30T20:10:02.000Z",
+      "hash": "fba8357188fbc6ef5b4e8c13b44445f674598df55d6b597f7c35084f9d80e886"
+    },
+    {
+      "registry": "CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R",
+      "package": "fusebell-demo-dependency",
+      "version": "1.0.2",
+      "at": "2026-12-30T20:13:22.000Z",
+      "hash": "40cf90c51ff407ad1aec1e84beeb7be1dcbd0e7bdc4dfd2ff3bd5e2ae0f01c30"
     }
   ],
   "measured": {
-    "reportFee": "0.05",
+    "reportFee": "0.10",
     "genuine": {
       "accepted": 2016,
       "tested": 2016
@@ -133,47 +147,6 @@
       "rent": "f6f5a60457158da2a563b3dd0e7ae92910115d10be699331cd80c30e84bb7392",
       "unlocked": "98e6f04e5e756a03a5ebc044be9e4cf89d0042390382f9bba4eb6d4cd9619419",
       "after": "0e3275f93a55b8cf3200c81bd0f2ee0f7e199b0754fcd577ad93bd812a376695"
-    }
-  },
-  "otherRepository": {
-    "registry": "CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU",
-    "name": "fusebell-demo-dependency",
-    "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
-    "version": "1.0.2",
-    "integrity": "sha512-VBRpFBgsDSghENEzw9NKYf21yogD02W4h8H77/u7/V1Wwrqc3ioCaIUHBs0r8D+wUaNdybycc8C83MFO9GDh4Q==",
-    "repository": {
-      "allowed": "1509269999",
-      "builtBy": "1511920610"
-    },
-    "hunter": "GDDHLONNTEWCLQGSPH6WWMWTNODKBWGNVHX4FY6DRLNH6ADB2JAPNJLT",
-    "seal": "68069b9e21696a727ed26b35b0d6457039c6a787f2092dd68e86ef0247efd955",
-    "claimed": "7fe137d1f2d83078d463fffdb6aae9949d354084e2581eb6cdfa2e68b8df2d7e",
-    "recordRefused": "96c8f82a1a3414b2fcf693f4a42dbfc4e06ade593091dee64bac6d9e0f7f165a",
-    "settled": "0766f5df76f704b352f06f9fb29fb487e00ebe71a3749ebb5388d5ed0ee4826a",
-    "cleared": "9ee966eb34aaa360e05d751e79432aa56f9e17d65b36adc36bf14229eb441005",
-    "publishedAt": "2026-12-25T23:54:02.435Z",
-    "claimedAt": "2026-12-26T22:12:50.000Z",
-    "settledAt": "2026-12-26T22:43:00.000Z"
-  },
-  "cancelled": {
-    "vault": "CCWMWVHBXFLGBPXCHMFAPWQICZTBKUMHJUAVK554L6XHSZHNYR6JI4RY",
-    "recordedAt": "2026-12-26T22:12:11.473Z",
-    "transactions": {
-      "queued": "48a6cef9008b3fff182c1638bb5e899c8de050a66801d3a7ce33258c70f09590",
-      "queuedOther": "422cbfe0d3bd29f467a7fd24fd98437ef6f56538ceb338d71cebf679bafbde2c",
-      "cancelled": "cd3ead9e797e2240b2f9fa0aaa5d6ec2e646b6d92ff43a6a9b380147d3a0056c",
-      "refused": "b1b3ce1bbc83f944c6e2a42f269baab242f0714e14bb9f6d6977d70219e834a9",
-      "cancelledAll": "2b3f12c2190d1b214dfc56fce02b6f14d65d4b6bb277a5345ca028cbe8f9b02f",
-      "refusedOther": "f4802ae8fc012db8ad6639bcde3cefcf81ba11fdf5abb855c902c37bd8f5a0bc"
-    },
-    "site": {
-      "vault": "CDRZ7PH5K2WQG3IFT7TKRWU7C24ZDETMTAEWZT5FWZTQFFJQULLPU6GN",
-      "transactions": {
-        "queued": "70e54af208b5ba9e32446d01eb1407ab50bf8c56a6e52b11b9bc8364cb4c2410",
-        "queuedOther": "cb6fe3fd739d47b45ff3723b9770813ba9f3607a67d9c47ead2c649bcb12c31d",
-        "cancelled": "b42353de1cb9c438f8e8741f28f8d9d685b58f8be7b28744ff652ecd7f837ea9",
-        "cancelledAll": "ab32d166093ba06d19a1d537b01d76c43f63c0cef0fd7fb8ab1a1aef65e0d0a3"
-      }
     }
   },
   "earlier": [
@@ -302,6 +275,88 @@
         "claimedAt": "2026-12-25T23:56:09.000Z",
         "settledAt": "2026-12-26T00:26:19.000Z"
       }
+    },
+    {
+      "registry": "CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU",
+      "policy": "CCXZMRZNEOGCI75AUNRUTOSZP4NRYK4LICYFMKGWA4SKMGHODOMAEQCX",
+      "demoVault": "CANIORC6D2EBTEHGBEUHFPN3CECO3U4XZDRXXHPTFIUCAVEULSHPCPV7",
+      "transactions": {
+        "ready": "654dfaa6610da266239e010cd2423c479ff8fc470e76a0bbdaa62b1407eb5c72",
+        "claimed": "ed986140b3082cb8e92e5df6b2772def84646709676b9a95c7f610328fc620cb",
+        "falseClaim": "f690bc491aeef482a2e6e2047e426b809ffe2d94130f2af9f43ba4b7dba1b9b5",
+        "rent": "0d439770f748f78f513fb20aa18d65984c1ca805d1ef2f957de7b7ae2f760092",
+        "refused": "a92d5c8c3ed78c62a9b558170fee12d136a813f9f56bcb726780f9aa04e19cf5",
+        "stolen": "8bfb40b7d19325d865a7fa014c4352c5f967eb4d51feceb323389dc782ebd705",
+        "refuted": "3e3b0ba1bbe30ca9ddd43154d45846186fdcc4c5cdf4d78c63764d8b3004c917",
+        "settled": "f8a9235f58710b0e3d86e6435cf5c9515b717c8dbf70316df221edaa9fc11c71"
+      },
+      "recordedAt": "2026-12-26T22:09:16.440Z",
+      "ownPackage": {
+        "registry": "CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU",
+        "name": "fusebell-demo-wallet",
+        "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
+        "version": "1.0.6",
+        "integrity": "sha512-Ld7vdP26oXk8taFUshbIocJIP/87Ng92w//7qkWW/cMeU/pIivR7WWBxDoaJ1IekwW7D//4+Z35aiWRCYDThQA==",
+        "signature": "92ad95d9a3918ffd5e08c4b777f5db00d3af718d1c90e37902ab1eb5398745633df4d8131b77a8a64db8b18bf1391b175b96e1000b395ff0338c83c8a26e8905",
+        "hunter": "GA3AXRQUKMN6KCGTWIN7TMO3NI33SXPCSS72DWEDUAEHWZ5KPBOXWWOA",
+        "seal": "e0f1b2202b428261a34d3aa9520bd6c609be1cad0914c9c66e21608ce97157fb",
+        "transaction": "3595245c1aee72af41723a0ea3995b9ce353c798b142a8c7a585bc4f2ce83465",
+        "cleared": "bea29b909ceb5c884489eb74a0932eb362d059b1a3526949dbffba2fc112c2d3",
+        "publishedAt": "2026-12-26T22:59:43.270Z",
+        "sealedAt": "2026-12-26T23:00:00.000Z",
+        "reportedAt": "2026-12-26T23:00:10.000Z",
+        "seconds": 27,
+        "account": {
+          "vault": "CDQAGDOKBEPG7EXNWWTHLR3X7I4L44ABHMS6BKNRU335SQAFESUMLQT5",
+          "before": "3531e95c01ad2143bab8642d1213eae5db76a44d39583a229d893312e8258408",
+          "refused": "73accb3a37a5794a53f99b7c366c10db907e3ced5de4fe1cecf51ecf30fe7d25",
+          "refusedAt": "2026-12-26T23:00:15.000Z",
+          "rent": "f6f5a60457158da2a563b3dd0e7ae92910115d10be699331cd80c30e84bb7392",
+          "unlocked": "98e6f04e5e756a03a5ebc044be9e4cf89d0042390382f9bba4eb6d4cd9619419",
+          "after": "0e3275f93a55b8cf3200c81bd0f2ee0f7e199b0754fcd577ad93bd812a376695"
+        }
+      },
+      "otherRepository": {
+        "registry": "CA6DSMFAIXCK5BXUB6OOU5LULWIJNV3R2XXUEIN27D4RO5WEF6C2QTVU",
+        "name": "fusebell-demo-dependency",
+        "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
+        "version": "1.0.2",
+        "integrity": "sha512-VBRpFBgsDSghENEzw9NKYf21yogD02W4h8H77/u7/V1Wwrqc3ioCaIUHBs0r8D+wUaNdybycc8C83MFO9GDh4Q==",
+        "repository": {
+          "allowed": "1509269999",
+          "builtBy": "1511920610"
+        },
+        "hunter": "GDDHLONNTEWCLQGSPH6WWMWTNODKBWGNVHX4FY6DRLNH6ADB2JAPNJLT",
+        "seal": "68069b9e21696a727ed26b35b0d6457039c6a787f2092dd68e86ef0247efd955",
+        "claimed": "7fe137d1f2d83078d463fffdb6aae9949d354084e2581eb6cdfa2e68b8df2d7e",
+        "recordRefused": "96c8f82a1a3414b2fcf693f4a42dbfc4e06ade593091dee64bac6d9e0f7f165a",
+        "settled": "0766f5df76f704b352f06f9fb29fb487e00ebe71a3749ebb5388d5ed0ee4826a",
+        "cleared": "9ee966eb34aaa360e05d751e79432aa56f9e17d65b36adc36bf14229eb441005",
+        "publishedAt": "2026-12-25T23:54:02.435Z",
+        "claimedAt": "2026-12-26T22:12:50.000Z",
+        "settledAt": "2026-12-26T22:43:00.000Z"
+      },
+      "cancelled": {
+        "vault": "CCWMWVHBXFLGBPXCHMFAPWQICZTBKUMHJUAVK554L6XHSZHNYR6JI4RY",
+        "recordedAt": "2026-12-26T22:12:11.473Z",
+        "transactions": {
+          "queued": "48a6cef9008b3fff182c1638bb5e899c8de050a66801d3a7ce33258c70f09590",
+          "queuedOther": "422cbfe0d3bd29f467a7fd24fd98437ef6f56538ceb338d71cebf679bafbde2c",
+          "cancelled": "cd3ead9e797e2240b2f9fa0aaa5d6ec2e646b6d92ff43a6a9b380147d3a0056c",
+          "refused": "b1b3ce1bbc83f944c6e2a42f269baab242f0714e14bb9f6d6977d70219e834a9",
+          "cancelledAll": "2b3f12c2190d1b214dfc56fce02b6f14d65d4b6bb277a5345ca028cbe8f9b02f",
+          "refusedOther": "f4802ae8fc012db8ad6639bcde3cefcf81ba11fdf5abb855c902c37bd8f5a0bc"
+        },
+        "site": {
+          "vault": "CDRZ7PH5K2WQG3IFT7TKRWU7C24ZDETMTAEWZT5FWZTQFFJQULLPU6GN",
+          "transactions": {
+            "queued": "70e54af208b5ba9e32446d01eb1407ab50bf8c56a6e52b11b9bc8364cb4c2410",
+            "queuedOther": "cb6fe3fd739d47b45ff3723b9770813ba9f3607a67d9c47ead2c649bcb12c31d",
+            "cancelled": "b42353de1cb9c438f8e8741f28f8d9d685b58f8be7b28744ff652ecd7f837ea9",
+            "cancelledAll": "ab32d166093ba06d19a1d537b01d76c43f63c0cef0fd7fb8ab1a1aef65e0d0a3"
+          }
+        }
+      }
     }
   ],
   "packages": [
@@ -332,6 +387,38 @@
       "address": "GD6CDESDHVPVLAOS75PYBQ7TTW7FDBQL62VP55CIDKFGUCNSJWHERANS"
     }
   ],
-  "demoVault": "CANIORC6D2EBTEHGBEUHFPN3CECO3U4XZDRXXHPTFIUCAVEULSHPCPV7",
-  "recordedAt": "2026-12-26T22:09:16.440Z"
+  "demoVault": "CAVAVASIBZVBCFC2FOSAPDYALVNPSV3WXQQLQ3TP7JTLTAESYQTRERYU",
+  "recordedAt": "2026-12-30T20:10:08.275Z",
+  "cancelled": {
+    "vault": "CDWNJBMMTYWKIXSGRKP3USEMUUVUN7HW4KLILLA2RE54276YEJRYMVDV",
+    "recordedAt": "2026-12-30T19:42:33.092Z",
+    "transactions": {
+      "queued": "dc3cf5dcdabdebab6d89191a7e708cbcac2e840c06c60b1f288343a3af592233",
+      "queuedOther": "f815cd3d4b5babf0768d0bd077da4d3109f3c4ac41e763a9ae525d824f760144",
+      "cancelled": "4dae5ee79fd6d0d9895aed1ef564a009e34213ed2fcbea195f7b9fd21bca5f03",
+      "refused": "0726ad46734508104fe9e80f44a36d8666207d9ee161665ca90669aadf9e08f2",
+      "cancelledAll": "74b88becdbb0b5d917de5f3d00fb1eeec3412366b54d3f6b204623378177d237",
+      "refusedOther": "5276890e3172176084e0966280bb880051d68f573e5b449877e98379d2ffa8d2"
+    }
+  },
+  "otherRepository": {
+    "name": "fusebell-demo-dependency",
+    "owner": "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
+    "version": "1.0.2",
+    "integrity": "sha512-VBRpFBgsDSghENEzw9NKYf21yogD02W4h8H77/u7/V1Wwrqc3ioCaIUHBs0r8D+wUaNdybycc8C83MFO9GDh4Q==",
+    "repository": {
+      "allowed": "1509269999",
+      "builtBy": "1511920610"
+    },
+    "registry": "CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R",
+    "hunter": "GAIGPFRVKXV36TACC73U4OBAQBWW5SEFY4LR7LZ75N7H365SI2OAX34U",
+    "seal": "58df08ec6119e9778206fbd1ce64787fdb87006226ae491bd4ce6ff2dc340623",
+    "claimed": "c9df6251a2154a1f9d3ef720b508ae866a24a0833491645f68b9ee0ac2d3562b",
+    "recordRefused": "7c052f28fe8461abc9ef1359c05a0bb900d52d4b77be66b0e98b9434770f8446",
+    "settled": "40cf90c51ff407ad1aec1e84beeb7be1dcbd0e7bdc4dfd2ff3bd5e2ae0f01c30",
+    "cleared": "8e32214ce0c37ef101a619e4723c20357138b5591c18bdea711301613b46809b",
+    "publishedAt": "2026-12-25T23:54:02.435Z",
+    "claimedAt": "2026-12-30T19:43:17.000Z",
+    "settledAt": "2026-12-30T20:13:22.000Z"
+  }
 }
