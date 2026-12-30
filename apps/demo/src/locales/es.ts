@@ -117,8 +117,8 @@ export const es: Record<Message, string> = {
     "La ejecución en vivo se detuvo. {reason} La grabación funciona sin la red.",
 
   "seconds from release to proof": "segundos de la publicación a la prueba",
-  "Nobody had approved this release of our own demo package. The watcher wakes once a minute, and nobody started it by hand.":
-    "Nadie había aprobado esta versión de nuestro propio paquete de prueba. El vigilante despierta una vez por minuto y nadie lo inició a mano.",
+  "Nobody had approved this release of our own demo package. The watcher wakes as soon as npm lists a release, and nobody started it by hand.":
+    "Nadie había aprobado esta versión de nuestro propio paquete de prueba. El vigilante despierta en cuanto npm publica una versión y nadie lo inició a mano.",
   "Play it in real time": "Verlo a velocidad real",
   "See the report on Stellar": "Ver la denuncia en Stellar",
   "npm lists the release": "npm publica la versión",

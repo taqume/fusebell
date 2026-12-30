@@ -117,8 +117,8 @@ export const tr = {
 
   // The report on our own package
   "seconds from release to proof": "saniyede sürümden kanıta",
-  "Nobody had approved this release of our own demo package. The watcher wakes once a minute, and nobody started it by hand.":
-    "Kendi deneme paketimizin bu sürümünü kimse onaylamamıştı. Gözcü dakikada bir uyanır, onu elle başlatan da olmadı.",
+  "Nobody had approved this release of our own demo package. The watcher wakes as soon as npm lists a release, and nobody started it by hand.":
+    "Kendi deneme paketimizin bu sürümünü kimse onaylamamıştı. Gözcü, npm bir sürümü listeler listelemez uyanır, onu elle başlatan da olmadı.",
   "Play it in real time": "Gerçek hızında oynat",
   "See the report on Stellar": "Bildirimi Stellar'da gör",
   "npm lists the release": "Sürüm npm'de görünür",
