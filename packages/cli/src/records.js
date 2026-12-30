@@ -6,8 +6,10 @@ import {
   readRecord,
   registry,
   sendCall,
+  utf8,
 } from "#core";
 import { connect, folderStore, tick } from "#watcher";
+import { checkClear, checkKey, checkRetirement, checkRevocation, findNewKeys } from "./checks.js";
 import { choosePackage, loadKey, network, readProject, server } from "./project.js";
 import { depositCommand, explain, missingFunds, packageArguments, propose } from "./team.js";
 import { clean, formatAmount, parseAmount, print, toJson, transactionLink } from "./text.js";
@@ -15,18 +17,51 @@ import { clean, formatAmount, parseAmount, print, toJson, transactionLink } from
 const EVIDENCE_FOLDER = ".fusebell/evidence";
 const ROUND_SECONDS = 10;
 
-export async function status() {
+/** Exits with 1 while an incident is open. */
+export async function status({ json } = {}) {
   const project = readProject();
-  for (const chosen of project.packages) {
-    const ref = { name: chosen.name, owner: project.team };
-    print(...describeRecord(chosen, await readRecord(server, project.registry, ref)));
-  }
-  for (const watcher of project.watchers) {
-    const beat = await readHeartbeat(server, watcher);
+  const packages = await Promise.all(
+    project.packages.map(async (chosen) => {
+      const ref = { name: chosen.name, owner: project.team };
+      return { chosen, record: await readRecord(server, project.registry, ref) };
+    }),
+  );
+  const watchers = await Promise.all(
+    project.watchers.map(async (address) => ({ address, beat: await readHeartbeat(server, address) })),
+  );
+  if (packages.some(({ record }) => record?.open)) process.exitCode = 1;
+  if (json) return void console.log(toJson(summarise(packages, watchers), 2));
+  for (const { chosen, record } of packages) print(...describeRecord(chosen, record));
+  for (const { address, beat } of watchers) {
     const age = beat && Math.round((Date.now() - beat.at) / 1_000);
-    print(`watcher ${watcher}`, beat ? `  ${beat.status}, ${age} seconds ago` : "  no sign of life");
+    print(`watcher ${address}`, beat ? `  ${beat.status}, ${age} seconds ago` : "  no sign of life");
   }
 }
+
+/** The output of `status --json`. Amounts are XLM, as text. */
+export const summarise = (packages, watchers) => ({
+  packages: packages.map(({ chosen: { name, rule }, record }) => ({
+    name,
+    rule,
+    registered: Boolean(record),
+    ...(record && {
+      open: record.open,
+      incidents: record.count,
+      pendingClaims: record.pending,
+      bounty: formatAmount(record.pot),
+      perIncident: formatAmount(record.fee),
+      leaving: record.leaving && isoTime(record.leaving),
+      retired: record.retired,
+      addedKeys: record.extraKeys.length,
+      addedLogs: record.extraLogs.length,
+    }),
+  })),
+  watchers: watchers.map(({ address, beat }) => ({
+    address,
+    status: beat?.status ?? null,
+    at: beat?.at.toISOString() ?? null,
+  })),
+});
 
 const isoTime = (seconds) => new Date(seconds * 1_000).toISOString();
 
@@ -120,7 +155,7 @@ export async function collect() {
   print(`Your bounty is paid: ${link}`);
 }
 
-/** `clear`, `leave` and `withdraw`: team calls without further arguments. */
+/** `leave` and `withdraw`: team calls without further arguments or checks. */
 export async function teamCall(method, name) {
   const project = readProject();
   await propose(project, method, packageArguments(project, choosePackage(project, name)));
@@ -144,4 +179,44 @@ export async function guards(addresses, name) {
   const project = readProject();
   const chosen = choosePackage(project, name);
   await propose(project, "guards", { ...packageArguments(project, chosen), list: addresses });
+}
+
+/** The calls below show the same lines to the member who prepares them and to the one who signs. */
+
+export async function clear(name) {
+  const project = readProject();
+  const chosen = choosePackage(project, name);
+  print(...(await checkClear(project, chosen.name)), "");
+  await propose(project, "clear", packageArguments(project, chosen));
+}
+
+/** Ends the rule for a dependency. */
+export async function retire(name) {
+  const project = readProject();
+  const chosen = choosePackage(project, name);
+  print(...(await checkRetirement(project, chosen.name)), "");
+  await propose(project, "retire", packageArguments(project, chosen));
+}
+
+/** Takes the approval of one version back. */
+export async function revoke(version, name) {
+  const project = readProject();
+  const chosen = choosePackage(project, name);
+  print(...(await checkRevocation(project, chosen.name, version)), "");
+  await propose(project, "revoke", { ...packageArguments(project, chosen), version: utf8(version) });
+}
+
+/** Adds the key that npm signs with now, after npm changed it. */
+export async function addKey(name) {
+  const project = readProject();
+  const chosen = choosePackage(project, name);
+  const [found, ...others] = await findNewKeys(project, chosen.name);
+  if (!found) {
+    print(`The record of ${chosen.name} knows every key that npm signs with`);
+    return;
+  }
+  print(...(await checkKey(found.point)));
+  if (others.length) print("npm lists another new key. Run this again once the first one is added.");
+  print("");
+  await propose(project, "add_key", { ...packageArguments(project, chosen), key: found.point });
 }

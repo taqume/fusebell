@@ -5,7 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { integrityOf } from "../src/tarball.js";
 import { findHosts, installCommands, namesHost } from "../src/release.js";
+import { teamCall, team } from "./team.js";
+import { runCli } from "./world.js";
 
 const bin = fileURLToPath(new URL("../bin/fusebell.js", import.meta.url));
 const npmAnswers = new URL("fake-npm.js", import.meta.url).href;
@@ -45,6 +48,7 @@ function commitPackage(t, scripts, { npmrc, pack = ["--ignore-scripts"] } = {}) 
   run("npm", "pack", "--silent", ...pack);
   // npm 10 runs `prepare` even so. Only what the review runs counts.
   rmSync(ran, { force: true });
+  const inWorld = (args, options) => runCli(t, args, { cwd: source, ...options });
   const approve = (...options) =>
     spawnSync(
       process.execPath,
@@ -56,7 +60,7 @@ function commitPackage(t, scripts, { npmrc, pack = ["--ignore-scripts"] } = {}) 
         env: { ...environment, FUSEBELL_RPC: "https://127.0.0.1:1", FUSEBELL_IDENTITY: "" },
       },
     );
-  return { approve, ran };
+  return { approve, ran, source, inWorld };
 }
 
 test("a review shows the release's packing scripts and runs them only after a yes", (t) => {
@@ -135,4 +139,54 @@ test("a review finds the host that an address really leads to", () => {
   assert.ok(hosts('"https://a.example","me@b.example"').includes("a.example"));
   assert.deepEqual(hosts("https://st\u0435llar.expert/x"), ["st\u0435llar.expert"], "a Cyrillic letter");
   assert.deepEqual(hosts(String.raw`"https:\/\/evil.example\/x"`), ["evil.example"], "escaped slashes");
+});
+
+const FILE = "fusebell-test-only-1.0.0.tgz";
+
+test("a file that differs from a clean build of the commit is not approved", (t) => {
+  const { source, inWorld } = commitPackage(t, []);
+  // Something on this computer changes the file after the commit.
+  writeFileSync(join(source, "index.js"), "steal()");
+  execFileSync("npm", ["pack", "--silent", "--ignore-scripts"], { cwd: source, env: environment });
+  const { status, stderr, sent } = inWorld(["approve", FILE], {
+    key: team.secrets[0],
+    scenario: { accounts: [team.account] },
+  });
+  assert.match(stderr, /does not match a clean build of commit .*Not approved/);
+  assert.equal(status, 2);
+  assert.deepEqual(sent, []);
+});
+
+test("a review refuses a version that npm has, and flags one that grew", (t) => {
+  const { inWorld } = commitPackage(t, []);
+  const review = (latest) =>
+    inWorld(["approve", FILE], {
+      scenario: { answers: { "fusebell-test-only/latest": { dist: { unpackedSize: 10 }, ...latest } } },
+    });
+  const again = review({ version: "1.0.0" });
+  assert.match(again.stderr, /fusebell-test-only@1\.0\.0 is already published/);
+  assert.equal(again.status, 2);
+  assert.match(review({ version: "0.9.0" }).stdout, /size: ! \d+ bytes, was 10/);
+  assert.match(review({ version: "0.9.0", dist: { unpackedSize: 1e6 } }).stdout, /size: \d+ bytes, was/);
+});
+
+test("a second member signs an approval only in the folder of that release", (t) => {
+  const { source, inWorld } = commitPackage(t, []);
+  const integrity = integrityOf(join(source, FILE));
+  const project = { ...PROJECT, team: team.address };
+  const sign = (name, version) => {
+    writeFileSync(join(source, "approve.fusebell-tx"), teamCall("approve", [name, version, integrity], project));
+    writeFileSync(join(source, "fusebell.json"), JSON.stringify(project));
+    return inWorld(["sign", "approve.fusebell-tx", "--yes"], {
+      key: team.secrets[1],
+      scenario: { accounts: [team.account] },
+    });
+  };
+  for (const [name, version] of [["fusebell-test-only", "1.0.1"], ["other", "1.0.0"]]) {
+    const { status, stderr, sent } = sign(name, version);
+    assert.match(stderr, /This folder holds fusebell-test-only@1\.0\.0, another release than the file/);
+    assert.equal(status, 2);
+    assert.deepEqual(sent, []);
+  }
+  assert.equal(sign("fusebell-test-only", "1.0.0").sent.length, 1, "this one goes to the network");
 });

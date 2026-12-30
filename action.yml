@@ -5,16 +5,39 @@ branding:
   color: green
 inputs:
   working-directory:
-    description: Folder with the package-lock.json.
+    description: Folder with the lock file of npm, pnpm or Yarn.
     default: .
 runs:
   using: composite
   steps:
+    - id: before
+      run: echo "node=$(command -v node || true)" >> "$GITHUB_OUTPUT"
+      shell: bash
     - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
       with:
         node-version: 24
         package-manager-cache: false
-    # One exact version, and before npm ci: a poisoned dependency must not get to run its scripts.
-    - run: npx --yes fusebell@1.2.0 gate
+    # Runs before npm ci: a poisoned dependency must not get to run its scripts. The project is not
+    # trusted either. Neither its .npmrc nor its node_modules may choose what runs here, so the file
+    # comes from npm's own address, has to match this digest, and starts by its full path.
+    - run: |
+        folder="$(mktemp -d "$RUNNER_TEMP/fusebell-XXXXXX")"
+        curl -fsSL "https://registry.npmjs.org/fusebell/-/fusebell-$VERSION.tgz" -o "$folder/fusebell.tgz"
+        found="sha512-$(openssl dgst -sha512 -binary "$folder/fusebell.tgz" | openssl base64 -A)"
+        if [ "$found" != "$INTEGRITY" ]; then
+          echo "npm sent another file than fusebell $VERSION: $found"
+          exit 2
+        fi
+        tar -xzf "$folder/fusebell.tgz" -C "$folder"
+        node "$folder/package/bin/fusebell.js" gate
       shell: bash
       working-directory: ${{ inputs.working-directory }}
+      env:
+        VERSION: 1.2.0
+        INTEGRITY: sha512-SiM433Q2GFc2RWzJx2xrPD3XQUU32jYLgPotMklxcO2z+Lk2AK32pfAlnXBHIjLUke2n9985U8b+QX4BJ/p2Dw==
+    # The steps that follow keep the Node.js version they had.
+    - if: ${{ always() && steps.before.outputs.node }}
+      run: dirname "$NODE_BEFORE" >> "$GITHUB_PATH"
+      shell: bash
+      env:
+        NODE_BEFORE: ${{ steps.before.outputs.node }}

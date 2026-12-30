@@ -114,16 +114,29 @@ export async function propose(project, method, args) {
 
 /** The second member's step: shows what the file does, signs it and sends it. */
 export async function signFile(path, { yes } = {}) {
-  if (!path) throw new Error("Name the transaction file: fusebell sign <file>");
   const transaction = TransactionBuilder.fromXDR(
     readFileSync(path, "utf8").trim(),
     network.networkPassphrase,
   );
-  const { method, args, lines } = describe(transaction);
+  const project = readProject();
+  const { method, args, lines } = describe(transaction, project);
+  assertCurrent(transaction, method, await server.getAccountEntry(transaction.source));
   print("This transaction", ...lines, "");
-  await verify(method, args, { yes });
+  await verify(project, method, args, { yes });
   if (!yes) await confirm("Sign it?", "Not signed. Add --yes to sign without a question");
   await signAndForward(transaction, path);
+}
+
+/** A file that no ledger would take any more. The network's own answer to it says little. */
+export function assertCurrent({ timeBounds, sequence }, method, { seqNum }, now = Date.now()) {
+  const command = { claim: "init", watch: "init", add_key: "add-key" }[method] ?? method;
+  const again = `Prepare it again: fusebell ${command}`;
+  if (timeBounds && Number(timeBounds.maxTime) * 1_000 <= now) {
+    throw new Error(`This file is more than a day old. ${again}`);
+  }
+  if (BigInt(sequence) !== BigInt(seqNum) + 1n) {
+    throw new Error(`The team's account has made another transaction since. ${again}`);
+  }
 }
 
 /** Some steps need a person at the keyboard, or the explicit `--yes` of a script. */
@@ -182,6 +195,9 @@ const CALLS = {
   withdraw: ["package", "owner"],
   clear: ["package", "owner"],
   guards: ["package", "owner", "guards"],
+  add_key: ["package", "owner", "npm key"],
+  revoke: ["package", "owner", "version"],
+  retire: ["package", "owner"],
 };
 
 const inXlm = (units) => `${formatAmount(units)} XLM`;
@@ -190,6 +206,7 @@ const SHOWN = {
   fee: inXlm,
   amount: inXlm,
   "challenge window": (seconds) => `${seconds} seconds`,
+  "npm key": toHex,
 };
 
 export function describe(transaction, project = readProject()) {
@@ -224,17 +241,28 @@ export function describe(transaction, project = readProject()) {
 }
 
 /** Checks what a member cannot see in the text, before they sign. */
-async function verify(method, args, options) {
+async function verify(project, method, args, options) {
+  const name = decode(args[0]);
+  if (["add_key", "revoke", "retire", "clear"].includes(method)) {
+    const checks = await import("./checks.js");
+    const lines = {
+      add_key: () => checks.checkKey(args[2]),
+      revoke: () => checks.checkRevocation(project, name, decode(args[2])),
+      retire: () => checks.checkRetirement(project, name),
+      clear: () => checks.checkClear(project, name),
+    };
+    print(...(await lines[method]()), "");
+  }
   if (method === "approve") {
     const { review } = await import("./release.js");
-    const { name, version } = await review(decode(args[3]), options);
-    if (name !== decode(args[0]) || version !== decode(args[2])) {
-      throw new Error(`This folder holds ${name}@${version}, another release than the file`);
+    const found = await review(decode(args[3]), options);
+    if (found.name !== name || found.version !== decode(args[2])) {
+      throw new Error(`This folder holds ${found.name}@${found.version}, another release than the file`);
     }
   }
   if (method === "claim" || method === "watch") {
     const baseline = args[method === "claim" ? 4 : 3];
-    const { allVersions, releases } = await getPackage(decode(args[0]), { fresh: true });
+    const { allVersions, releases } = await getPackage(name, { fresh: true });
     const unknown = unpublishedInBaseline(baseline, allVersions);
     if (unknown) {
       throw new Error(`${unknown} version(s) in the list of old releases are not on npm. Not signed`);

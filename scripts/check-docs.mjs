@@ -26,7 +26,7 @@ const ONLY_IN_DOCUMENTS = new Map([
  * A new version of the CLI is approved and published before the action may run it. Until then this
  * is the version that the action still runs, such as "1.1.0". Otherwise null.
  */
-const VERSION_STILL_IN_USE = null;
+const VERSION_STILL_IN_USE = "1.2.0";
 const TABLE = {
   Registry: "registry",
   "Account policy": "policy",
@@ -125,7 +125,10 @@ for (const sentence of [
 
 const inUse = VERSION_STILL_IN_USE ?? cli;
 expect(VERSION_STILL_IN_USE !== cli, "scripts/check-docs.mjs: VERSION_STILL_IN_USE has to be null again");
-expect(text("action.yml").includes(`npx --yes fusebell@${inUse} gate`), `action.yml: not ${inUse}`);
+/** Up to CLI 1.2.0 the action started it with npx. */
+const runs = (action) =>
+  action.includes(`VERSION: ${inUse}\n`) || action.includes(`npx --yes fusebell@${inUse} gate`);
+expect(runs(text("action.yml")), `action.yml: not ${inUse}`);
 const [ref, tested] = ["README.md", ".github/workflows/ci.yml"].map(
   (path) => text(path).match(/uses: taqume\/fusebell@(\S+)/)?.[1],
 );
@@ -135,7 +138,7 @@ expect(ref && ref === tested, `README.md names the action at ${ref}, ci.yml test
 const shallow = execFileSync("git", ["rev-parse", "--is-shallow-repository"], { encoding: "utf8" }).trim() === "true";
 if (!shallow) {
   const used = execFileSync("git", ["show", `${ref}:action.yml`], { encoding: "utf8" });
-  expect(used.includes(`npx --yes fusebell@${inUse} gate`), `the action at ${ref} does not run ${inUse}`);
+  expect(runs(used), `the action at ${ref} does not run ${inUse}`);
 }
 
 if (problems.size) {

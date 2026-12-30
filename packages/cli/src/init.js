@@ -5,6 +5,7 @@ import {
   assessDependencyRule,
   buildBaseline,
   getPackage,
+  getRelease,
   guardVersion,
   readRecord,
   utf8,
@@ -23,8 +24,11 @@ const { version: VERSION } = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8"),
 );
 
-/** Names one exact version: this job must not run a release of ours that nobody looked at. */
-const WORKFLOW_TEXT = `name: Fusebell gate
+/**
+ * Names one exact version and its digest: this job must not run a release of ours that nobody looked
+ * at, nor what the project's own `.npmrc` or `node_modules` put in its place.
+ */
+export const workflowText = (version, integrity) => `name: Fusebell gate
 on: [push, pull_request]
 permissions:
   contents: read
@@ -37,7 +41,19 @@ jobs:
         with:
           node-version: 24
       # Before npm ci: a poisoned dependency must not get to run its install script.
-      - run: npx --yes fusebell@${VERSION} gate
+      - run: |
+          folder="$(mktemp -d "$RUNNER_TEMP/fusebell-XXXXXX")"
+          curl -fsSL "https://registry.npmjs.org/fusebell/-/fusebell-$VERSION.tgz" -o "$folder/fusebell.tgz"
+          found="sha512-$(openssl dgst -sha512 -binary "$folder/fusebell.tgz" | openssl base64 -A)"
+          if [ "$found" != "$INTEGRITY" ]; then
+            echo "npm sent another file than fusebell $VERSION: $found"
+            exit 2
+          fi
+          tar -xzf "$folder/fusebell.tgz" -C "$folder"
+          node "$folder/package/bin/fusebell.js" gate
+        env:
+          VERSION: ${version}
+          INTEGRITY: ${integrity}
 `;
 
 /**
@@ -45,16 +61,43 @@ jobs:
  * team's account can prepare only one at a time. Running `init` again continues with the next.
  */
 export async function init(options) {
+  const fee = parseAmount(options.bounty ?? DEFAULT_BOUNTY);
   if (!existsSync(PROJECT_FILE)) await createProject(options);
-  await registerNext(readProject(), parseAmount(options.bounty ?? DEFAULT_BOUNTY));
+  else await addPackages(readProject(), options);
+  await registerNext(readProject(), fee);
 }
 
-async function createProject(options) {
-  const key = loadKey();
-  const answers = await ask(options);
-  const packages = [];
-  for (const name of answers.own) packages.push({ name, rule: "own" });
-  for (const name of answers.dependency) {
+/** Names in an answer, separated by spaces or commas. */
+const list = (text = "") => text.split(/[\s,]+/).filter(Boolean);
+
+/** Only packages can be added. The team and its registry stay as they are. */
+async function addPackages(project, options) {
+  for (const name of ["members", "registry"]) {
+    if (options[name] !== undefined) {
+      throw new Error(`${PROJECT_FILE} exists already. --${name} counts only for a new project`);
+    }
+  }
+  /** Names that the project does not have yet. A package has one rule. */
+  const fresh = (names, rule) =>
+    list(names).filter((name) => {
+      const known = project.packages.find((entry) => entry.name === name);
+      if (known && known.rule !== rule) {
+        throw new Error(`${name} is in ${PROJECT_FILE} already, with the rule "${known.rule}"`);
+      }
+      return !known;
+    });
+  const own = fresh(options.own, "own");
+  const added = await choosePackages(own, fresh(options.dependency, "dependency"));
+  if (!added.length) return;
+  project.packages.push(...added);
+  writeProject(project);
+  print(`Added ${added.map(({ name }) => name).join(", ")} to ${PROJECT_FILE}`, "");
+}
+
+/** Offers the dependency rule only where a missing publish record is unusual. */
+async function choosePackages(own, dependencies) {
+  const packages = own.map((name) => ({ name, rule: "own" }));
+  for (const name of dependencies) {
     const { offered, releases, rate, falseAlarms } = assessDependencyRule(await getPackage(name));
     print(
       `${name}: ${Math.floor(rate * 100)}% of ${releases} recent releases have a publish record, ` +
@@ -63,6 +106,13 @@ async function createProject(options) {
     if (offered) packages.push({ name, rule: "dependency" });
     else print("  Not added: a missing record says too little about this package");
   }
+  return packages;
+}
+
+async function createProject(options) {
+  const key = loadKey();
+  const answers = await ask(options);
+  const packages = await choosePackages(answers.own, answers.dependency);
   if (packages.length === 0) throw new Error("No package to protect");
 
   const members = [...new Set([key.publicKey(), ...answers.members])];
@@ -74,15 +124,15 @@ async function createProject(options) {
   const team = await createTeam(key, members);
   writeProject({ registry: answers.registry, team, packages, watchers: [], exceptions: [] });
   if (!existsSync(WORKFLOW)) {
+    const { integrity } = await getRelease("fusebell", VERSION);
     mkdirSync(join(WORKFLOW, ".."), { recursive: true });
-    writeFileSync(WORKFLOW, WORKFLOW_TEXT);
+    writeFileSync(WORKFLOW, workflowText(VERSION, integrity));
   }
   print(`Team ${team}`, `Wrote ${PROJECT_FILE} and ${WORKFLOW}. Commit both.`, "");
 }
 
 /** Takes the answers from options, and asks only for the missing ones. */
 async function ask(options) {
-  const list = (text) => text.split(/[\s,]+/).filter(Boolean);
   const questions = {
     own: "Packages your team publishes (empty for none): ",
     dependency: "Dependencies to watch (empty for none): ",
