@@ -43,6 +43,7 @@ import {
   npmSignatures,
   recordedReleases,
 } from "./lib/evidence.mjs";
+import { createRows } from "./lib/rows.mjs";
 import { XLM, create, createAccounts, explorer, send, server, upload, xlm } from "./lib/testnet.mjs";
 
 /** Seconds. The main deployment uses 900, 1800 and 86400. */
@@ -60,16 +61,32 @@ const POLICY_ERROR = codesByName(policyContract.Errors);
 
 const { networkPassphrase } = TESTNET;
 const started = Date.now();
-const results = new Map();
 const sleep = (seconds) =>
   new Promise((resolve) => setTimeout(resolve, Math.max(0, seconds) * 1_000));
 
-const offline = process.argv.includes("--offline");
+/** Every run prints all of these, a row it cannot reach as SKIP with the reason. */
+const { row, part, summary } = createRows({
+  1: "Accounts and contracts",
+  2: "Claim with npm's real signature on @nx/devkit 21.5.0",
+  3: "Thief's transfer of 3000 XLM, valid seconds earlier",
+  4: "Same theft on an account without Fusebell",
+  5: "Rent to a saved recipient during the lock, one device",
+  6: "False claim against a healthy release of @stellar/stellar-sdk",
+  7: "Nobody refutes the @nx/devkit claim within the window",
+  8: "npm's signature with one changed character",
+  9: "Unlock while the incident is open, two devices",
+  10: "Unlock after the team closed the incident, two devices",
+  11: "One guard raises panic",
+  12: "Unapproved release of our own npm package",
+  13: "Valid build record, but from another repository",
+  14: "Release gate on a dependency with an open incident",
+  15: "Hijacked build pipeline: the right record cancels the claim, a guard raises panic",
+});
+
 try {
-  await (offline ? checkEvidence() : replay());
-  const passed = [...results.values()].filter(Boolean).length;
-  const seconds = Math.round((Date.now() - started) / 1_000);
-  console.log(`\n${passed} of ${results.size} passed in ${seconds} s`);
+  const { complete, text } = await (process.argv.includes("--offline") ? checkEvidence() : replay());
+  if (!complete) process.exitCode = 1;
+  console.log(`\n${text} in ${Math.round((Date.now() - started) / 1_000)} s`);
 } catch (error) {
   console.error(`\nStopped: ${error.message}`);
   process.exitCode = 1;
@@ -77,19 +94,6 @@ try {
 
 function codesByName(errors) {
   return Object.fromEntries(Object.entries(errors).map(([code, e]) => [e.message, Number(code)]));
-}
-
-/** Prints one row. A row passes only if its check returned without an error. */
-async function row(number, title, check) {
-  try {
-    const { text, link } = await check();
-    results.set(number, true);
-    console.log(`PASS ${String(number).padStart(2)}  ${title}: ${text}\n         ${link}`);
-  } catch (error) {
-    results.set(number, false);
-    process.exitCode = 1;
-    console.log(`FAIL ${String(number).padStart(2)}  ${title}: ${error.message}`);
-  }
 }
 
 function expect(condition, message) {
@@ -128,6 +132,12 @@ function rehearsalKey() {
 }
 
 async function replay() {
+  const all = Array.from({ length: 15 }, (_, i) => i + 1);
+  await part(all, attack);
+  return summary();
+}
+
+async function attack() {
   console.log(
     "Fusebell on Stellar testnet, with fresh accounts.\n" +
       `Waiting times are shortened for this run: approvals ${APPROVAL_LAG} s instead of 15 min,\n` +
@@ -151,7 +161,7 @@ async function replay() {
   const [customer, reviewer, follower, witness] = people.slice(9);
 
   let registry, policy, verifier, registryHash, vaultHash;
-  await row(1, "Accounts and contracts", async () => {
+  await row(1, async () => {
     const uploads = await Promise.all([
       upload(team, "registry"),
       upload(hunter, "policy"),
@@ -170,7 +180,7 @@ async function replay() {
       link: explorer.contract(registry.address),
     };
   });
-  if (!verifier) return;
+  if (!verifier) throw new Error("row 1 failed, and everything else needs its contracts");
 
   const client = (source) =>
     new registryContract.Client({
@@ -211,7 +221,15 @@ async function replay() {
     };
   };
 
-  await Promise.all([protectedAccount(), unprotectedAccount(), falseClaim(), otherRepository(), ownPackage(), releaseGate()]);
+  // One that fails leaves the others alone.
+  await Promise.all([
+    part([2, 3, 5, 7, 9, 10, 11], protectedAccount),
+    part([4], unprotectedAccount),
+    part([6, 8, 15], falseClaim),
+    part([12], ownPackage),
+    part([13], otherRepository),
+    part([14], releaseGate),
+  ]);
 
   /** A vault with two devices and 5,000 XLM that follows one package, and what its owner does with it. */
   async function openVault(owner, watched, landlord) {
@@ -278,20 +296,20 @@ async function replay() {
     const stolen = await prepare(thief, pay(theft.to, theft.amount), [first]);
 
     let claimedAt;
-    await row(2, "Claim with npm's real signature on @nx/devkit 21.5.0", async () => {
+    await row(2, async () => {
       const { hash, closedAt } = await call(hunter, "accuse", evidence);
       expect((await status()).pending === 1, "the claim is not pending");
       claimedAt = closedAt;
       return { text: "accepted, accounts are cautious", link: explorer.transaction(hash) };
     });
-    if (!claimedAt) return;
+    if (!claimedAt) throw new Error("row 2 failed, and this one needs its claim");
 
     await Promise.all([
-      row(3, "Thief's transfer of 3000 XLM, valid seconds earlier", async () => ({
+      row(3, async () => ({
         link: expectRefused(await submit(server, stolen), POLICY_ERROR.Caution),
         text: "refused",
       })),
-      row(5, "Rent to a saved recipient during the lock, one device", async () => ({
+      row(5, async () => ({
         link: await run(guard, pay(landlord, xlm(200)), [first]),
         text: "paid",
       })),
@@ -303,17 +321,17 @@ async function replay() {
     const renewal = (incidents) => renewVault(vault, policy.address, incidents);
     const early = await prepare(user, renewal(0), [first, second]);
     const stale = await prepare(thief, renewal(0), [first, second]);
-    await row(7, "Nobody refutes the @nx/devkit claim within the window", async () => {
+    await row(7, async () => {
       const settled = await settle(guard, { ...record(hijacked, team), version: utf8(hijacked.version) });
       const { count, open } = await status();
       expect(settled.returnValue === BOUNTY && count === 1 && open, "no incident or no bounty");
       return { text: "bounty paid, incident open", link: explorer.transaction(settled.hash) };
     });
-    await row(9, "Unlock while the incident is open, two devices", async () => ({
+    await row(9, async () => ({
       link: expectRefused(await submit(server, early), POLICY_ERROR.IncidentOpen),
       text: "refused",
     }));
-    await row(10, "Unlock after the team closed the incident, two devices", async () => {
+    await row(10, async () => {
       await call(team, "clear", record(hijacked, team));
       expectRefused(await submit(server, stale), POLICY_ERROR.IncidentsChanged);
       return {
@@ -321,7 +339,7 @@ async function replay() {
         text: "unlocked, and an approval from before the incident is refused",
       };
     });
-    await row(11, "One guard raises panic", async () => {
+    await row(11, async () => {
       const payment = await prepare(user, pay(thief.publicKey(), xlm(10)), [first]);
       const { pot } = await status();
       const { hash } = await call(guard, "panic", {
@@ -353,7 +371,7 @@ async function replay() {
   }
 
   function unprotectedAccount() {
-    return row(4, "Same theft on an account without Fusebell", async () => {
+    return row(4, async () => {
       const theft = { from: victim.publicKey(), to: thief.publicKey(), amount: THEFT };
       const { hash } = await send(victim, transfer(XLM, theft));
       return { text: "the thief gets the money", link: explorer.transaction(hash) };
@@ -371,7 +389,7 @@ async function replay() {
     const evidence = await seal(healthy, other, liar);
     const alteredEvidence = await seal(altered, other, liar, evidence.salt);
 
-    await row(8, "npm's signature with one changed character", async () => {
+    await row(8, async () => {
       const { simulation } = await client(liar).accuse(alteredEvidence);
       expect(/Error\(Crypto/.test(simulation.error), "the contract did not reject the signature");
       const receipt = await submit(server, await alteredClaim(evidence, alteredEvidence));
@@ -379,7 +397,7 @@ async function replay() {
       expect(!receipt.succeeded && !receipt.errors.length, `accepted or refused oddly, ${link}`);
       return { text: "refused", link };
     });
-    await row(6, `False claim against ${healthy.name} ${healthy.version}`, async () => {
+    await row(6, async () => {
       await call(liar, "accuse", evidence);
       const ref = { name: healthy.name, owner: other.publicKey() };
       const { pot: before } = await readRecord(server, registry.address, ref);
@@ -393,7 +411,7 @@ async function replay() {
       expect(!count && !pending, "the claim left a trace");
       expect(returnValue === BOUNTY / 2n && pot - before === BOUNTY / 2n, "the deposit was not split");
       return {
-        text: "cancelled, half of the deposit paid out, half in the bounty",
+        text: `${healthy.version}: cancelled, half of the deposit paid out, half in the bounty`,
         link: explorer.transaction(hash),
       };
     });
@@ -414,8 +432,7 @@ async function replay() {
    * claim as it refuted the false one above. The SDK's healthy release stands in for the bad one.
    */
   function hijackedPipeline({ first, prepare, run, pay, theft, announcedAt }) {
-    const title = "Hijacked build pipeline: the right record cancels the claim, a guard raises panic";
-    return row(15, title, async () => {
+    return row(15, async () => {
       await sleep(QUEUE_DELAY + 1 - (Date.now() - announcedAt) / 1_000);
       // Preparing fails unless the transfer is valid now, so the claim's lock is gone.
       const stolen = await prepare(customer, pay(theft.to, theft.amount), [first]);
@@ -428,7 +445,7 @@ async function replay() {
 
   /** A thief who builds in a repository of their own gets a valid record too. */
   function otherRepository() {
-    return row(13, "Valid build record, but from another repository", async () => {
+    return row(13, async () => {
       // To this rule, the real builder of the SDK is a stranger: it expects github.com/nrwl/nx.
       const release = { ...healthy, repository: hijacked.repository };
       await watch(release, follower, "17.4.0");
@@ -451,7 +468,7 @@ async function replay() {
    * guard release that a team registers with, so this row has a registry with a key of our own.
    */
   function releaseGate() {
-    return row(14, "Release gate on a dependency with an open incident", async () => {
+    return row(14, async () => {
       const npm = rehearsalKey();
       const { address } = await create(maker, registryHash, constructorArguments(npm.publicKey));
       const publicKey = maker.publicKey();
@@ -506,7 +523,7 @@ async function replay() {
   }
 
   function ownPackage() {
-    return row(12, "Unapproved release of our own npm package", async () => {
+    return row(12, async () => {
       const file = new URL("../docs/evidence.json", import.meta.url);
       const main = existsSync(file) && JSON.parse(readFileSync(file, "utf8"));
       expect(main?.ownPackage, "docs/evidence.json does not contain the incident yet");
@@ -556,10 +573,10 @@ async function checkEvidence() {
     ],
     [proven === recorded.length, `${proven} of ${recorded.length} publish records verified`],
   ];
-  lines.forEach(([passed, text], i) => {
-    results.set(i + 1, passed);
+  lines.forEach(([passed, text]) => {
     console.log(`${passed ? "PASS" : "FAIL"}  ${text}`);
-    if (!passed) process.exitCode = 1;
   });
   console.log("\nNot tried offline: contracts, bounties, accounts and transfers on Stellar.");
+  const passed = count(lines.map(([passed]) => passed));
+  return { complete: passed === lines.length, text: `${passed} of ${lines.length} passed` };
 }
