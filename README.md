@@ -145,7 +145,7 @@ It reads your `package-lock.json` and stops on releases younger than 72 hours, o
 - **Proof on chain.** Stellar verifies npm's P-256 signatures natively. One proof costs about 0.05 XLM.
 - **Accounts with rules.** The lock is a policy on a standard [OpenZeppelin smart account](https://docs.openzeppelin.com/stellar-contracts), not a new wallet.
 - **Works with today's keys.** An existing Stellar key, signed in Varial (formerly Freighter), can be the vault's first signer. A passkey on a separate approval page is the second.
-- **Built with Stellar's 2026 releases.** [OpenZeppelin Contracts v0.8](https://github.com/OpenZeppelin/stellar-contracts) for the accounts, [Smart Account Kit](#add-it-to-your-wallet) for wallets that subscribe, Varial for the first device. The registry is built with the SDK of Protocol 30.
+- **Built with what Stellar shipped in 2026.** [OpenZeppelin Contracts v0.8](https://github.com/OpenZeppelin/stellar-contracts) for the accounts, [Smart Account Kit 0.11](#add-it-to-your-wallet) for wallets that subscribe, Varial for the first device. The registry is built with the SDK of Protocol 30.
 - **No server in the middle.** The account reads the incident counter during the payment itself. Nobody has to push a lock to it. The Stellar Development Foundation [asks for](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) "technical safeguards that don't depend on a person being on call". Once an incident is recorded, the lock works that way.
 
 ## Why not ask for two devices every time?
