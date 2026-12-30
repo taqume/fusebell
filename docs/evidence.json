@@ -102,7 +102,7 @@
       "tested": 8064
     },
     "contractTests": 114,
-    "endToEndTests": 60,
+    "endToEndTests": 61,
     "judgeSeconds": 104
   },
   "links": {
@@ -129,6 +129,7 @@
       "vault": "CDQAGDOKBEPG7EXNWWTHLR3X7I4L44ABHMS6BKNRU335SQAFESUMLQT5",
       "before": "3531e95c01ad2143bab8642d1213eae5db76a44d39583a229d893312e8258408",
       "refused": "73accb3a37a5794a53f99b7c366c10db907e3ced5de4fe1cecf51ecf30fe7d25",
+      "refusedAt": "2026-12-26T23:00:15.000Z",
       "rent": "f6f5a60457158da2a563b3dd0e7ae92910115d10be699331cd80c30e84bb7392",
       "unlocked": "98e6f04e5e756a03a5ebc044be9e4cf89d0042390382f9bba4eb6d4cd9619419",
       "after": "0e3275f93a55b8cf3200c81bd0f2ee0f7e199b0754fcd577ad93bd812a376695"

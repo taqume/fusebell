@@ -131,6 +131,7 @@ npm removed the malicious `@nx/devkit` within hours. We use only its public sign
 2. **Break the proof.** Change one character of npm's signature. The contract refuses it.
 3. **Scan your project.** Drop your lock file, or try ours. It stays in your browser and meets the same rules as `fusebell gate`. It also names past hijacks that your version ranges accept.
 4. **Check a package.** See who can publish it, and how often our rule would have raised a false alarm.
+5. **Build your own vault.** A trial key or Varial, a passkey, and a backup if you like. Hack the package it follows, watch one device being refused, and unlock it with both. It works on a phone and needs no wallet.
 
 The site and its approval page speak English, Turkish and Spanish.
 
@@ -231,7 +232,7 @@ They fit together. Our own CLI uses npm's 2FA and staged publishing as well.
 - With their teams' permission, we ran the gate on [three projects of other teams](docs/EVIDENCE.md#projects-of-other-teams). It checked 892 dependencies and stopped on one: a font package that was 43 hours old. Nothing says that it is harmful, the gate simply waits 72 hours.
 - Someone outside the team, invited by us, built a vault on the live site with their own Varial (formerly Freighter) key and passkey, and [paid with both](https://stellar.expert/explorer/testnet/tx/99f2a48b382ef52681c01f40d7b66bb91fe11b46e7e5de2356f8a1b5abe6d203).
 - **Our own CLI is protected by Fusebell.** Since 1.1.0, every release needs [two approvals on Stellar](https://stellar.expert/explorer/testnet/tx/5de08b24ad202c459884e0768efd03153e78cfe39518ff2aaa0e28deae5eb05e) before npm lists it.
-- **114 contract tests**, most of them attacks, plus 198 TypeScript tests and 60 end-to-end tests. CI runs them on every push.
+- **114 contract tests**, most of them attacks, plus 198 TypeScript tests and 61 end-to-end tests. CI runs them on every push.
 - One of them plays random sequences of reports, claims, payouts and withdrawals. After every step, the registry holds exactly the bounties, deposits and waiting rewards it owes.
 - CI rebuilds every contract from source and gets the [committed files](contracts/wasm/SHA256SUMS), byte for byte. The contracts on testnet run these.
 

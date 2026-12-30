@@ -29,9 +29,12 @@ export interface ApprovalWindow {
   close(): void;
 }
 
+let opened = 0;
+
 /** Call it directly in a click handler. A browser blocks windows that open any later. */
 export function openApproval(): ApprovalWindow {
-  const page = window.open(ORIGIN, "fusebell-approval", "popup,width=480,height=820");
+  // A name of its own, or it would take over the last window while that one still closes.
+  const page = window.open(ORIGIN, `fusebell-approval-${++opened}`, "popup,width=480,height=820");
   if (!page) throw new Problem("The browser blocked the approval window. Allow pop-ups for this site.");
 
   let isReady: () => void;
@@ -83,4 +86,31 @@ export function openApproval(): ApprovalWindow {
       ask<Assertion>({ type: "sign", preimage, credentialId }, "signed"),
     close: () => page.close(),
   };
+}
+
+/** Lets one passkey after the other answer in a window. `name` tells the visitor which one. */
+export type Approve = <T>(name: string, use: (page: ApprovalWindow) => Promise<T>) => Promise<T>;
+
+/**
+ * A browser opens one window for each click. The first one opens now, if a passkey is needed at all.
+ * For each further one, `nextClick` asks the visitor for another click and opens it there.
+ */
+export function startApprovals(
+  needed: boolean,
+  nextClick: (name: string) => Promise<ApprovalWindow>,
+): { approve: Approve; close: () => void } {
+  let page = needed ? openApproval() : null;
+  let isFirst = needed;
+  let before: Promise<unknown> = Promise.resolve();
+  const approve: Approve = (name, use) => {
+    // An account asks all its devices at the same time, and a visitor answers one at a time.
+    const answer = before.then(async () => {
+      if (!isFirst) page = await nextClick(name);
+      isFirst = false;
+      return use(page!);
+    });
+    before = answer.catch(() => {});
+    return answer;
+  };
+  return { approve, close: () => page?.close() };
 }

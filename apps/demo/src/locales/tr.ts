@@ -3,10 +3,6 @@ export const tr = {
   "Fusebell: Hacked Wallet. Refused Thief.": "Fusebell: Cüzdan Hacklendi. Hırsız Reddedildi.",
   "Skip to the replay": "Canlandırmaya geç",
 
-  // Only on a phone
-  "This part needs Varial's extension, so open it in a desktop browser.":
-    "Bu bölüm Varial eklentisini kullanır, bu yüzden bilgisayardaki bir tarayıcıda aç.",
-
   // The bar
   Sections: "Bölümler",
   Replay: "Canlandırma",
@@ -266,33 +262,98 @@ export const tr = {
 
   // The visitor's vault
   "Your own vault": "Kendi kasan",
-  "Your keys, our test money. Varial, formerly Freighter, is the first device. A passkey on a separate approval page is the second.":
-    "Anahtarlar senin, test parası bizden. İlk cihaz Varial (eski adıyla Freighter). İkincisi, ayrı bir onay sayfasındaki geçiş anahtarı.",
+  "A real npm release: from its listing to a refused thief in {seconds} seconds":
+    "Gerçek bir npm sürümü: listelenmesinden hırsızın reddedilmesine {seconds} saniye",
+  "Your keys, our test money. Build a vault with two devices, hack the package it follows, and unlock it again. It takes about three minutes, also on a phone.":
+    "Anahtarlar senin, test parası bizden. İki cihazlı bir kasa kur, izlediği paketi hackle ve kilidi yeniden aç. Yaklaşık üç dakika sürer, telefonda da olur.",
+  "Package it follows": "İzlediği paket",
+  "Backup": "Yedek",
+  "None": "Yok",
+  "Not chosen": "Seçilmedi",
+  "More": "Daha fazlası",
+  "Trial key of this tab": "Bu sekmenin deneme anahtarı",
+  "Its key was in a tab that is closed": "Anahtarı kapanan sekmedeydi",
+  "Locked": "Kilitli",
+  "@nx/devkit: quiet": "@nx/devkit: sakin",
+  "@nx/devkit: hacked": "@nx/devkit: hacklendi",
+  "@nx/devkit: closed again": "@nx/devkit: olay kapandı",
+  "Next, approve with your passkey {name}.": "Sırada şu geçiş anahtarınla onay var: {name}.",
+  "Open the approval page": "Onay sayfasını aç",
+  "Saved recipient": "Kayıtlı alıcı",
+  "Someone new": "Yeni biri",
+  "Pick your first key": "İlk anahtarını seç",
+  "This key pays small amounts alone. Varial signs with your own Stellar key, set to Test Net, and none of your money moves. A trial key needs no wallet and lives only in this tab.":
+    "Bu anahtar küçük ödemeleri tek başına yapar. Varial, Test Net'e alınmış kendi Stellar anahtarınla imzalar ve paran yerinden oynamaz. Deneme anahtarı cüzdan istemez, yalnız bu sekmede yaşar.",
+  "Use a trial key": "Deneme anahtarı kullan",
+  "Add your second device": "İkinci cihazını ekle",
+  "A separate page opens and asks for your fingerprint, face or security key. Then build the vault: we put in 2,000 test XLM.":
+    "Ayrı bir sayfa açılır ve parmak izini, yüzünü veya güvenlik anahtarını ister. Sonra kasayı kur, içine 2.000 test XLM koyuyoruz.",
+  "A backup is a third device. With it you can replace a lost one, and without it nobody can.":
+    "Yedek, üçüncü bir cihazdır. Onunla kaybolan cihazı değiştirebilirsin, onsuz bunu kimse yapamaz.",
+  "Your second device is {name}.": "İkinci cihazın: {name}.",
+  "Your backup is {name}.": "Yedeğin: {name}.",
+  "Add a backup first": "Önce yedek ekle",
+  "Hack the package": "Paketi hackle",
+  "Your vault follows the package @nx/devkit, in a record made for you alone. Report it as hacked, and see what a thief with your first key can still do.":
+    "Kasan, @nx/devkit paketini yalnız senin için açılan bir kayıtta izliyor. Paketin hacklendiğini bildir ve ilk anahtarını çalan hırsızın elinden ne geldiğini gör.",
+  "Report the hack": "Hacklendiğini bildir",
+  "The incident is on Stellar.": "Olay Stellar'da.",
+  "50 to someone new, one device: refused before sending.":
+    "Yeni birine 50, tek cihazla: gönderilmeden reddedildi.",
+  "50 to the saved recipient, one device: paid.": "Kayıtlı alıcıya 50, tek cihazla: ödendi.",
+  "Unlock the vault": "Kilidi aç",
+  "The package's team closes the incident. Then both devices unlock the vault.":
+    "Paketin ekibi olayı kapatır. Sonra iki cihaz birlikte kasanın kilidini açar.",
+  "If a device was stolen, replace it first. Payments that it signed in advance would work again after the unlocking.":
+    "Bir cihazın çalındıysa önce onu değiştir. Önceden imzaladığı ödemeler kilit açılınca yine geçer.",
+  "Unlock with both devices": "İki cihazla kilidi aç",
+  "Unlocked.": "Kilit açıldı.",
+  "That is Fusebell: the stolen key alone reached nobody new, the rent was still paid, and you never lost control.":
+    "Fusebell budur: çalınan anahtar tek başına yeni kimseye ödeyemedi, kira yine ödendi ve kontrol hep sende kaldı.",
+  "Lost a device?": "Cihazını mı kaybettin?",
+  "Read the list": "Listeyi oku",
+  "Nothing waits.": "Bekleyen ödeme yok.",
+  "Replace a lost device": "Kaybolan cihazı değiştir",
+  "The two devices that are left add a new one, then remove the lost one. This works while the vault is locked too.":
+    "Kalan iki cihaz yenisini ekler, sonra kaybolanı çıkarır. Kasa kilitliyken de olur.",
+  "Replace it": "Değiştir",
+  "Two other devices have to sign for that. This vault has no backup.":
+    "Bunun için diğer iki cihazın imzası gerekir. Bu kasada yedek yok.",
+  "The lost device can no longer sign. The new one is in its place.":
+    "Kaybolan cihaz artık imza atamaz. Yerinde yenisi var.",
+  "Forget this vault": "Bu kasayı unut",
+  "Forget it": "Unut",
+  "This browser remembers the vault's addresses and no key. The passkeys stay in your password manager until you delete them there.":
+    "Bu tarayıcı kasanın yalnız adreslerini hatırlar, anahtar saklamaz. Geçiş anahtarları, sen silene kadar parola yöneticinde kalır.",
+  "Continue": "Devam et",
+  "Your vault is still there": "Kasan hâlâ duruyor",
+  "One device is enough to cancel a payment, also after the other one was stolen. Cancelling everything takes both.":
+    "Bir ödemeyi iptal etmeye tek cihaz yeter, diğeri çalınmış olsa bile. Her şeyi iptal etmek ikisini de ister.",
+  "Varial is not installed in this browser. Use a trial key, or get Varial at":
+    "Bu tarayıcıda Varial kurulu değil. Deneme anahtarı kullan ya da Varial'ı şuradan kur:",
+  "This took longer than five minutes, so the signatures ran out. Nothing was paid or changed. Start again.":
+    "Bu beş dakikadan uzun sürdü, imzaların süresi doldu. Hiçbir şey ödenmedi veya değişmedi. Yeniden başla.",
+  "This needs two devices, and only one is left here. With a backup, you could replace the other one.":
+    "Bunun için iki cihaz gerekir, burada yalnız biri kaldı. Yedek olsaydı diğerini değiştirebilirdin.",
+  "The vault paid someone new although it is locked.":
+    "Kasa kilitli olduğu halde yeni birine ödeme yaptı.",
+  "The key of this package's team was in the tab that you closed, so nobody can close its incident. Both devices together still pay everyone. Forget this vault to start a new one.":
+    "Bu paketin ekip anahtarı kapattığın sekmedeydi, bu yüzden olayı kimse kapatamaz. İki cihaz birlikte yine herkese ödeyebilir. Yeni bir kasa için bunu unut.",
   "Balance in test XLM": "Bakiye, test XLM",
   "First device": "Birinci cihaz",
   "Second device": "İkinci cihaz",
   "To someone new, one device": "Yeni birine, tek cihazla",
-  "Payment of 500": "500'lük ödeme",
-  "Not connected": "Bağlı değil",
   "Not created": "Oluşturulmadı",
   "No vault yet": "Kasa henüz yok",
   Passkey: "Geçiş anahtarı",
   "100 a day": "Günde 100",
   Paid: "Ödendi",
   "Connect Varial": "Varial'ı bağla",
-  "Your Stellar key becomes the first device. It only signs, so none of your money moves. Set Varial to Test Net.":
-    "Stellar anahtarın ilk cihaz olur. Yalnız imza atar, paran yerinden oynamaz. Varial'ı Test Net'e al.",
   "First device:": "Birinci cihaz:",
-  "Create the second device": "İkinci cihazı oluştur",
   "A separate page opens and asks for your fingerprint, face or security key.":
     "Ayrı bir sayfa açılır ve parmak izini, yüzünü veya güvenlik anahtarını ister.",
   "Create passkey": "Geçiş anahtarı oluştur",
-  "Second device: a passkey on the approval page.":
-    "İkinci cihaz: onay sayfasındaki geçiş anahtarı.",
   "Build the vault": "Kasayı kur",
-  "It holds 2,000 test XLM and watches @stellar/stellar-sdk. One device may send 100 a day to someone new.":
-    "İçinde 2.000 test XLM olur ve @stellar/stellar-sdk paketini izler. Tek cihaz yeni birine günde 100 gönderebilir.",
-  "Build vault": "Kasa kur",
   "Your vault:": "Kasan:",
   "Pay 500 test XLM": "500 test XLM öde",
   "This is above the daily limit, so someone new needs both devices. A saved recipient needs one.":
@@ -319,8 +380,6 @@ export const tr = {
     "Bekleyen ödemeler okunamadı, bu yüzden bekleyen olabilir. Yine de hepsini iptal edebilirsin.",
   "A package your vault watches has an open incident. Until it is closed, cancel one payment at a time.":
     "Kasanın izlediği bir pakette açık olay var. Kapanana kadar ödemeleri tek tek iptal et.",
-  "A cancellation needs both devices, so a thief with one of them cannot stop you.":
-    "İptal iki cihaz ister, bu yüzden tek cihazı ele geçiren hırsız seni durduramaz.",
   "The vault refuses: 500 is above the daily limit of 100 for one device.":
     "Kasa reddediyor: 500, tek cihazın günlük 100 limitinin üstünde.",
   "The vault refuses: a package it watches has an incident.":
@@ -329,8 +388,6 @@ export const tr = {
     "Kasa reddediyor: izlediği bir pakette açık olay var. Kapanana kadar ödemeleri tek tek iptal et.",
   "The vault refuses: this payment does not wait any more.":
     "Kasa reddediyor: bu ödeme artık beklemiyor.",
-  "Varial is not installed in this browser. Get it at varialwallet.com.":
-    "Bu tarayıcıda Varial kurulu değil. varialwallet.com adresinden kurabilirsin.",
   "Varial did not share an address.": "Varial adres paylaşmadı.",
   "Switch Varial to Test Net, then connect again.": "Varial'ı Test Net'e al, sonra yeniden bağlan.",
   "Varial did not sign.": "Varial imzalamadı.",

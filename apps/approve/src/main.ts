@@ -151,7 +151,8 @@ async function createPasskey(
   reply: Reply,
   attachment?: AuthenticatorAttachment,
 ): Promise<object | null> {
-  const time = new Date().toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
+  // With seconds, because a backup is often made in the same minute.
+  const time = new Date().toLocaleString(language, { dateStyle: "medium", timeStyle: "medium" });
   // Password managers list passkeys by this name. Equal names would invite deleting the wrong one.
   const name = t("Fusebell vault, {time}", { time });
   const credential = (await navigator.credentials.create({

@@ -1,14 +1,18 @@
-import { actionButton } from "./action.js";
-import { openApproval } from "./approval.js";
+import { actionButton, type Show } from "./action.js";
+import type { Approve } from "./approval.js";
 import { addressLink, make, transactionLink } from "./dom.js";
 import { amount, locale, say, type Message } from "./language.js";
-import type { Vault, Waiting } from "./vault-live.js";
+import type { Waiting } from "./vault-live.js";
+import type { Vault } from "./vault-store.js";
 
 /** Lists the payments that wait in the visitor's vault and takes them back. */
 
 const load = () => import("./vault-live.js");
 
 const time = (at: Date) => at.toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
+
+/** Opens the approval windows that so many devices need. */
+type WithDevices = <T>(count: number, display: Show, run: (approve: Approve) => Promise<T>) => Promise<T>;
 
 /**
  * Shows the list in `place`. The outcome of its buttons goes to `result`. It never throws: a list
@@ -18,6 +22,7 @@ export async function showWaiting(
   vault: Vault,
   place: HTMLElement,
   result: HTMLElement,
+  withDevices: WithDevices,
 ): Promise<void> {
   const { cancel, cancelAll, readWaiting } = await load();
   const waiting = await readWaiting(vault).catch(() => null);
@@ -26,33 +31,30 @@ export async function showWaiting(
     return;
   }
 
-  /** Both devices sign, so the approval window has to open within the click. */
-  const withBoth =
-    (send: (approval: ReturnType<typeof openApproval>) => Promise<string>, text: Message) =>
-    async () => {
-      const approval = openApproval();
+  const again = () => showWaiting(vault, place, result, withDevices);
+  const takeBack =
+    (count: 1 | 2, send: (approve: Approve) => Promise<string>, text: Message) => async (display: Show) => {
       try {
-        const hash = await send(approval);
+        const hash = await withDevices(count, display, send);
         return [say(text), " ", transactionLink(hash)];
       } finally {
-        approval.close();
-        await showWaiting(vault, place, result);
+        await again();
       }
     };
   const all = actionButton(
     {
       label: "Cancel everything waiting",
-      run: withBoth((approval) => cancelAll(vault, approval), "Everything that waited is cancelled."),
+      run: takeBack(2, (approve) => cancelAll(vault, approve), "Everything that waited is cancelled."),
     },
     result,
   );
   all.className = "plain-button";
   all.disabled = waiting?.incidentOpen ?? false;
-  const again = actionButton(
+  const reread = actionButton(
     {
       label: "Read the list again",
       run: async () => {
-        await showWaiting(vault, place, result);
+        await again();
         return [];
       },
     },
@@ -67,7 +69,7 @@ export async function showWaiting(
       actionButton(
         {
           label: "Cancel it",
-          run: withBoth((approval) => cancel(vault, payment, approval), "Cancelled. It can no longer be sent."),
+          run: takeBack(1, (approve) => cancel(vault, payment, approve), "Cancelled. It can no longer be sent."),
         },
         result,
       ),
@@ -82,7 +84,7 @@ export async function showWaiting(
           { className: "problem" },
           say("The waiting payments could not be read, so there may be some. You can still cancel all of them."),
         ),
-    make("div", { className: "buttons" }, ...(waiting ? [] : [again]), all),
+    make("div", { className: "buttons" }, ...(waiting ? [] : [reread]), all),
     make("p", { className: "fine" }, say(explainAll(waiting))),
   );
 }
@@ -90,5 +92,5 @@ export async function showWaiting(
 function explainAll(waiting: Waiting | null): Message {
   return waiting?.incidentOpen
     ? "A package your vault watches has an open incident. Until it is closed, cancel one payment at a time."
-    : "A cancellation needs both devices, so a thief with one of them cannot stop you.";
+    : "One device is enough to cancel a payment, also after the other one was stolen. Cancelling everything takes both.";
 }

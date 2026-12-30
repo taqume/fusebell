@@ -31,7 +31,7 @@ import { runAttack, type AttackEvent, type AttackResult } from "./attack.js";
 /** Everything that needs the network. It brings Stellar's SDK along, so it is loaded on demand. */
 
 /** Seconds a claim stays open on the registry made for this page. */
-const REPLAY_WINDOW = 20;
+export const REPLAY_WINDOW = 20;
 const NPM_TIMEOUT_MS = 30_000;
 
 export const server = createServer(TESTNET);

@@ -5,10 +5,6 @@ export const es: Record<Message, string> = {
   "Fusebell: Hacked Wallet. Refused Thief.": "Fusebell: billetera hackeada, ladrón rechazado",
   "Skip to the replay": "Ir a la reconstrucción",
 
-  // Only on a phone
-  "This part needs Varial's extension, so open it in a desktop browser.":
-    "Esta parte necesita la extensión de Varial, así que ábrela en un navegador de escritorio.",
-
   Sections: "Secciones",
   Replay: "El robo",
   "Break the proof": "Rompe la prueba",
@@ -262,33 +258,99 @@ export const es: Record<Message, string> = {
   "After a proof, they ask for a second device.": "Tras una prueba, piden un segundo dispositivo.",
 
   "Your own vault": "Tu propia bóveda",
-  "Your keys, our test money. Varial, formerly Freighter, is the first device. A passkey on a separate approval page is the second.":
-    "Tus claves, nuestro dinero de prueba. Varial, antes Freighter, es el primer dispositivo. Una passkey en una página de aprobación aparte es el segundo.",
+  "A real npm release: from its listing to a refused thief in {seconds} seconds":
+    "Una versión real de npm: de su publicación al ladrón rechazado en {seconds} segundos",
+  "Your keys, our test money. Build a vault with two devices, hack the package it follows, and unlock it again. It takes about three minutes, also on a phone.":
+    "Tus claves, nuestro dinero de prueba. Construye una bóveda con dos dispositivos, hackea el paquete que sigue y vuelve a desbloquearla. Son unos tres minutos, también en el teléfono.",
+  "Package it follows": "Paquete que sigue",
+  "Backup": "Respaldo",
+  "None": "Ninguno",
+  "Not chosen": "Sin elegir",
+  "More": "Más",
+  "Trial key of this tab": "Clave de prueba de esta pestaña",
+  "Its key was in a tab that is closed": "Su clave estaba en una pestaña cerrada",
+  "Locked": "Bloqueada",
+  "@nx/devkit: quiet": "@nx/devkit: en calma",
+  "@nx/devkit: hacked": "@nx/devkit: hackeado",
+  "@nx/devkit: closed again": "@nx/devkit: incidente cerrado",
+  "Next, approve with your passkey {name}.": "Ahora aprueba con tu passkey {name}.",
+  "Open the approval page": "Abrir la página de aprobación",
+  "Saved recipient": "Destinatario guardado",
+  "Someone new": "Alguien nuevo",
+  "Pick your first key": "Elige tu primera clave",
+  "This key pays small amounts alone. Varial signs with your own Stellar key, set to Test Net, and none of your money moves. A trial key needs no wallet and lives only in this tab.":
+    "Esta clave paga sola cantidades pequeñas. Varial firma con tu propia clave de Stellar, en Test Net, y tu dinero no se mueve. Una clave de prueba no necesita monedero y solo vive en esta pestaña.",
+  "Use a trial key": "Usar una clave de prueba",
+  "Add your second device": "Añade tu segundo dispositivo",
+  "A separate page opens and asks for your fingerprint, face or security key. Then build the vault: we put in 2,000 test XLM.":
+    "Se abre otra página y pide tu huella, tu rostro o tu llave de seguridad. Después construye la bóveda: ponemos 2.000 XLM de prueba.",
+  "A backup is a third device. With it you can replace a lost one, and without it nobody can.":
+    "Un respaldo es un tercer dispositivo. Con él puedes reemplazar uno perdido, y sin él nadie puede.",
+  "Your second device is {name}.": "Tu segundo dispositivo es {name}.",
+  "Your backup is {name}.": "Tu respaldo es {name}.",
+  "Add a backup first": "Añadir antes un respaldo",
+  "Hack the package": "Hackea el paquete",
+  "Your vault follows the package @nx/devkit, in a record made for you alone. Report it as hacked, and see what a thief with your first key can still do.":
+    "Tu bóveda sigue el paquete @nx/devkit en un registro hecho solo para ti. Repórtalo como hackeado y mira qué puede hacer aún un ladrón con tu primera clave.",
+  "Report the hack": "Reportar el hackeo",
+  "The incident is on Stellar.": "El incidente está en Stellar.",
+  "50 to someone new, one device: refused before sending.":
+    "50 a alguien nuevo, un dispositivo: rechazado antes de enviarse.",
+  "50 to the saved recipient, one device: paid.":
+    "50 al destinatario guardado, un dispositivo: pagado.",
+  "Unlock the vault": "Desbloquea la bóveda",
+  "The package's team closes the incident. Then both devices unlock the vault.":
+    "El equipo del paquete cierra el incidente. Después, ambos dispositivos desbloquean la bóveda.",
+  "If a device was stolen, replace it first. Payments that it signed in advance would work again after the unlocking.":
+    "Si te robaron un dispositivo, reemplázalo primero. Los pagos que firmó por adelantado volverían a valer tras el desbloqueo.",
+  "Unlock with both devices": "Desbloquear con ambos dispositivos",
+  "Unlocked.": "Desbloqueada.",
+  "That is Fusebell: the stolen key alone reached nobody new, the rent was still paid, and you never lost control.":
+    "Eso es Fusebell: la clave robada sola no pagó a nadie nuevo, el alquiler se pagó igual y nunca perdiste el control.",
+  "Lost a device?": "¿Perdiste un dispositivo?",
+  "Read the list": "Leer la lista",
+  "Nothing waits.": "No hay nada en espera.",
+  "Replace a lost device": "Reemplazar un dispositivo perdido",
+  "The two devices that are left add a new one, then remove the lost one. This works while the vault is locked too.":
+    "Los dos dispositivos que quedan añaden uno nuevo y luego quitan el perdido. También funciona con la bóveda bloqueada.",
+  "Replace it": "Reemplazarlo",
+  "Two other devices have to sign for that. This vault has no backup.":
+    "Para eso tienen que firmar otros dos dispositivos. Esta bóveda no tiene respaldo.",
+  "The lost device can no longer sign. The new one is in its place.":
+    "El dispositivo perdido ya no puede firmar. El nuevo ocupa su lugar.",
+  "Forget this vault": "Olvidar esta bóveda",
+  "Forget it": "Olvidarla",
+  "This browser remembers the vault's addresses and no key. The passkeys stay in your password manager until you delete them there.":
+    "Este navegador recuerda las direcciones de la bóveda y ninguna clave. Las passkeys quedan en tu gestor de contraseñas hasta que las borres allí.",
+  "Continue": "Continuar",
+  "Your vault is still there": "Tu bóveda sigue ahí",
+  "One device is enough to cancel a payment, also after the other one was stolen. Cancelling everything takes both.":
+    "Para cancelar un pago basta un dispositivo, incluso si te robaron el otro. Cancelarlo todo exige ambos.",
+  "Varial is not installed in this browser. Use a trial key, or get Varial at":
+    "Varial no está instalado en este navegador. Usa una clave de prueba o consigue Varial en",
+  "This took longer than five minutes, so the signatures ran out. Nothing was paid or changed. Start again.":
+    "Esto tardó más de cinco minutos y las firmas caducaron. No se pagó ni cambió nada. Empieza de nuevo.",
+  "This needs two devices, and only one is left here. With a backup, you could replace the other one.":
+    "Esto necesita dos dispositivos y aquí solo queda uno. Con un respaldo podrías reemplazar el otro.",
+  "The vault paid someone new although it is locked.":
+    "La bóveda pagó a alguien nuevo aunque está bloqueada.",
+  "The key of this package's team was in the tab that you closed, so nobody can close its incident. Both devices together still pay everyone. Forget this vault to start a new one.":
+    "La clave del equipo de este paquete estaba en la pestaña que cerraste, así que nadie puede cerrar su incidente. Ambos dispositivos juntos aún pagan a todos. Olvida esta bóveda para empezar otra.",
   "Balance in test XLM": "Saldo en XLM de prueba",
   "First device": "Primer dispositivo",
   "Second device": "Segundo dispositivo",
   "To someone new, one device": "A alguien nuevo, un dispositivo",
-  "Payment of 500": "Pago de 500",
-  "Not connected": "Sin conectar",
   "Not created": "Sin crear",
   "No vault yet": "Aún sin bóveda",
   Passkey: "Passkey",
   "100 a day": "100 al día",
   Paid: "Pagado",
   "Connect Varial": "Conectar Varial",
-  "Your Stellar key becomes the first device. It only signs, so none of your money moves. Set Varial to Test Net.":
-    "Tu clave de Stellar será el primer dispositivo. Solo firma, así que tu dinero no se mueve. Pon Varial en Test Net.",
   "First device:": "Primer dispositivo:",
-  "Create the second device": "Crear el segundo dispositivo",
   "A separate page opens and asks for your fingerprint, face or security key.":
     "Se abre otra página y pide tu huella, tu rostro o tu llave de seguridad.",
   "Create passkey": "Crear passkey",
-  "Second device: a passkey on the approval page.":
-    "Segundo dispositivo: una passkey en la página de aprobación.",
   "Build the vault": "Construir la bóveda",
-  "It holds 2,000 test XLM and watches @stellar/stellar-sdk. One device may send 100 a day to someone new.":
-    "Guarda 2.000 XLM de prueba y vigila @stellar/stellar-sdk. Un dispositivo puede enviar 100 al día a alguien nuevo.",
-  "Build vault": "Construir bóveda",
   "Your vault:": "Tu bóveda:",
   "Pay 500 test XLM": "Pagar 500 XLM de prueba",
   "This is above the daily limit, so someone new needs both devices. A saved recipient needs one.":
@@ -315,8 +377,6 @@ export const es: Record<Message, string> = {
     "No se pudieron leer los pagos en espera, así que puede haber alguno. Aun así puedes cancelarlos todos.",
   "A package your vault watches has an open incident. Until it is closed, cancel one payment at a time.":
     "Un paquete que vigila tu bóveda tiene un incidente abierto. Hasta que se cierre, cancela los pagos uno por uno.",
-  "A cancellation needs both devices, so a thief with one of them cannot stop you.":
-    "Cancelar exige ambos dispositivos, así que un ladrón con uno de ellos no puede impedírtelo.",
   "The vault refuses: 500 is above the daily limit of 100 for one device.":
     "La bóveda lo rechaza: 500 supera el límite diario de 100 para un dispositivo.",
   "The vault refuses: a package it watches has an incident.":
@@ -325,8 +385,6 @@ export const es: Record<Message, string> = {
     "La bóveda lo rechaza: un paquete que vigila tiene un incidente abierto. Hasta que se cierre, cancela los pagos uno por uno.",
   "The vault refuses: this payment does not wait any more.":
     "La bóveda lo rechaza: este pago ya no está en espera.",
-  "Varial is not installed in this browser. Get it at varialwallet.com.":
-    "Varial no está instalado en este navegador. Consíguelo en varialwallet.com.",
   "Varial did not share an address.": "Varial no compartió una dirección.",
   "Switch Varial to Test Net, then connect again.": "Cambia Varial a Test Net y vuelve a conectar.",
   "Varial did not sign.": "Varial no firmó.",

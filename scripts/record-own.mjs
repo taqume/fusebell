@@ -118,6 +118,7 @@ console.log("refused".padEnd(10), explorer.transaction(refused.hash));
 const names = refused.errors.map((code) => policyContract.Errors[code]?.message);
 if (refused.succeeded || !names.includes("Incident")) throw new Error(`Not refused: ${names}`);
 account.refused = refused.hash;
+account.refusedAt = refused.closedAt.toISOString();
 account.rent = await run("rent", user, pay(landlord, 200), [first]);
 
 const report = await findReport();

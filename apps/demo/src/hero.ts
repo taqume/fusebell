@@ -37,6 +37,9 @@ function sound(): void {
 }
 
 export function startHero(): void {
+  const { publishedAt, account } = evidence.ownPackage;
+  const seconds = Math.round((Date.parse(account.refusedAt) - Date.parse(publishedAt)) / 1_000);
+  write(get("#live-run"), "A real npm release: from its listing to a refused thief in {seconds} seconds", { seconds });
   const stage = get("#hero-bell");
   const canvas = get<HTMLCanvasElement>("#hero-bell canvas");
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -113,6 +113,9 @@ const written = countLines("#\\[test\\]", "contracts");
 const typescriptTests = countLines("^test(", "packages/*/test/*.test.js", "apps/*/test/*.test.js");
 expect(contractTests === written, `docs/evidence.json: ${contractTests} contract tests, not ${written}`);
 const number = (value) => value.toLocaleString("en-US");
+function secondsToRefusal({ publishedAt, account }) {
+  return Math.round((Date.parse(account.refusedAt) - Date.parse(publishedAt)) / 1_000);
+}
 for (const sentence of [
   `**${number(genuine.accepted)} of ${number(genuine.tested)}** real npm signatures pass`,
   `**${number(altered.refused)} of ${number(altered.tested)}** altered copies are refused`,
@@ -121,6 +124,7 @@ for (const sentence of [
   `${endToEndTests} end-to-end tests`,
   `about ${Math.round(judgeSeconds / 60)} minutes`,
   `caught by our watcher in ${evidence.ownPackage.seconds} s`,
+  `It took ${secondsToRefusal(evidence.ownPackage)} seconds on a real npm release`,
 ]) {
   expect(readme.includes(sentence), `README.md does not say "${sentence}"`);
 }

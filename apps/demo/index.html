@@ -70,11 +70,12 @@
           </p>
           <div class="calls">
             <a class="call" id="play" href="#replay">Play the thief</a>
-            <button type="button" class="command" data-copy="npx fusebell init">
-              <code>npx fusebell init</code><span role="status">Copy</span>
+            <button type="button" class="command" data-copy="npx fusebell gate">
+              <code>npx fusebell gate</code><span role="status">Copy</span>
             </button>
           </div>
           <p class="fine">No wallet needed. Runs on Stellar testnet.</p>
+          <p class="fine"><a href="#moment" id="live-run"></a></p>
         </div>
         <div class="hero-bell" id="hero-bell">
           <img class="bell" src="/art/bell.webp" alt="" width="320" height="352" />
@@ -136,7 +137,7 @@
       <section id="moment" class="scene" aria-labelledby="moment-title">
         <div class="wide moment">
           <h2 id="moment-title">
-            <b id="clock">25.8</b> <span>seconds from release to proof</span>
+            <b id="clock">26.7</b> <span>seconds from release to proof</span>
           </h2>
           <p>
             Nobody had approved this release of our own demo package. The watcher wakes once a
@@ -316,21 +317,28 @@
             <div class="vault-intro">
               <h3>Your own vault</h3>
               <p>
-                Your keys, our test money. Varial, formerly Freighter, is the first device. A passkey
-                on a separate approval page is the second.
+                Your keys, our test money. Build a vault with two devices, hack the package it follows,
+                and unlock it again. It takes about three minutes, also on a phone.
               </p>
-              <p class="on-phone">This part needs Varial's extension, so open it in a desktop browser.</p>
               <div class="account" id="own">
                 <p class="balance"><span>Balance in test XLM</span> <b id="own-balance">0</b></p>
                 <dl>
-                  <div><dt>First device</dt><dd id="own-first">Not connected</dd></div>
+                  <div><dt>First device</dt><dd id="own-first">Not chosen</dd></div>
                   <div><dt>Second device</dt><dd id="own-second">Not created</dd></div>
+                  <div><dt>Backup</dt><dd id="own-backup">None</dd></div>
                   <div><dt>To someone new, one device</dt><dd id="own-limit">No vault yet</dd></div>
-                  <div><dt>Payment of 500</dt><dd id="own-payment">Not sent yet</dd></div>
+                  <div><dt>Package it follows</dt><dd id="own-package">No vault yet</dd></div>
                 </dl>
               </div>
             </div>
-            <ol id="vault-steps" class="vault-steps"></ol>
+            <div>
+              <div id="vault-back" class="vault-back" hidden></div>
+              <ol id="vault-steps" class="vault-steps"></ol>
+              <details id="vault-more" class="vault-more" hidden>
+                <summary>More</summary>
+                <div></div>
+              </details>
+            </div>
           </div>
         </div>
       </section>

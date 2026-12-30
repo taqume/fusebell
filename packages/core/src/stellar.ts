@@ -30,7 +30,7 @@ const VALID_SECONDS = 120;
 /** Options for calls made with a generated contract client. */
 export const CALL_OPTIONS = { fee: MAX_FEE, timeoutInSeconds: VALID_SECONDS };
 /** Ledgers a vault signature stays valid: about five minutes. */
-const SIGNATURE_LEDGERS = 60;
+export const SIGNATURE_LEDGERS = 60;
 const POLL_MS = 1_000;
 /** After three ledgers without a transaction, its place may have gone to another one. */
 const LOST_PLACE_MS = 15_000;

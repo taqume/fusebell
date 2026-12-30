@@ -4,7 +4,7 @@ import { tr, type Message } from "./locales/tr.js";
 /**
  * Shows the page in three languages. English is written where it is used and is the key of its own
  * translations. A visitor may change the language at any time, so every translated text remembers
- * how it was made and is written again. Nothing reloads, because a vault lives only in this page.
+ * how it was made and is written again. Nothing reloads, because the keys of a vault may live only in this page.
  */
 
 export type { Message };
@@ -66,6 +66,8 @@ export class Problem extends Error {
   constructor(
     readonly text: Message,
     readonly values: Values = {},
+    /** Where the visitor can do something about it. */
+    readonly link?: string,
   ) {
     super(fill(text, values));
   }

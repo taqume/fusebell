@@ -224,19 +224,23 @@ test.describe("in a German browser", () => {
   });
 });
 
-test("the approval page speaks the language of the site", async ({ context, page }) => {
-  await installVarial(context, Keypair.random());
-  await page.goto(`${DEMO}/?lang=tr#vault`);
-  const press = (name) => page.locator(".fold").getByRole("button", { name }).click();
-  await press("Varial'ı bağla");
-  await expect(page.locator("#vault-steps")).toContainText("Birinci cihaz: G", ANSWER);
-  const [creation] = await Promise.all([
-    context.waitForEvent("page"),
-    press("Geçiş anahtarı oluştur"),
-  ]);
-  await expect(creation.getByRole("heading")).toHaveText("İkinci cihazı oluştur");
-  await creation.getByRole("button", { name: "Reddet" }).click();
-  await expect(page.locator("#vault-steps")).toContainText("isteği sen geri çevirdin");
+test.describe(() => {
+  test.use({ locale: "tr-TR" });
+
+  test("the approval page speaks the browser's language, whatever the site asks for", async ({ context, page }) => {
+    await installVarial(context, Keypair.random());
+    await page.goto(`${DEMO}/?lang=es#vault`);
+    const press = (name) => page.locator(".fold").getByRole("button", { name }).click();
+    await press("Conectar Varial");
+    await expect(page.locator("#vault-steps")).toContainText("Primer dispositivo: G", ANSWER);
+    const [creation] = await Promise.all([
+      context.waitForEvent("page"),
+      press("Crear passkey"),
+    ]);
+    await expect(creation.getByRole("heading")).toHaveText("İkinci cihazı oluştur");
+    await creation.getByRole("button", { name: "Reddet" }).click();
+    await expect(page.locator("#vault-steps")).toContainText("La página de aprobación lo rechazó: isteği sen geri çevirdin", ANSWER);
+  });
 });
 
 test("on a phone, the menu holds the sections and the languages", async ({ page }) => {
@@ -952,98 +956,215 @@ const withOpenIncident = (answer) => {
   return answer;
 };
 
-test("a vault with Varial and a passkey pays someone new only with both", async ({
-  context,
-  page,
-}) => {
-  test.setTimeout(2 * LIVE);
-  await installVarial(context, Keypair.random());
-  const changes = await changeRpc(context);
-  // The test needs a moment to carry the passkey from one approval window to the next.
+/** Holds the visitor's passkeys and carries them from one approval window to the next. */
+async function passkeyHolder(context) {
+  const credentials = [];
+  // The test needs a moment to take the passkey out of a window that closes.
   await context.addInitScript((origin) => {
     if (location.origin !== origin) return;
     const close = window.close.bind(window);
     window.close = () => setTimeout(close, 1_500);
   }, APPROVE);
-  await page.goto(`${DEMO}/#vault`);
-  const step = (title) =>
-    page.locator("#vault-steps li").filter({ has: page.getByRole("heading", { name: title }) });
-  // The title of a step opens it, and the button below may have the same words.
-  const press = (name) => page.locator(".fold").getByRole("button", { name }).click();
-  const account = page.locator("#own");
-  await expect(account.locator("dd")).toHaveText(["Not connected", "Not created", "No vault yet", "Not sent yet"]);
-
-  await press("Connect Varial");
-  await expect(step("Connect Varial")).toContainText("First device: G", ANSWER);
-
-  const [creation] = await Promise.all([context.waitForEvent("page"), press("Create passkey")]);
-  const { session, authenticatorId } = await addPasskeyDevice(creation);
-  await creation.getByRole("button", { name: "Create passkey" }).click();
-  await creation.getByRole("button", { name: "Keep this one" }).click();
-  await expect(step("Create the second device")).toContainText("Second device:");
-  const { credentials } = await session.send("WebAuthn.getCredentials", { authenticatorId });
-  expect(credentials).toHaveLength(1);
-
-  await press("Build vault");
-  await expect(step("Build the vault")).toContainText("Your vault: C", { timeout: 60_000 });
-  await expect(account.locator("dd")).toHaveText(["Varial", "Passkey", "100 a day", "Not sent yet"]);
-  await expect(account.locator("b")).toHaveText("2,000");
-
-  const payments = step("Pay 500 test XLM");
-  await press("To the saved recipient, one device");
-  await expect(payments).toContainText("Paid 500", { timeout: 40_000 });
-  await expect(account.locator("b")).toHaveText("1,500");
-  await press("To someone new, one device");
-  await expect(payments).toContainText("The vault refuses", { timeout: 40_000 });
-  await expect(account.locator("dd").last()).toHaveText("Refused");
-  await expect(account.locator("b")).toHaveText("1,500");
-
-  const approveWithPasskey = async (button, title) => {
-    const [signing] = await Promise.all([context.waitForEvent("page"), button.click()]);
-    const device = await addPasskeyDevice(signing);
-    await device.session.send("WebAuthn.addCredential", {
-      authenticatorId: device.authenticatorId,
-      credential: credentials[0],
-    });
-    await expect(signing.getByRole("heading")).toHaveText(title, { timeout: 40_000 });
-    await signing.getByRole("button", { name: "Approve with passkey" }).click();
+  const opened = async (press) => (await Promise.all([context.waitForEvent("page"), press()]))[0];
+  return {
+    async create(press) {
+      const page = await opened(press);
+      const { session, authenticatorId } = await addPasskeyDevice(page);
+      await page.getByRole("button", { name: "Create passkey" }).click();
+      await page.getByRole("button", { name: "Keep this one" }).click();
+      const made = await session.send("WebAuthn.getCredentials", { authenticatorId });
+      expect(made.credentials).toHaveLength(1);
+      credentials.push(made.credentials[0]);
+    },
+    async approve(press, title) {
+      const page = await opened(press);
+      const { session, authenticatorId } = await addPasskeyDevice(page);
+      for (const credential of credentials) {
+        await session.send("WebAuthn.addCredential", { authenticatorId, credential });
+      }
+      await expect(page.getByRole("heading")).toHaveText(title, { timeout: 60_000 });
+      await page.getByRole("button", { name: "Approve with passkey" }).click();
+    },
   };
-  const button = (name) => page.getByRole("button", { name, exact: true });
-  await approveWithPasskey(button("To someone new, both devices"), "Pay 500.00 test XLM");
-  await expect(payments).toContainText("Paid 500", { timeout: 40_000 });
-  await expect(account.locator("b")).toHaveText("1,000");
-  await expect(account.locator("dd").last()).toHaveText("Paid");
+}
 
-  // One device announces two payments. Both are taken back, one alone and one with everything.
-  const larger = step("Announce a larger payment");
+const stepOf = (page, title) =>
+  page.locator("#vault-steps li").filter({ has: page.getByRole("heading", { name: title }) });
+const lines = (page) => page.locator("#own dd");
+const SLOW = { timeout: 90_000 };
+
+test("four steps without a wallet: two devices, a hack, an unlocking, and a lost device replaced", async ({
+  context,
+  page,
+  problems,
+}) => {
+  test.setTimeout(3 * LIVE);
+  const passkeys = await passkeyHolder(context);
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  // The fourth transaction pays the test money in. The first time, nobody answers.
+  let sent = 0;
+  await context.route("https://soroban-testnet.stellar.org/**", (route) =>
+    route.request().postDataJSON()?.method === "sendTransaction" && ++sent === 4
+      ? route.abort()
+      : route.fallback(),
+  );
+  await page.goto(`${DEMO}/#vault`);
+  await expect(lines(page)).toHaveText(["Not chosen", "Not created", "None", "No vault yet", "No vault yet"]);
+  await expect(page.locator("#vault-more")).toBeHidden();
+
+  await button("Use a trial key").click();
+  await expect(stepOf(page, "Pick your first key")).toContainText("First device: G", ANSWER);
+  // The keyboard goes on with the visitor.
+  await expect(button("2. Add your second device")).toBeFocused();
+  await expect(button("Build the vault")).toBeDisabled();
+  await passkeys.create(() => button("Create passkey").click());
+  await expect(stepOf(page, "Add your second device")).toContainText("Your second device is Fusebell vault,");
+  // Names differ by the second, and a person needs longer than one.
+  await page.waitForTimeout(1_000);
+  await passkeys.create(() => button("Add a backup first").click());
+  await expect(stepOf(page, "Add your second device")).toContainText("Your backup is Fusebell vault,");
+
+  await button("Build the vault").click();
+  await expect(stepOf(page, "Add your second device")).toContainText("does not answer right now", SLOW);
+  const stored = () => page.evaluate(() => localStorage.getItem("vault"));
+  const { address } = JSON.parse(await stored());
+  problems.length = 0;
+  await button("Build the vault").click();
+  await expect(stepOf(page, "Add your second device")).toContainText(`Your vault: ${address}`, SLOW);
+  await expect(page.locator("#own b")).toHaveText("2,000");
+  await expect(lines(page).last()).toHaveText("@nx/devkit: quiet");
+  await expect(button("3. Hack the package")).toBeFocused();
+
+  const hack = stepOf(page, "Hack the package");
+  await expect(hack.locator("dd").first()).toHaveText(/^G[A-Z2-7]{55}$/);
+  await button("Report the hack").click();
+  await expect(hack).toContainText("The incident is on Stellar.", SLOW);
+  await expect(hack).toContainText("50 to someone new, one device: refused before sending.", SLOW);
+  await expect(hack).toContainText("50 to the saved recipient, one device: paid.", SLOW);
+  await expect(page.locator("#own b")).toHaveText("1,950", ANSWER);
+  await expect(lines(page).nth(3)).toHaveText("Locked");
+  await expect(lines(page).last()).toHaveText("@nx/devkit: hacked");
+  await expect(button("4. Unlock the vault")).toBeFocused();
+
+  const unlocking = stepOf(page, "Unlock the vault");
+  await passkeys.approve(() => button("Unlock with both devices").click(), "Unlock the vault and cancel what waits");
+  await expect(unlocking).toContainText("That is Fusebell", SLOW);
+  await expect(lines(page).nth(3)).toHaveText("100 a day");
+
+  // Only public data stays in the browser, and the vault with it.
+  expect(await stored()).not.toMatch(/\bS[A-Z2-7]{55}\b/);
+  await page.reload();
+  await expect(page.locator("#vault-back")).toContainText(address);
+  await button("Continue").click();
+  await expect(page.locator("#own b")).toHaveText("1,950", SLOW);
+  await expect(lines(page).first()).toHaveText("Its key was in a tab that is closed");
+
+  // The first key is lost with its tab. The passkey and the backup put a new one in its place.
+  await button("4. Unlock the vault").click();
+  await button("Lost a device?").click();
+  const lost = page.locator("#vault-more section").filter({ hasText: "Replace a lost device" });
+  await expect(lost.getByRole("radio").first()).toBeChecked();
+  // The two passkeys were made within a minute, and their owner has to tell them apart.
+  expect(new Set(await lost.locator("label").allTextContents()).size).toBe(3);
+  const names = (await lines(page).allTextContents()).slice(1, 3);
+  expect(names[0]).not.toBe(names[1]);
+  await button("Replace it").click();
+  const next = () => button("Open the approval page").click();
+  for (const title of ["Add a device to the vault", "Add a device to the vault", "Remove a device from the vault", "Remove a device from the vault"]) {
+    await expect(lost).toContainText("Next, approve with your passkey", SLOW);
+    await passkeys.approve(next, title);
+  }
+  await expect(lost).toContainText("The lost device can no longer sign.", SLOW);
+  await expect(lines(page).first()).toHaveText("Trial key of this tab");
+
+  await button("Forget this vault").click();
+  await expect(page.locator("#vault-back")).toBeHidden();
+  expect(await stored()).toBeNull();
+});
+
+test("a vault with Varial and a passkey pays someone new only with both", async ({
+  context,
+  page,
+}) => {
+  test.setTimeout(3 * LIVE);
+  await installVarial(context, Keypair.random());
+  const changes = await changeRpc(context);
+  const passkeys = await passkeyHolder(context);
+  await page.goto(`${DEMO}/#vault`);
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const balance = page.locator("#own b");
+  await button("Connect Varial").click();
+  await expect(stepOf(page, "Pick your first key")).toContainText("First device: G", ANSWER);
+  await passkeys.create(() => button("Create passkey").click());
+  await button("Build the vault").click();
+  await expect(stepOf(page, "Add your second device")).toContainText("Your vault: C", SLOW);
+  await expect(lines(page).first()).toHaveText("Varial");
+  await expect(lines(page).nth(2)).toHaveText("None");
+
+  await page.locator("#vault-more > summary").click();
+  const part = (title) => page.locator("#vault-more section").filter({ hasText: title });
+  const payments = part("Pay 500 test XLM");
+  await expect(payments.locator("dd")).toHaveText([/^G/, /^G/]);
+  await button("To the saved recipient, one device").click();
+  await expect(payments).toContainText("Paid 500", SLOW);
+  await expect(balance).toHaveText("1,500");
+  await button("To someone new, one device").click();
+  await expect(payments).toContainText("The vault refuses", SLOW);
+  await expect(balance).toHaveText("1,500");
+
+  // Whoever compares the address for long gets a reason, not the network's own word.
+  let ledgers = 0;
+  let simulations = 0;
+  changes.getLatestLedger = (answer) => {
+    if (++ledgers > 1) answer.result.sequence += 100;
+    return answer;
+  };
+  changes.simulateTransaction = (answer) => {
+    if (++simulations !== 2) return answer;
+    const { id, result } = answer;
+    const error = "HostError: Error(Auth, InvalidAction)";
+    return { jsonrpc: "2.0", id, result: { latestLedger: result.latestLedger, events: [], error } };
+  };
+  await button("To the saved recipient, one device").click();
+  await expect(payments).toContainText("This took longer than five minutes", SLOW);
+  changes.getLatestLedger = null;
+  changes.simulateTransaction = null;
+
+  await passkeys.approve(() => button("To someone new, both devices").click(), "Pay 500.00 test XLM");
+  await expect(payments).toContainText("Paid 500", SLOW);
+  await expect(balance).toHaveText("1,000");
+
+  // One device announces a payment, and one device takes it back.
+  const larger = part("Announce a larger payment");
   const waiting = page.locator(".waiting-payments");
-  await button("Announce a larger payment").click();
   await expect(waiting).toBeEmpty();
   await button("Announce 500, one device").click();
-  await expect(larger).toContainText("Announced.", { timeout: 60_000 });
+  await expect(larger).toContainText("Announced.", SLOW);
   await expect(waiting.locator("li")).toHaveText([/^500 test XLM to G.*One device can send it from/]);
 
   // An empty list and an unreadable one must not look alike.
   changes.getEvents = ({ id }) => ({ jsonrpc: "2.0", id, error: { code: -32600, message: "gone" } });
   changes.getLedgerEntries = withOpenIncident;
-  await button("Announce 500, one device").click();
-  await expect(larger).toContainText("Announced.", { timeout: 60_000 });
-  await expect(waiting).toContainText("could not be read");
+  await button("Read the list").click();
+  await expect(waiting).toContainText("could not be read", SLOW);
   changes.getEvents = null;
   await button("Read the list again").click();
-  await expect(waiting.locator("li")).toHaveCount(2, ANSWER);
+  await expect(waiting.locator("li")).toHaveCount(1, ANSWER);
   await expect(button("Cancel everything waiting")).toBeDisabled();
   await expect(waiting).toContainText("has an open incident");
   changes.getLedgerEntries = null;
 
-  await approveWithPasskey(button("Cancel it").first(), "Cancel the waiting payment of 500.00");
-  await expect(larger).toContainText("Cancelled.", { timeout: 40_000 });
-  await expect(waiting.locator("li")).toHaveCount(1);
-  await approveWithPasskey(
-    button("Cancel everything waiting"),
-    "Unlock the vault and cancel what waits",
-  );
-  await expect(larger).toContainText("Everything that waited is cancelled.", { timeout: 40_000 });
+  await button("Cancel it").click();
+  await expect(larger).toContainText("Cancelled.", SLOW);
   await expect(waiting).toBeEmpty();
-  await expect(account.locator("b")).toHaveText("1,000");
+  await button("Announce 500, one device").click();
+  await expect(waiting.locator("li")).toHaveCount(1, SLOW);
+  await passkeys.approve(() => button("Cancel everything waiting").click(), "Unlock the vault and cancel what waits");
+  await expect(larger).toContainText("Everything that waited is cancelled.", SLOW);
+  await expect(waiting).toBeEmpty();
+  await expect(balance).toHaveText("1,000");
+
+  // Without a backup, nobody can replace a device.
+  await button("Replace it").click();
+  await expect(part("Replace a lost device")).toContainText("This vault has no backup.");
 });

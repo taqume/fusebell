@@ -68,7 +68,7 @@ Where the protection ends, and what holds there.
 - **One token.** One device can pay with the token that the owner chose, up to the limit. Every other token of the account needs both devices for each payment.
 - **Allowances.** Whoever may withdraw the token by an allowance needs no device at all. Subscribing looks for them and offers to take them back. Testnet's RPC shows those of about a week. Older ones are found only if the owner names the spender.
 - **The list of waiting payments** takes the recipients' names from events, which testnet's RPC keeps for a week. Without them, it says that it cannot be read. Cancelling everything covers older payments too, but Stellar refuses that while an incident is open.
-- **An account with only two signers** cannot replace a lost device, and nobody can do it for its owner. With one device left, it still pays saved recipients, and others within the limit. Wallets should set up a third signer as a backup from the start.
+- **An account with only two signers** cannot replace a lost device, and nobody can do it for its owner. With one device left, it still pays saved recipients, and others within the limit. Wallets should set up a third signer as a backup from the start. The site's own vault offers one while it is built.
 - **A saved recipient** can always be paid with one device. Whoever saves a wrong address loses that protection.
 - **An authorised bad release** is not an incident. If two members approve malicious code, only the panic button is left.
 - **A package that no team registered** has no approvals to compare with. For its releases, the gate checks the age, the source and the file.
