@@ -547,7 +547,9 @@ fn one_device_reaches_only_its_queue_through_execute() {
         (&s.stranger, "cancel"),
     ] {
         assert!(!execute(&[&s.phone], target, function), "{function}");
-        assert!(execute(&[&s.phone, &s.laptop], target, function));
+        // Deleting the settings behind the account would lock it for good.
+        let allowed = function != "uninstall";
+        assert_eq!(execute(&[&s.phone, &s.laptop], target, function), allowed);
     }
 }
 
@@ -1015,4 +1017,29 @@ fn an_account_outlives_the_network_defaults() {
     for key in &keys[..3] {
         assert_eq!(left(key), 60 * DAY_IN_LEDGERS);
     }
+}
+
+/// The account itself uninstalls the policy when a rule drops it. Asked for directly, it would
+/// delete the settings while the rule keeps the policy, and every later call would fail for ever.
+#[test]
+fn nobody_deletes_the_settings_behind_the_account() {
+    let mut s = Setup::new();
+    let backup = SigningKey::from_bytes(&[4; 32]);
+    let signers = [&s.phone, &s.laptop, &backup].map(|key| s.signer(key));
+    s.account = s.deploy(Vec::from_array(&s.e, signers), s.default_settings());
+    let e = &s.e;
+    let rule = TestAccountClient::new(e, &s.account).get_context_rule(&RULE);
+    let args: Vec<Val> = vec![e, rule.into_val(e), s.account.into_val(e)];
+    let name = Symbol::new(e, "uninstall");
+    let wrapped = vec![e, s.policy.into_val(e), name.into_val(e), args.into_val(e)];
+    let all = [&s.phone, &s.laptop, &backup];
+    let direct = s.try_call(&all, &s.policy, "uninstall", args);
+    let through = s.try_call(&all, &s.account, "execute", wrapped);
+    assert!(!direct && !through, "direct {direct}, execute {through}");
+
+    let policy_id = rule.policy_ids.get(0).unwrap();
+    let removal = vec![e, RULE.into_val(e), policy_id.into_val(e)];
+    assert!(s.try_call(&all, &s.account, "remove_policy", removal));
+    TestAccountClient::new(e, &s.account).remove_policy(&RULE, &policy_id);
+    assert!(s.client().try_settings(&s.account, &RULE).is_err());
 }

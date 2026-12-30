@@ -35,6 +35,7 @@ Seven reviews of the contracts, each with tests, led to a new registry and a new
 | A payment made with both devices leaves the queue | It could go out a second time |
 | A rule with the policy keeps two signers | With one left, nobody can unlock the account. The account checks every call of a transaction before it makes the first, so the policy counts the removals of a ledger. Two transactions in one ledger share that count, and the second may have to be sent again |
 | `remove_policy`, `remove_context_rule` and a new expiry need every signer | Without the policy, the account asks for all signers. If one is lost, nothing would work any more |
+| Only the account itself calls `uninstall`, when a rule drops the policy. Asked for directly or through `execute`, it is refused, also with every signer | It deleted the settings while the rule kept the policy. From then on every call failed, `remove_policy` too, and the money was locked for good |
 | `set_packages` follows other packages or another registry | Removing and adding the policy was the only way. It lost the saved recipients, and with a lost device the account. It is refused while the account is locked or a package has an open incident |
 | Saved recipients are stored as addresses | Only their digests were stored, so nobody could list whom one device may pay |
 

@@ -55,6 +55,8 @@ pub enum Error {
     IncidentsChanged = 12,
     /// Without the policy the account asks for every signer, so all of them have to be there.
     AllSignersRequired = 13,
+    /// Only the account itself uninstalls, when a rule drops the policy.
+    NotThroughTheAccount = 14,
 }
 
 #[contractclient(name = "RegistryClient")]
@@ -109,6 +111,9 @@ impl Policy for FusebellPolicy {
         let settings = storage::settings(e, &rule);
         if authenticated_signers.len() >= 2 {
             if let Context::Contract(call) = &context {
+                if is_uninstall(e, call, &rule.0) {
+                    panic_with_error!(e, Error::NotThroughTheAccount);
+                }
                 keep_usable(e, call, &rule, &authenticated_signers, &context_rule);
                 if let Some((to, amount)) = transfer_details(e, call, &settings.token) {
                     storage::remove_queued(e, &rule, &recipient_id(e, &to), amount);
@@ -343,6 +348,21 @@ fn is_queue_call(e: &Env, call: &ContractContext, rule: &storage::Rule) -> bool 
         && [symbol_short!("queue"), symbol_short!("cancel")]
             .iter()
             .any(|name| argument(e, call, 1).as_ref() == Some(name))
+}
+
+/// Whether the call asks this contract to delete an account's settings, directly or through
+/// `account.execute`. The rule would keep the policy, and without settings it refuses every call.
+/// When a rule drops the policy, the account calls `uninstall` by itself, which never comes here.
+fn is_uninstall(e: &Env, call: &ContractContext, account: &Address) -> bool {
+    let name = Symbol::new(e, "uninstall");
+    let policy = e.current_contract_address();
+    if call.contract == policy {
+        return call.fn_name == name;
+    }
+    call.contract == *account
+        && call.fn_name == symbol_short!("execute")
+        && argument(e, call, 0) == Some(policy)
+        && argument(e, call, 1) == Some(name)
 }
 
 /// Recipient and amount, if the call is `token.transfer(from, to, amount)`.
