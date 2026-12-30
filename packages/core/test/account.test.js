@@ -5,6 +5,7 @@ import {
   DEVICE_TEST,
   DeviceRefused,
   MAIN_RULE,
+  OpenRules,
   addPolicy,
   addSigner,
   authDigest,
@@ -14,6 +15,7 @@ import {
   explainRefusal,
   previewPayment,
   queuePayment,
+  readAccount,
   readAllowances,
   removeRecipient,
   removeSigner,
@@ -30,6 +32,7 @@ import {
   Address,
   Keypair,
   Networks,
+  SorobanDataBuilder,
   hash,
   nativeToScVal,
   scValToNative,
@@ -37,7 +40,9 @@ import {
 } from "@stellar/stellar-sdk/base";
 import {
   ACCOUNT,
+  DEFAULT,
   LAPTOP,
+  LATEST,
   MAIN,
   PHONE,
   POLICY,
@@ -47,6 +52,8 @@ import {
   accountWith,
   address,
   contract,
+  policyState,
+  recordOf,
   rpc,
   variant,
 } from "./smart-account.js";
@@ -82,7 +89,8 @@ function refusedBy(contractId, code) {
 function callOf(transaction) {
   const { hostFunction } = transaction.toEnvelope().v1.tx.operations[0].body.invokeHostFunctionOp;
   const { contractAddress, functionName, args } = hostFunction.invokeContract;
-  return { to: Address.fromScAddress(contractAddress).toString(), method: String(functionName), args };
+  const to = Address.fromScAddress(contractAddress).toString();
+  return { to, method: String(functionName), args, invoked: hostFunction.invokeContract };
 }
 
 /** A connection to `ledger`. `simulate` answers each call. Nothing may be sent unless it says so. */
@@ -151,6 +159,69 @@ test("replacing a device tests the new one first and keeps the old one if it fai
   await assert.rejects(replaceSigner(connection, { ...exchange, oldSigner: THIEF }), /does not know the device/);
 });
 
+test("a rule that one device adds while the policy is on its way stops the subscription", async (t) => {
+  const subscribed = { ...MAIN, policies: [POLICY], settings: SETTINGS };
+  const late = { id: 1, name: "late", type: DEFAULT, signers: [0] };
+  /** Both devices are on the account already. `after` are its rules once it has the policy. */
+  const run = async (after) => {
+    const ledger = { entries: accountWith([MAIN]) };
+    const { connection, asked } = await connect(t, ledger, ({ invoked }) => ({
+      _parsed: true,
+      latestLedger: LATEST,
+      minResourceFee: "1",
+      transactionData: new SorobanDataBuilder(),
+      result: { auth: [unsigned(invocationOf(invoked))], retval: xdr.ScVal.scvVoid() },
+    }));
+    connection.server.getHealth = async () => ({ oldestLedger: 90 });
+    connection.server.getEvents = async () => ({
+      events: [],
+      latestLedger: LATEST,
+      cursor: `${BigInt(LATEST) << 32n}-0`,
+    });
+    connection.send = async () => {
+      ledger.entries = accountWith(after);
+      return { succeeded: true };
+    };
+    const result = subscribe(connection, { ...subscription, newSigner: signing(LAPTOP) });
+    return { result, asked };
+  };
+  const calm = await run([subscribed]);
+  assert.deepEqual((await calm.result).allowances, []);
+  assert.deepEqual(calm.asked, ["add_policy", "add_policy"], "simulated without and with signatures");
+  await assert.rejects((await run([subscribed, late])).result, (error) => {
+    assert.ok(error instanceof OpenRules);
+    assert.deepEqual(error.rules, [{ id: 1, name: "late", certain: true }]);
+    return true;
+  });
+});
+
+/** What a wallet shows for the subscribed account, with this state of the policy and its packages. */
+async function show(t, state, record) {
+  const entries = [
+    ...accountWith([{ ...MAIN, policies: [POLICY], settings: SETTINGS }]),
+    ...policyState(state),
+    ...SETTINGS.packages.flatMap((ref, i) => recordOf(ref, i === 0 ? record : {})),
+  ];
+  return readAccount(await rpc(t, { entries }), { policy: POLICY, account: ACCOUNT });
+}
+
+test("a payment stops counting against the limit when the policy forgets its hour", async (t) => {
+  const hour = 500_000;
+  t.mock.timers.enable({ apis: ["Date"], now: hour * 3_600_000 });
+  const left = async (...spending) => (await show(t, { spending })).limitLeft;
+  assert.equal(await left([hour - 24, 30n], [hour, 20n]), 50n, "the policy still counts this hour");
+  assert.equal(await left([hour - 25, 30n], [hour, 20n]), 80n, "and no longer this one");
+});
+
+test("an account created during an incident stays locked when the incident ends", async (t) => {
+  const known = { incidents: 1, duringIncident: true };
+  const during = await show(t, known, { count: 1, open: true });
+  assert.deepEqual([during.locked, during.open], [true, [SETTINGS.packages[0]]]);
+  const after = await show(t, known, { count: 1 });
+  assert.deepEqual([after.locked, after.open, after.incidents], [true, [], 1]);
+  assert.equal((await show(t, { incidents: 1 }, { count: 1 })).locked, false, "until its owner renews");
+});
+
 test("a preview asks the policy with one device, then with two", async (t) => {
   const main = { ...MAIN, policies: [POLICY], settings: SETTINGS };
   const fine = { result: { retval: xdr.ScVal.scvVoid() } };
@@ -204,22 +275,24 @@ test("the same number means something else in each contract", () => {
   assert.equal(explainRefusal(new CallRefused([], "Error(Auth, InvalidAction)"), deployment).code, null);
 });
 
-const invocation = (...subInvocations) =>
+const invocationOf = (call, subInvocations = []) =>
   new xdr.SorobanAuthorizedInvocation({
-    function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
-      new xdr.InvokeContractArgs({
-        contractAddress: Address.fromString(TOKEN).toScAddress(),
-        functionName: "swap",
-        args: [],
-      }),
-    ),
+    function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(call),
     subInvocations,
   });
+const invocation = (...subInvocations) =>
+  invocationOf(
+    new xdr.InvokeContractArgs({
+      contractAddress: Address.fromString(TOKEN).toScAddress(),
+      functionName: "swap",
+      args: [],
+    }),
+    subInvocations,
+  );
 
-test("the signature names the rule once for every call inside", async () => {
-  const swap = invocation(invocation(), invocation(invocation()));
-  assert.equal(countCalls(swap), 4);
-  const entry = new xdr.SorobanAuthorizationEntry({
+/** What the network asks the account to sign before it runs `rootInvocation`. */
+const unsigned = (rootInvocation) =>
+  new xdr.SorobanAuthorizationEntry({
     credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
       new xdr.SorobanAddressCredentials({
         address: Address.fromString(ACCOUNT).toScAddress(),
@@ -228,8 +301,13 @@ test("the signature names the rule once for every call inside", async () => {
         signature: xdr.ScVal.scvVoid(),
       }),
     ),
-    rootInvocation: swap,
+    rootInvocation,
   });
+
+test("the signature names the rule once for every call inside", async () => {
+  const swap = invocation(invocation(), invocation(invocation()));
+  assert.equal(countCalls(swap), 4);
+  const entry = unsigned(swap);
   const digests = [];
   const phone = signing(PHONE, (digest, request) => {
     digests.push([digest, hash(request)]);

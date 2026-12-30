@@ -1,12 +1,15 @@
 /** A smart account as the ledger keeps it, and an RPC that answers from it. */
 import { randomBytes } from "node:crypto";
 import { createServer as createHttpServer } from "node:http";
-import { createServer, scvStruct, settingsScVal, signerScVal } from "@fusebell/core";
+import { createServer, recordId, scvStruct, settingsScVal, signerScVal } from "@fusebell/core";
 import { Address, StrKey, nativeToScVal, xdr } from "@stellar/stellar-sdk/base";
 
 export const contract = () => StrKey.encodeContract(randomBytes(32));
 export const address = (value) => Address.fromString(value).toScVal();
 const u32 = (value) => nativeToScVal(value, { type: "u32" });
+const i128 = (value) => nativeToScVal(value, { type: "i128" });
+const u64 = (value) => nativeToScVal(value, { type: "u64" });
+const bytes = (value) => nativeToScVal(value, { type: "bytes" });
 const text = (value) => nativeToScVal(value, { type: "string" });
 const list = (values, convert) => xdr.ScVal.scvVec(values.map(convert));
 export const variant = (name, ...values) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(name), ...values]);
@@ -92,6 +95,35 @@ export function accountWith(rules, { count = rules.length, hidden = [] } = {}) {
         stored(variant("Settings", address(ACCOUNT), u32(id)), settingsScVal(settings), POLICY),
       ),
   ];
+}
+
+/** What the policy keeps about the main rule: what the owner knew, and what was spent in which hour. */
+export function policyState({ incidents = 0, duringIncident = false, spending = [] } = {}) {
+  const place = [address(ACCOUNT), u32(MAIN.id)];
+  const seen = scvStruct({
+    incidents: u32(incidents),
+    at: u64(0),
+    during_incident: xdr.ScVal.scvBool(duringIncident),
+  });
+  const hours = list(spending, ([hour, amount]) => xdr.ScVal.scvVec([u64(hour), i128(amount)]));
+  return [stored(variant("Seen", ...place), seen, POLICY), stored(variant("Spending", ...place), hours, POLICY)];
+}
+
+/** What the registry keeps about a team's own package. */
+export function recordOf({ name, owner }, { count = 0, open = false } = {}) {
+  const id = bytes(recordId(name, owner));
+  const status = scvStruct({
+    count: u32(count),
+    open: xdr.ScVal.scvBool(open),
+    paid: xdr.ScVal.scvBool(false),
+    pending: u32(0),
+    retired: xdr.ScVal.scvBool(false),
+  });
+  return Object.entries({
+    Rule: scvStruct({ fee: i128(0n), mode: variant("Own") }),
+    Status: status,
+    Baseline: bytes(new Uint8Array()),
+  }).map(([key, val]) => stored(variant(key, id), val, SETTINGS.registry));
 }
 
 /** An RPC that answers from `ledger.entries`, which a test may replace on its way. */

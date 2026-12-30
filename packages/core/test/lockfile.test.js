@@ -71,6 +71,18 @@ test("npm: a package without a digest passes only inside a parent that brings it
   assert.deepEqual(judge(digest), ["different lodash@1.0.0"], "a digest without an address");
 });
 
+test("npm: an entry with two digests of the same strength accepts neither file", () => {
+  const releases = new Map([["a@1.0.0", { integrity: A, publishedAt: new Date(0) }]]);
+  const judge = (integrity) => {
+    const { dependencies } = readLockfile(npm({ "node_modules/a": { version: "1.0.0", resolved, integrity } }));
+    return judgeDependencies(dependencies, { releases, now: 1e12 }).map(({ kind }) => kind);
+  };
+  assert.deepEqual(judge(A), []);
+  // npm installs a file that fits either of them.
+  assert.deepEqual(judge(`${A} ${B}`), ["different"]);
+  assert.deepEqual(judge(`${B} ${A}`), ["different"]);
+});
+
 test("pnpm: versions 6 and 9 name the same packages", () => {
   const nine = `lockfileVersion: '9.0'
 
