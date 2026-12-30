@@ -224,9 +224,9 @@
                   rows="5"
                   spellcheck="false"
                   autocomplete="off"
-                  placeholder="Drop or paste package-lock.json here"
+                  placeholder="Drop or paste package-lock.json, pnpm-lock.yaml or yarn.lock here"
                 ></textarea>
-                <input id="lock-file" type="file" accept=".json,application/json" hidden />
+                <input id="lock-file" type="file" accept=".json,.yaml,.lock,application/json" hidden />
                 <div class="buttons">
                   <button type="button" id="lock-choose">Choose the file</button>
                   <button type="button" class="plain-button" id="lock-example">Try it with Fusebell's own lock file</button>

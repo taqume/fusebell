@@ -24,6 +24,8 @@ export interface Release {
   version: string;
   /** Absent on very old releases, which predate SHA-512 digests. */
   integrity: string | null;
+  /** SHA-1 of the same file, in hexadecimal. */
+  shasum?: string | null;
   signatures: NpmSignature[];
   publishedAt: Date | null;
   publisher: string | null;
@@ -67,6 +69,7 @@ interface VersionDocument {
   version: string;
   dist?: {
     integrity?: string;
+    shasum?: string;
     signatures?: { keyid: string; sig: string }[];
     attestations?: object;
   };
@@ -239,6 +242,7 @@ function toRelease(document: VersionDocument, publishedAt?: string): Release {
     name: document.name,
     version: document.version,
     integrity: dist.integrity ?? null,
+    shasum: dist.shasum ?? null,
     signatures: Array.isArray(dist.signatures) ? dist.signatures.flatMap(parseSignature) : [],
     publishedAt: toDate(publishedAt),
     publisher: document._npmUser?.name ?? null,

@@ -162,8 +162,8 @@ export const tr = {
   "Its lock file names every package you install. The file stays in your browser. Only the package names go to npm.":
     "Kilit dosyan kurduğun her paketi adıyla yazar. Dosya tarayıcında kalır. npm'e yalnız paket adları gider.",
   "Lock file": "Kilit dosyası",
-  "Drop or paste package-lock.json here":
-    "package-lock.json dosyasını buraya bırak veya yapıştır",
+  "Drop or paste package-lock.json, pnpm-lock.yaml or yarn.lock here":
+    "package-lock.json, pnpm-lock.yaml veya yarn.lock dosyasını buraya bırak ya da yapıştır",
   "Choose the file": "Dosyayı seç",
   "Try it with Fusebell's own lock file": "Fusebell'in kendi dosyasıyla dene",
   "Nothing scanned yet": "Henüz bir şey taranmadı",
@@ -188,6 +188,8 @@ export const tr = {
   "{id}: npm lists another file": "{id}: npm başka bir dosya gösteriyor",
   "{id} is {hours} hours old": "{id} {hours} saatlik",
   "{id}: {accounts} Stellar accounts claim it": "{id}: {accounts} Stellar hesabı sahipleniyor",
+  "{id}: its team's record on Stellar cannot be read": "{id}: ekibinin Stellar'daki kaydı okunamıyor",
+  "{id}: npm links it to another account": "{id}: npm onu başka bir hesaba bağlıyor",
   "{id} has an open incident on Stellar": "{id} için Stellar'da açık olay var",
   "{id} was reported on Stellar": "{id} Stellar'da bildirildi",
   "{id}: its team did not approve this file on Stellar in time":
@@ -202,8 +204,10 @@ export const tr = {
   "Check the other {waiting}": "Kalan {waiting} paketi de incele",
   "Reading the lock file": "Kilit dosyası okunuyor",
   "This file is larger than 10 MB.": "Bu dosya 10 MB'tan büyük.",
-  "This is not a package-lock.json that npm 7 or later wrote.":
-    "Bu, npm 7 veya sonrasının yazdığı bir package-lock.json değil.",
+  "This is no lock file of npm 7, pnpm 8 or Yarn, or of a later version.":
+    "Bu, npm 7, pnpm 8, Yarn veya daha yeni bir sürümün kilit dosyası değil.",
+  "{answered} packages checked. This yarn.lock has no npm digests, so names and versions were compared.":
+    "{answered} paket denetlendi. Bu yarn.lock dosyasında npm'in özetleri yok, bu yüzden ad ve sürümler karşılaştırıldı.",
   "This lock file names no packages.": "Bu kilit dosyasında paket yok.",
 
   // Check a package

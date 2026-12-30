@@ -17,12 +17,24 @@ export const { registry: DEFAULT_REGISTRY } = JSON.parse(
  *   packages    [{ name, rule: "own" | "dependency" }]
  *   watchers    accounts whose heartbeat `status` shows
  *   exceptions  young releases two members accepted, see gate.js
+ *   accounts    { package: account } of teams this project knows, for `fusebell gate`
+ *
+ * A project that publishes nothing needs only `accounts`, and only for the gate.
  */
-export function readProject() {
+export function readProject({ needsTeam = true } = {}) {
   if (!existsSync(PROJECT_FILE)) {
     throw new Error(`No ${PROJECT_FILE} in this folder. Run "fusebell init" first`);
   }
   const project = JSON.parse(readFileSync(PROJECT_FILE, "utf8"));
+  const accounts = project.accounts ?? {};
+  for (const [name, account] of Object.entries(accounts)) {
+    if (!StrKey.isValidEd25519PublicKey(account)) {
+      throw new Error(`${PROJECT_FILE} names no valid account for ${name}`);
+    }
+  }
+  if (!needsTeam && project.team === undefined) {
+    return { registry: DEFAULT_REGISTRY, exceptions: [], ...project, accounts };
+  }
   if (!StrKey.isValidContract(project.registry) || !StrKey.isValidEd25519PublicKey(project.team)) {
     throw new Error(`${PROJECT_FILE} needs a valid "registry" and "team" address`);
   }

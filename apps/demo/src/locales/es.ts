@@ -159,7 +159,8 @@ export const es: Record<Message, string> = {
   "Its lock file names every package you install. The file stays in your browser. Only the package names go to npm.":
     "Su archivo de bloqueo nombra cada paquete que instalas. El archivo se queda en tu navegador. A npm solo llegan los nombres de los paquetes.",
   "Lock file": "Archivo de bloqueo",
-  "Drop or paste package-lock.json here": "Suelta o pega aquí package-lock.json",
+  "Drop or paste package-lock.json, pnpm-lock.yaml or yarn.lock here":
+    "Suelta o pega aquí package-lock.json, pnpm-lock.yaml o yarn.lock",
   "Choose the file": "Elegir el archivo",
   "Try it with Fusebell's own lock file": "Probar con el archivo de Fusebell",
   "Nothing scanned yet": "Aún no se ha revisado nada",
@@ -185,6 +186,9 @@ export const es: Record<Message, string> = {
   "{id} is {hours} hours old": "{id} tiene {hours} horas",
   "{id}: {accounts} Stellar accounts claim it":
     "{id}: {accounts} cuentas de Stellar dicen que es suyo",
+  "{id}: its team's record on Stellar cannot be read":
+    "{id}: no se puede leer el registro de su equipo en Stellar",
+  "{id}: npm links it to another account": "{id}: npm lo vincula a otra cuenta",
   "{id} has an open incident on Stellar": "{id} tiene un incidente abierto en Stellar",
   "{id} was reported on Stellar": "{id} fue denunciado en Stellar",
   "{id}: its team did not approve this file on Stellar in time":
@@ -199,8 +203,10 @@ export const es: Record<Message, string> = {
   "Check the other {waiting}": "Revisar los otros {waiting}",
   "Reading the lock file": "Leyendo el archivo de bloqueo",
   "This file is larger than 10 MB.": "Este archivo pesa más de 10 MB.",
-  "This is not a package-lock.json that npm 7 or later wrote.":
-    "Esto no es un package-lock.json escrito por npm 7 o posterior.",
+  "This is no lock file of npm 7, pnpm 8 or Yarn, or of a later version.":
+    "Esto no es un archivo de bloqueo de npm 7, pnpm 8 o Yarn, ni de una versión posterior.",
+  "{answered} packages checked. This yarn.lock has no npm digests, so names and versions were compared.":
+    "{answered} paquetes revisados. Este yarn.lock no tiene los resúmenes de npm, así que se compararon nombres y versiones.",
   "This lock file names no packages.": "Este archivo de bloqueo no nombra ningún paquete.",
   "{without} of {packages} npm packages built on Stellar's SDK have no signed publish record on their latest release.":
     "{without} de {packages} paquetes de npm hechos con el SDK de Stellar no tienen registro de publicación firmado en su última versión.",

@@ -76,7 +76,7 @@ async function readHistory(clone, paths) {
 async function readVersions(clone, digest) {
   const text = await git(clone, "cat-file", "blob", digest);
   try {
-    const packages = readLockfile(text).filter(({ outside, bundled }) => !outside && !bundled);
+    const packages = readLockfile(text).dependencies.filter(({ outside, bundled }) => !outside && !bundled);
     return packages.map(({ name, version }) => ({ name, version, id: `${name}@${version}` }));
   } catch {
     counts.oldOrBrokenFiles++;

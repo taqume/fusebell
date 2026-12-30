@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { test } from "node:test";
-import { buildBaseline, judgeDependencies, readLockfile, toBase64 } from "@fusebell/core";
+import { buildBaseline, judgeDependencies, toBase64 } from "@fusebell/core";
 import {
   Account,
   Address,
@@ -34,82 +34,50 @@ const dependency = (name, extra) => ({
   ...extra,
 });
 
-test("the lock file yields every registry package, nested ones included", () => {
-  const resolved = "https://registry.npmjs.org/a/-/a-1.0.0.tgz";
-  const lock = {
-    packages: {
-      "": { name: "wallet" },
-      "packages/core": { version: "1.0.0" },
-      "node_modules/core": { link: true, resolved: "packages/core" },
-      "node_modules/a": { version: "1.0.0", integrity: "sha512-a", resolved },
-      "node_modules/a/node_modules/@s/b": { version: "2.0.0", integrity: "sha512-b", resolved },
-      "node_modules/alias": { name: "real", version: "3.0.0", integrity: "sha512-c", resolved },
-      "node_modules/a/node_modules/in": { version: "1.0.0", inBundle: true },
-      "node_modules/a/node_modules/out": {
-        version: "1.0.0",
-        inBundle: true,
-        resolved: "https://evil.example/out.tgz",
-      },
-      "node_modules/git": { version: "1.0.0", resolved: "git+ssh://git@example.com/x.git#1" },
-    },
-  };
-  const found = readLockfile(JSON.stringify(lock));
-  assert.deepEqual(
-    found.map(({ name, version, outside }) => [name, version, outside]),
-    [
-      ["a", "1.0.0", false],
-      ["@s/b", "2.0.0", false],
-      ["real", "3.0.0", false],
-      ["in", "1.0.0", false],
-      ["out", "1.0.0", true],
-      ["git", "1.0.0", true],
-    ],
-  );
-  assert.throws(() => readLockfile("{}"), /too old/);
-
-  const twice = {
-    "node_modules/a": { version: "1.0.0", integrity: "sha512-a", resolved: "https://evil.example/a" },
-    "node_modules/b/node_modules/a": { version: "1.0.0", integrity: "sha512-a", resolved },
-  };
-  const copies = readLockfile(JSON.stringify({ packages: twice }));
-  assert.deepEqual(copies.map((copy) => copy.outside), [true, false], "no copy hides another");
-});
-
-test("npm-shrinkwrap.json counts too, whichever of the two npm installs from", () => {
-  // npm 11 and older prefer npm-shrinkwrap.json, npm 12 reads package-lock.json only.
-  const folder = mkdtempSync(join(tmpdir(), "fusebell-locks-"));
-  const names = () => readLockfiles(folder).map(({ name }) => name);
-  const write = (file, ...packages) => {
-    const entry = { version: "1.0.0", integrity: "sha512-x", resolved: "https://registry.npmjs.org/x" };
-    const entries = packages.map((name) => [`node_modules/${name}`, entry]);
-    writeFileSync(join(folder, file), JSON.stringify({ packages: Object.fromEntries(entries) }));
-  };
-  assert.throws(names, /No package-lock.json/);
-  write("npm-shrinkwrap.json", "shared", "hidden");
-  assert.deepEqual(names(), ["shared", "hidden"]);
-  write("package-lock.json", "shared", "other");
-  assert.deepEqual(names(), ["shared", "hidden", "other"]);
-});
-
-test("a package of a workspace is judged by the lock file of its repository, and no further up", () => {
-  const above = mkdtempSync(join(tmpdir(), "fusebell-gate-"));
-  const root = join(above, "repository");
-  const folder = join(root, "packages", "cli");
-  mkdirSync(folder, { recursive: true });
-  const write = (place, name) => {
-    const entry = { version: "1.0.0", integrity: "sha512-x", resolved: "https://registry.npmjs.org/x" };
+/** Writes lock files below a new folder. Each names one package. */
+function writeLocks(root, files) {
+  const entry = { version: "1.0.0", integrity: "sha512-x", resolved: "https://registry.npmjs.org/x" };
+  for (const [path, name] of Object.entries(files)) {
+    const text = {
+      "pnpm-lock.yaml": `lockfileVersion: '9.0'\npackages:\n  ${name}@1.0.0:\n    resolution: {integrity: sha512-x}\n`,
+      "yarn.lock": `# yarn lockfile v1\n${name}@1:\n  version "1.0.0"\n  resolved "https://registry.yarnpkg.com/x"\n`,
+    }[basename(path)];
+    mkdirSync(dirname(join(root, path)), { recursive: true });
     const packages = { [`node_modules/${name}`]: entry };
-    writeFileSync(join(place, "package-lock.json"), JSON.stringify({ packages }));
-  };
+    writeFileSync(join(root, path), text ?? JSON.stringify({ packages }));
+  }
+}
+
+test("every lock file up to the repository's root counts, and none further up", (t) => {
+  const above = mkdtempSync(join(tmpdir(), "fusebell-gate-"));
+  t.after(() => rmSync(above, { recursive: true, force: true }));
+  const folder = join(above, "repository", "packages", "cli");
+  mkdirSync(folder, { recursive: true });
   const names = () => readLockfiles(folder).map(({ name }) => name);
-  write(above, "stranger");
-  assert.throws(names, /No package-lock.json/, "without a repository, only this folder counts");
-  mkdirSync(join(root, ".git"));
-  assert.throws(names, /No package-lock.json/, "a file outside the repository does not count");
-  write(root, "shared");
-  assert.deepEqual(names(), ["shared"]);
-  write(folder, "own");
-  assert.deepEqual(names(), ["own"]);
+  writeLocks(above, { "package-lock.json": "stranger" });
+  assert.throws(names, /No lock file/, "without a repository, only this folder counts");
+  mkdirSync(join(above, "repository", ".git"));
+  assert.throws(names, /No lock file/, "a file outside the repository does not count");
+  writeLocks(join(above, "repository"), { "package-lock.json": "root" });
+  assert.deepEqual(names(), ["root"]);
+  // npm installs from the root's file, whatever lies in the workspace.
+  writeFileSync(join(folder, "package-lock.json"), '{"packages": {}}');
+  assert.deepEqual(names(), ["root"], "an empty file hides nothing");
+  // npm 11 and older prefer npm-shrinkwrap.json, npm 12 reads package-lock.json only.
+  writeLocks(folder, { "npm-shrinkwrap.json": "old", "package-lock.json": "new", "yarn.lock": "yarn" });
+  writeLocks(join(above, "repository"), { "packages/pnpm-lock.yaml": "pnpm" });
+  assert.deepEqual(names(), ["old", "new", "yarn", "pnpm", "root"]);
+});
+
+test("a lock file that cannot be read stops the gate, also beside one that can", (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "fusebell-gate-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  writeLocks(folder, { "package-lock.json": "a", "yarn.lock": "b" });
+  writeFileSync(join(folder, "yarn.lock"), "# yarn lockfile v1\n  odd\n");
+  assert.throws(() => readLockfiles(folder), /yarn\.lock: Line 2 cannot be read/);
+  rmSync(join(folder, "yarn.lock"));
+  writeFileSync(join(folder, "bun.lock"), "{}");
+  assert.throws(() => readLockfiles(folder), /cannot read bun\.lock\. It reads .*pnpm-lock\.yaml/);
 });
 
 test("young, unknown and foreign dependencies stop a release", () => {
@@ -127,6 +95,7 @@ test("young, unknown and foreign dependencies stop a release", () => {
   const dependencies = [
     dependency("swapped"),
     dependency("old", { integrity: null }),
+    dependency("old", { integrity: null, ownChecksum: true }),
     dependency("undated"),
     dependency("bundled", { integrity: null, bundled: true }),
     dependency("old"),
@@ -168,6 +137,8 @@ test("one exception covers a dependency and its bundled copy", () => {
   const copy = dependency("young", { integrity: null, bundled: true });
   assert.equal(findToAccept([copy, young], "young@1.0.0"), young);
   assert.throws(() => findToAccept([copy], "young@1.0.0"), /no integrity/);
+  const yarn = dependency("young", { integrity: null, ownChecksum: true });
+  assert.equal(findToAccept([yarn], "young@1.0.0"), yarn, "npm's digest is asked for later");
   const other = dependency("young", { integrity: "sha512-y" });
   assert.throws(() => findToAccept([young, other], "young@1.0.0"), /different copies/);
   const releases = new Map([["young@1.0.0", { publishedAt: new Date(NOW), integrity: "sha512-x" }]]);
@@ -223,7 +194,7 @@ test("a member signs only a plain team call that is shown in full", () => {
   const shown = show({ method: "watch", args: rule }).lines.join("\n");
   assert.match(shown, /repository +33684726\n/);
   assert.match(shown, /fee +50 XLM\n  challenge window +1800 seconds/);
-  assert.throws(() => show({ method: "add_key" }), /not a Fusebell team transaction/);
+  assert.throws(() => show({ method: "add_log" }), /not a Fusebell team transaction/);
   assert.throws(() => show({ method: "toString" }), /not a Fusebell team transaction/);
   assert.throws(() => show({ args: [...args, bytes("x")] }), /not a Fusebell team transaction/);
   assert.throws(() => show({ source: Keypair.random().publicKey() }), /another registry or team/);

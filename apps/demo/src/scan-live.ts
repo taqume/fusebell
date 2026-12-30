@@ -3,7 +3,6 @@ import {
   isGuarded,
   judgeDependencies,
   judgeRegistered,
-  readDirectNames,
   readLockfile,
   readPackages,
   type Approval,
@@ -45,19 +44,20 @@ export class Project {
   /** The text comes from a visitor and may be anything. */
   constructor(lockfile: string) {
     try {
-      this.#dependencies = readLockfile(lockfile);
-      const direct = readDirectNames(lockfile);
-      const names = new Set<string>();
-      for (const { name, version, outside } of this.#dependencies) {
-        if (typeof name !== "string" || typeof version !== "string") throw new Error("no name");
-        if (!outside) names.add(name);
-      }
-      this.past = findPastHijacks(lockfile, KNOWN);
+      const { dependencies, direct, requests } = readLockfile(lockfile);
+      this.#dependencies = dependencies;
+      const names = new Set(dependencies.filter(({ outside }) => !outside).map(({ name }) => name));
+      this.past = findPastHijacks(requests, KNOWN);
       this.#waiting = [...names].sort((a, b) => Number(direct.has(b)) - Number(direct.has(a)));
     } catch {
-      throw new Problem("This is not a package-lock.json that npm 7 or later wrote.");
+      throw new Problem("This is no lock file of npm 7, pnpm 8 or Yarn, or of a later version.");
     }
     if (!this.#dependencies.length) throw new Problem("This lock file names no packages.");
+  }
+
+  /** Whether the lock file has no digest that npm knows. */
+  get uncompared(): boolean {
+    return this.#dependencies.some(({ ownChecksum }) => ownChecksum);
   }
 
   get waiting(): number {

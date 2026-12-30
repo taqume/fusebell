@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { findPastHijacks } from "../build/past.js";
+import { readLockfile } from "@fusebell/core";
+import { findPastHijacks as find } from "../build/past.js";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+/** What the site does with a visitor's file. */
+const findPastHijacks = (lockfile, known) => find(readLockfile(lockfile).requests, known);
 const groups = JSON.parse(read("../data/past-hijacks.json"));
 const HIJACK = { name: "a", version: "1.4.2", published: "2025-09-08" };
 

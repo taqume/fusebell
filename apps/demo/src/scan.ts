@@ -36,6 +36,10 @@ function describe(reason: Reason): Text {
       return say("{id} is {hours} hours old", { id, hours: reason.hours });
     case "contested":
       return say("{id}: {accounts} Stellar accounts claim it", { id, accounts: reason.accounts });
+    case "unreadable":
+      return say("{id}: its team's record on Stellar cannot be read", { id });
+    case "other-account":
+      return say("{id}: npm links it to another account", { id });
     case "open":
       return say("{id} has an open incident on Stellar", { id });
     case "reported":
@@ -94,6 +98,8 @@ async function round(project: Project, own: number): Promise<void> {
     write(state, "npm did not answer for every package. {answered} are checked.", { answered });
   } else if (!result.asked) {
     write(state, "{answered} packages checked, but Stellar does not answer. Approvals and incidents are missing.", { answered });
+  } else if (project.uncompared) {
+    write(state, "{answered} packages checked. This yarn.lock has no npm digests, so names and versions were compared.", { answered });
   } else {
     write(state, answered === 1 ? "1 package checked" : "{answered} packages checked", { answered });
   }

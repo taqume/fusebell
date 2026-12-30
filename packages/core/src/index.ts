@@ -15,4 +15,5 @@ export * from "./registry-state.js";
 export * from "./vault-calls.js";
 export * from "./queue.js";
 export * from "./rules.js";
+export * from "./lockfile.js";
 export * from "./gate.js";
