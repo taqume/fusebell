@@ -33,8 +33,8 @@ runs:
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
-        VERSION: 1.2.0
-        INTEGRITY: sha512-SiM433Q2GFc2RWzJx2xrPD3XQUU32jYLgPotMklxcO2z+Lk2AK32pfAlnXBHIjLUke2n9985U8b+QX4BJ/p2Dw==
+        VERSION: 1.3.0
+        INTEGRITY: sha512-zD00O50WtEaC8V+An3fS4oOJg7wa193LlprKPkYhZcU/Ey3Wju8WezD7dxoZ+XI3t6xdjco1urAzcRmGmp135Q==
     # The steps that follow keep the Node.js version they had.
     - if: ${{ always() && steps.before.outputs.node }}
       run: dirname "$NODE_BEFORE" >> "$GITHUB_PATH"

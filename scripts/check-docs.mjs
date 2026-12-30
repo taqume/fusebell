@@ -27,7 +27,7 @@ const ONLY_IN_DOCUMENTS = new Map([
  * A new version of the CLI is approved and published before the action may run it. Until then this
  * is the version that the action still runs, such as "1.1.0". Otherwise null.
  */
-const VERSION_STILL_IN_USE = "1.2.0";
+const VERSION_STILL_IN_USE = null;
 const TABLE = {
   Registry: "registry",
   "Account policy": "policy",
