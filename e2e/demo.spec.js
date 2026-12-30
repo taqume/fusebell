@@ -839,7 +839,7 @@ test("a scan says what it could not read", async ({ context, page, problems }) =
   await expect(state).toContainText("but Stellar does not answer", ANSWER);
   for (const text of ["no JSON", "[]", '{"lockfileVersion":1}', '{"packages":{"node_modules/a":null}}']) {
     await pasteLockFile(page, text);
-    await expect(state).toHaveText("This is not a package-lock.json that npm 7 or later wrote.");
+    await expect(state).toHaveText("This is no lock file of npm 7, pnpm 8 or Yarn, or of a later version.");
     await expect(page.locator("#scan-wait b")).toHaveText("–");
   }
   await pasteLockFile(page, '{"packages":{"":{}}}');
