@@ -20,7 +20,8 @@ fn malformed_inputs_are_refused() {
     for version in ["1.0.0", "0.0.0-guard.GABC", "2.0.0-rc.1+build-5"] {
         assert_eq!(evidence::check_version(&s.b(version)), Ok(()));
     }
-    let long = "1".repeat(129);
+    assert_eq!(evidence::check_version(&s.b(&"1".repeat(256))), Ok(()));
+    let long = "1".repeat(257);
     for version in ["", "1.0.0:x", "1@2", "1/2", "1_0", "1 0", long.as_str()] {
         let result = evidence::check_version(&s.b(version));
         assert_eq!(result, Err(Error::InvalidVersion));
@@ -62,13 +63,14 @@ fn rules_need_sensible_amounts_and_periods() {
 fn registry_refuses_zero_periods() {
     let s = Setup::real();
     let config = s.client().config();
-    for (lag, window) in [(0, 1), (1, 0)] {
+    for (lag, window, age) in [(0, 1, 1), (1, 0, 1), (1, 1, 0)] {
         let args = (
             config.npm_key.clone(),
             config.rekor_key.clone(),
             config.token.clone(),
             lag as u64,
             window as u64,
+            age as u64,
         );
         let deploy = catch_unwind(AssertUnwindSafe(|| s.e.register(crate::Registry, args)));
         assert!(deploy.is_err());
@@ -123,6 +125,10 @@ fn only_the_owner_manages_a_record() {
     assert!(client.try_clear(&name, &owner).is_err());
     assert!(client.try_add_key(&name, &owner, &key).is_err());
     assert!(client.try_guards(&name, &owner, &vec![&s.e]).is_err());
+    assert!(client.try_retire(&name, &owner).is_err());
+    assert!(client.try_revoke(&name, &owner, &version).is_err());
+    let hash = BytesN::from_array(&s.e, &[1; 32]);
+    assert!(client.try_add_log(&name, &owner, &key, &hash).is_err());
     let approve = client.try_approve(&name, &owner, &version, &s.b(&integrity('a')));
     assert!(approve.is_err());
     let other = Address::generate(&s.e);

@@ -18,17 +18,23 @@ mod time_proof;
 mod types;
 
 pub use types::{
-    BuildProof, Claim, Config, Error, ExtraKey, Mode, Record, Release, Rule, Status, TimeProof,
+    BuildProof, Claim, Config, Error, ExtraKey, ExtraLog, Mode, Record, Release, Rule, Status,
+    TimeProof,
 };
 
+use build_proof::Log;
 use storage::Id;
 
 /// Notice an owner gives before taking the bounty back.
 const WITHDRAWAL_NOTICE: u64 = 7 * 86_400;
+/// After the notice, the time to take it back. A notice that never ran out would let a team pull
+/// an advertised bounty the moment it sees a hijack.
+const WITHDRAWAL_TIME: u64 = 7 * 86_400;
 /// Longest challenge window. A claim holds the hunter's deposit until it ends.
 const MAX_WINDOW: u64 = 7 * 86_400;
 const MAX_GUARDS: u32 = 5;
 const MAX_EXTRA_KEYS: u32 = 5;
+const MAX_EXTRA_LOGS: u32 = 5;
 const GUARD_PREFIX: &[u8] = b"0.0.0-guard.";
 /// The prefix and a 56-character `G...` address.
 const GUARD_VERSION_LEN: u32 = 68;
@@ -45,8 +51,9 @@ impl Registry {
         token: Address,
         approval_lag: u64,
         min_window: u64,
+        max_certificate_age: u64,
     ) -> Result<(), Error> {
-        if approval_lag == 0 || min_window == 0 {
+        if approval_lag == 0 || min_window == 0 || max_certificate_age == 0 {
             return Err(Error::InvalidPeriod);
         }
         let config = Config {
@@ -55,6 +62,7 @@ impl Registry {
             token,
             approval_lag,
             min_window,
+            max_certificate_age,
         };
         storage::set_config(&e, &config);
         Ok(())
@@ -88,7 +96,7 @@ impl Registry {
             fee,
         };
         storage::create(&e, &id, &rule, &baseline)?;
-        storage::set_release(&e, &id, &version, &Release::Closed);
+        storage::set_release(&e, &id, &version, &Release::Sound(integrity));
         events::Claimed {
             id,
             name,
@@ -155,9 +163,15 @@ impl Registry {
         evidence::check_version(&version)?;
         evidence::check_integrity(&integrity)?;
         match storage::release(&e, &id, &version) {
-            Some(Release::Closed) => return Err(Error::AlreadyClosed),
+            Some(Release::Violation | Release::Sound(_)) => return Err(Error::AlreadyClosed),
             // Approving the same file twice must not restart its clock.
             Some(Release::Approved(_, approved)) if approved == integrity => return Ok(()),
+            // The first file may be published by now, and would become reportable.
+            Some(Release::Approved(at, _))
+                if at + storage::config(&e).approval_lag <= e.ledger().timestamp() =>
+            {
+                return Err(Error::ApprovalCounts)
+            }
             // An approval of an old release would only make it reportable.
             None if evidence::in_baseline(&e, &id, &version) => return Err(Error::AlreadyClosed),
             _ => {}
@@ -171,6 +185,36 @@ impl Registry {
             integrity,
         }
         .publish(&e);
+        Ok(())
+    }
+
+    /// Takes an approval back, for a file that was never published. If it was, the release becomes
+    /// reportable.
+    pub fn revoke(e: Env, name: Bytes, owner: Address, version: Bytes) -> Result<(), Error> {
+        let (id, _) = owned_record(&e, &name, &owner)?;
+        let Some(Release::Approved(..)) = storage::release(&e, &id, &version) else {
+            return Err(Error::NotApproved);
+        };
+        storage::remove_release(&e, &id, &version);
+        events::Revoked { id, version }.publish(&e);
+        Ok(())
+    }
+
+    /// Ends a dependency rule at once and for good: no new claims. Needed if npm or Sigstore change
+    /// something that keeps healthy releases from being proven. Open claims end as usual, and
+    /// guards can still raise `panic`.
+    pub fn retire(e: Env, name: Bytes, owner: Address) -> Result<(), Error> {
+        let (id, rule) = owned_record(&e, &name, &owner)?;
+        if rule.mode == Mode::Own {
+            return Err(Error::WrongMode);
+        }
+        let mut status = storage::status(&e, &id)?;
+        if status.retired {
+            return Err(Error::Retired);
+        }
+        status.retired = true;
+        storage::set_status(&e, &id, &status);
+        events::RuleRetired { id }.publish(&e);
         Ok(())
     }
 
@@ -194,11 +238,12 @@ impl Registry {
         Ok(())
     }
 
-    /// Returns the bounty after the notice. Refused while an incident or a claim is open.
+    /// Returns the bounty from the 7th to the 14th day after the notice. Refused while an incident or a claim is open.
     pub fn withdraw(e: Env, name: Bytes, owner: Address) -> Result<i128, Error> {
         let (id, _) = owned_record(&e, &name, &owner)?;
         let since = storage::leaving(&e, &id).ok_or(Error::NoticeRequired)?;
-        if e.ledger().timestamp() < since + WITHDRAWAL_NOTICE {
+        let from = since + WITHDRAWAL_NOTICE;
+        if !(from..from + WITHDRAWAL_TIME).contains(&e.ledger().timestamp()) {
             return Err(Error::NoticeRequired);
         }
         let status = storage::status(&e, &id)?;
@@ -282,6 +327,34 @@ impl Registry {
         Ok(keys.len())
     }
 
+    /// Accepts another certificate log of Sigstore, and the authority it stands for, for this
+    /// dependency only. Returns its number. Whoever holds the key can refute any claim, so it
+    /// counts after the same notice, and `record` shows it.
+    pub fn add_log(
+        e: Env,
+        name: Bytes,
+        owner: Address,
+        key: BytesN<65>,
+        issuer: BytesN<32>,
+    ) -> Result<u32, Error> {
+        let (id, rule) = owned_record(&e, &name, &owner)?;
+        if rule.mode == Mode::Own {
+            return Err(Error::WrongMode);
+        }
+        let mut logs = storage::extra_logs(&e, &id);
+        if logs.len() >= MAX_EXTRA_LOGS {
+            return Err(Error::TooManyEntries);
+        }
+        logs.push_back(ExtraLog {
+            key: key.clone(),
+            issuer: issuer.clone(),
+            since: e.ledger().timestamp() + WITHDRAWAL_NOTICE,
+        });
+        storage::set_extra_logs(&e, &id, &logs);
+        events::LogAdded { id, key, issuer }.publish(&e);
+        Ok(logs.len())
+    }
+
     // ---- Hunters ----
 
     /// Commits to a report before revealing it. Use `sha256(name || version || signature ||
@@ -314,6 +387,7 @@ impl Registry {
         }
         evidence::check_version(&version)?;
         evidence::check_integrity(&integrity)?;
+        check_receiver(&e, &hunter)?;
         let (seal, sealed_at) =
             evidence::open_seal(&e, &name, &version, &signature, &owner, &hunter, &salt)?;
         let config = storage::config(&e);
@@ -327,7 +401,8 @@ impl Registry {
             published_by = published_by.min(logged_at);
         }
         let authorised = match storage::release(&e, &id, &version) {
-            Some(Release::Closed) => true,
+            Some(Release::Violation) => true,
+            Some(Release::Sound(file)) => file == integrity,
             Some(Release::Approved(at, approved)) => {
                 approved == integrity && at + config.approval_lag <= published_by
             }
@@ -338,7 +413,7 @@ impl Registry {
         }
 
         storage::remove_seal(&e, &seal);
-        storage::set_release(&e, &id, &version, &Release::Closed);
+        storage::set_release(&e, &id, &version, &Release::Violation);
         let paid = open_incident(&e, &id, &rule, storage::status(&e, &id)?);
         pay(&e, &hunter, paid);
         events::Reported {
@@ -380,8 +455,16 @@ impl Registry {
         if storage::claim(&e, &id, &version).is_some() {
             return Err(Error::ClaimPending);
         }
-        if storage::release(&e, &id, &version).is_some() || evidence::in_baseline(&e, &id, &version)
-        {
+        let mut status = storage::status(&e, &id)?;
+        if status.retired {
+            return Err(Error::Retired);
+        }
+        let known = match storage::release(&e, &id, &version) {
+            Some(Release::Sound(file)) => file == integrity,
+            Some(_) => true,
+            None => evidence::in_baseline(&e, &id, &version),
+        };
+        if known {
             return Err(Error::NotReportable);
         }
 
@@ -393,7 +476,6 @@ impl Registry {
             deposit: rule.fee,
         };
         storage::set_claim(&e, &id, &version, &claim);
-        let mut status = storage::status(&e, &id)?;
         status.pending += 1;
         storage::set_status(&e, &id, &status);
         token(&e).transfer(&hunter, e.current_contract_address(), &claim.deposit);
@@ -424,12 +506,10 @@ impl Registry {
     ) -> Result<i128, Error> {
         let id = evidence::record_id(&e, &name, &owner);
         let claim = storage::claim(&e, &id, &version).ok_or(Error::ClaimNotFound)?;
-        let Mode::Dependency(_, repository) = storage::rule(&e, &id)?.mode else {
-            return Err(Error::WrongMode);
-        };
-        build_proof::verify(&e, &repository, &name, &version, &claim.integrity, &proof)?;
+        check_receiver(&e, &to)?;
+        check_build(&e, &id, &name, &version, &claim.integrity, &proof, claim.at)?;
 
-        let status = close_claim(&e, &id, &version)?;
+        let status = close_claim(&e, &id, &version, &Release::Sound(claim.integrity))?;
         storage::set_status(&e, &id, &status);
         let paid = claim.deposit / 2;
         let kept = claim.deposit - paid;
@@ -446,6 +526,42 @@ impl Registry {
         Ok(paid)
     }
 
+    /// Notes that the package's own repository built this file, so it can never be accused. Anyone
+    /// may call it, and nobody is paid. npm deletes the record of a release that is taken down, and
+    /// later nobody could refute a claim about it.
+    pub fn record_build(
+        e: Env,
+        name: Bytes,
+        owner: Address,
+        version: Bytes,
+        integrity: Bytes,
+        proof: BuildProof,
+    ) -> Result<(), Error> {
+        let id = evidence::record_id(&e, &name, &owner);
+        evidence::check_version(&version)?;
+        evidence::check_integrity(&integrity)?;
+        let now = e.ledger().timestamp();
+        check_build(&e, &id, &name, &version, &integrity, &proof, now)?;
+        // The deposit of an open claim needs `refute`.
+        if storage::claim(&e, &id, &version).is_some() {
+            return Err(Error::ClaimPending);
+        }
+        match storage::release(&e, &id, &version) {
+            Some(Release::Sound(file)) if file == integrity => return Ok(()),
+            Some(_) => return Err(Error::AlreadyClosed),
+            None => {}
+        }
+        let release = Release::Sound(integrity.clone());
+        storage::set_release(&e, &id, &version, &release);
+        events::BuildRecorded {
+            id,
+            version,
+            integrity,
+        }
+        .publish(&e);
+        Ok(())
+    }
+
     /// Confirms a claim nobody refuted within the window. Anyone may call it. Returns the bounty
     /// paid on top of the returned deposit. A hunter who cannot receive money must not keep the
     /// claim open, so theirs is set aside for `collect`.
@@ -460,7 +576,7 @@ impl Registry {
             return Err(Error::ChallengeOpen);
         }
 
-        let status = close_claim(&e, &id, &version)?;
+        let status = close_claim(&e, &id, &version, &Release::Violation)?;
         let bounty = open_incident(&e, &id, &rule, status);
         let total = bounty + claim.deposit;
         let (paid, owed) = if send(&e, &claim.hunter, total) {
@@ -528,6 +644,7 @@ impl Registry {
             leaving: storage::leaving(&e, &id),
             guards: storage::guards(&e, &id),
             extra_keys: storage::extra_keys(&e, &id),
+            logs: storage::extra_logs(&e, &id),
         })
     }
 
@@ -582,10 +699,39 @@ fn npm_key(e: &Env, id: &Id, config: &Config, index: u32) -> Result<BytesN<65>, 
     }
 }
 
+/// Fails unless the dependency's own repository built this file, with a certificate that was young
+/// at the time `at`.
+fn check_build(
+    e: &Env,
+    id: &Id,
+    name: &Bytes,
+    version: &Bytes,
+    integrity: &Bytes,
+    proof: &BuildProof,
+    at: u64,
+) -> Result<(), Error> {
+    let Mode::Dependency(_, repository) = storage::rule(e, id)?.mode else {
+        return Err(Error::WrongMode);
+    };
+    build_proof::check_age(proof, at, storage::config(e).max_certificate_age)?;
+    let log = match proof.log.checked_sub(1) {
+        None => Log::built_in(e),
+        Some(extra) => storage::extra_logs(e, id)
+            .get(extra)
+            .filter(|entry| entry.since <= e.ledger().timestamp())
+            .map(|entry| Log {
+                key: entry.key,
+                issuer: entry.issuer.to_array(),
+            })
+            .ok_or(Error::UnknownKey)?,
+    };
+    build_proof::verify(e, &log, &repository, name, version, integrity, proof)
+}
+
 /// Removes a decided claim. The caller stores the returned status.
-fn close_claim(e: &Env, id: &Id, version: &Bytes) -> Result<Status, Error> {
+fn close_claim(e: &Env, id: &Id, version: &Bytes, outcome: &Release) -> Result<Status, Error> {
     storage::remove_claim(e, id, version);
-    storage::set_release(e, id, version, &Release::Closed);
+    storage::set_release(e, id, version, outcome);
     let mut status = storage::status(e, id)?;
     status.pending -= 1;
     Ok(status)
@@ -607,6 +753,14 @@ fn open_incident(e: &Env, id: &Id, rule: &Rule, mut status: Status) -> i128 {
 fn check_amount(amount: i128) -> Result<(), Error> {
     if amount <= 0 {
         return Err(Error::InvalidAmount);
+    }
+    Ok(())
+}
+
+/// Money the contract sends to itself would belong to nobody.
+fn check_receiver(e: &Env, to: &Address) -> Result<(), Error> {
+    if *to == e.current_contract_address() {
+        return Err(Error::InvalidReceiver);
     }
     Ok(())
 }

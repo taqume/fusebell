@@ -3,8 +3,6 @@ use super::{fixtures::*, std};
 use crate::{Error, RegistryClient};
 use soroban_sdk::{contract, contractimpl, testutils::Address as _, vec, Address, Bytes, Env, Vec};
 
-const DAY: u64 = 86_400;
-
 #[test]
 fn owner_gets_the_bounty_back_after_the_notice() {
     let s = Setup::real();

@@ -29,6 +29,13 @@ pub struct Approved {
 }
 
 #[contractevent]
+pub struct Revoked {
+    #[topic]
+    pub id: BytesN<32>,
+    pub version: Bytes,
+}
+
+#[contractevent]
 pub struct Sealed {
     #[topic]
     pub hash: BytesN<32>,
@@ -63,6 +70,14 @@ pub struct Refuted {
     pub paid: i128,
     /// The rest of the deposit, now part of the bounty.
     pub kept: i128,
+}
+
+#[contractevent]
+pub struct BuildRecorded {
+    #[topic]
+    pub id: BytesN<32>,
+    pub version: Bytes,
+    pub integrity: Bytes,
 }
 
 #[contractevent]
@@ -118,10 +133,24 @@ pub struct Withdrawn {
 }
 
 #[contractevent]
+pub struct RuleRetired {
+    #[topic]
+    pub id: BytesN<32>,
+}
+
+#[contractevent]
 pub struct GuardsSet {
     #[topic]
     pub id: BytesN<32>,
     pub count: u32,
+}
+
+#[contractevent]
+pub struct LogAdded {
+    #[topic]
+    pub id: BytesN<32>,
+    pub key: BytesN<65>,
+    pub issuer: BytesN<32>,
 }
 
 #[contractevent]

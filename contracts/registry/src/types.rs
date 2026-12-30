@@ -38,6 +38,15 @@ pub enum Error {
     InvalidRepository = 26,
     /// Not this file, not this repository, or not a build GitHub vouched for.
     InvalidBuildProof = 27,
+    /// The build's certificate is too old, or younger than the claim.
+    CertificateAge = 28,
+    /// The owner ended this rule.
+    Retired = 29,
+    /// Another file has an approval that already counts. `revoke` it first.
+    ApprovalCounts = 30,
+    NotApproved = 31,
+    /// The registry cannot be paid by itself.
+    InvalidReceiver = 32,
 }
 
 /// Fixed at deployment. There is no admin and no upgrade path.
@@ -54,6 +63,8 @@ pub struct Config {
     pub approval_lag: u64,
     /// Shortest challenge window a dependency rule may choose.
     pub min_window: u64,
+    /// Oldest certificate, in seconds, that proves a build.
+    pub max_certificate_age: u64,
 }
 
 #[contracttype]
@@ -85,6 +96,8 @@ pub struct Status {
     pub paid: bool,
     /// Claims still inside their challenge window.
     pub pending: u32,
+    /// Whether the owner ended this rule. It takes no new claims, for good.
+    pub retired: bool,
 }
 
 #[contracttype]
@@ -92,8 +105,10 @@ pub struct Status {
 pub enum Release {
     /// Approval time and the only content it covers.
     Approved(u64, Bytes),
-    /// Reported, refuted or used for registration. Can never earn a bounty again.
-    Closed,
+    /// Proven to be unauthorised. Never earns a bounty again.
+    Violation,
+    /// The package's own repository built this file, or it registered the package.
+    Sound(Bytes),
 }
 
 #[contracttype]
@@ -123,6 +138,8 @@ pub struct TimeProof {
 #[contracttype]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BuildProof {
+    /// Which certificate log stamped it. 0 is the one built in, the others are the record's own.
+    pub log: u32,
     /// The signed part of the build's certificate, without the log's own stamp.
     pub certificate: Bytes,
     /// When the log stamped it, in milliseconds.
@@ -144,6 +161,18 @@ pub struct ExtraKey {
     pub since: u64,
 }
 
+/// A later certificate log of Sigstore, accepted for one record.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExtraLog {
+    /// The log's P-256 key, uncompressed.
+    pub key: BytesN<65>,
+    /// SHA-256 of the public key of the authority whose certificates it stamps.
+    pub issuer: BytesN<32>,
+    /// When it starts to count.
+    pub since: u64,
+}
+
 /// Full view of one record, for the site and the CLI.
 #[contracttype]
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -155,4 +184,6 @@ pub struct Record {
     pub leaving: Option<u64>,
     pub guards: Vec<Address>,
     pub extra_keys: Vec<ExtraKey>,
+    /// Whoever holds a key in here can refute any claim about this record.
+    pub logs: Vec<ExtraLog>,
 }

@@ -7,11 +7,16 @@ use soroban_sdk::{
     Address, Bytes, BytesN, Env,
 };
 
-use crate::{evidence, storage, BuildProof, Error, Registry, RegistryClient, TimeProof};
+use crate::{evidence, storage, BuildProof, Error, Registry, RegistryClient, Release, TimeProof};
 
 pub const LAG: u64 = 900;
 pub const WINDOW: u64 = 1800;
 pub const FEE: i128 = 50;
+pub const DAY: u64 = 86_400;
+/// 22 December 2026, later than every build record in the test data.
+pub const NOW: u64 = 1_798_000_000;
+/// How old a certificate may be, unless a test is about that.
+pub const CERTIFICATE_AGE: u64 = 3_650 * DAY;
 /// What a refutation pays. The other half of the deposit joins the bounty.
 pub const HALF: i128 = FEE / 2;
 pub const OWNER: &str = "GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSGZ";
@@ -72,6 +77,7 @@ pub fn build_proof(e: &Env, fields: &[&str]) -> BuildProof {
     };
     BuildProof {
         certificate: long(fields[1]),
+        log: 0,
         logged_at: fields[2].parse().unwrap(),
         log_signature: BytesN::from_array(e, &hex(fields[3])),
         statement: long(fields[4]),
@@ -167,14 +173,23 @@ impl Setup {
         Self::deploy(Env::default(), npm_key)
     }
 
+    /// Like `real`, but it takes no certificate older than `seconds`.
+    pub fn with_certificate_age(seconds: u64) -> Self {
+        Self::deploy_with(Env::default(), hex(NPM_KEY), seconds)
+    }
+
     /// Deploys into an environment whose ledger settings the test has changed.
     pub fn real_in(e: &Env) -> Self {
         Self::deploy(e.clone(), hex(NPM_KEY))
     }
 
     pub fn deploy(e: Env, npm_key: [u8; 65]) -> Self {
+        Self::deploy_with(e, npm_key, CERTIFICATE_AGE)
+    }
+
+    fn deploy_with(e: Env, npm_key: [u8; 65], certificate_age: u64) -> Self {
         e.mock_all_auths();
-        e.ledger().set_timestamp(1_000_000);
+        e.ledger().set_timestamp(NOW);
         // Large baselines cost more to build than a single transaction allows in tests.
         e.cost_estimate().budget().reset_unlimited();
         let issuer = Address::generate(&e);
@@ -187,6 +202,7 @@ impl Setup {
             token.clone(),
             LAG,
             WINDOW,
+            certificate_age,
         );
         let address = e.register(Registry, args);
         let hunter = Address::generate(&e);
@@ -373,6 +389,24 @@ impl Setup {
     ) -> Result<i128, Failure> {
         let (name, version) = (self.b(s.name), self.b(s.version));
         flatten(self.client().try_refute(&name, owner, &version, proof, to))
+    }
+
+    pub fn record_build(
+        &self,
+        s: &Signed,
+        owner: &Address,
+        proof: &BuildProof,
+    ) -> Result<(), Failure> {
+        let (name, version) = (self.b(s.name), self.b(s.version));
+        let result =
+            self.client()
+                .try_record_build(&name, owner, &version, &self.b(s.integrity), proof);
+        flatten(result)
+    }
+
+    pub fn release_of(&self, s: &Signed, owner: &Address) -> Option<Release> {
+        self.client()
+            .release_of(&self.b(s.name), owner, &self.b(s.version))
     }
 
     pub fn settle(&self, s: &Signed, owner: &Address) -> Result<i128, Failure> {

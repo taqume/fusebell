@@ -6,7 +6,8 @@ use crate::storage::{self, Id};
 use crate::types::Error;
 
 const MAX_NAME: u32 = 214;
-const MAX_VERSION: u32 = 128;
+/// npm's own limit.
+const MAX_VERSION: u32 = 256;
 /// `sha512-` followed by 88 base64 characters.
 pub const INTEGRITY_LEN: u32 = 95;
 /// Bytes kept from each version's SHA-256 in a baseline.

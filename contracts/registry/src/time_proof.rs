@@ -47,7 +47,7 @@ pub fn verify(
 }
 
 /// The in-toto statement npm signs for every release published with provenance.
-fn publish_statement(name: &Bytes, version: &Bytes, sha512: &[u8; SHA512_LEN]) -> Text<1200> {
+fn publish_statement(name: &Bytes, version: &Bytes, sha512: &[u8; SHA512_LEN]) -> Text<1500> {
     let mut out = Text::new();
     out.push(b"{\"_type\":\"https://in-toto.io/Statement/v0.1\",\"subject\":[{\"name\":\"pkg:npm/");
     out.push_package(name);

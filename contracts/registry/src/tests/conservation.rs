@@ -39,10 +39,17 @@ enum Step {
     /// From now on this hunter cannot be paid.
     Freeze(usize),
     Wait(u64),
+    /// Shows the healthy release's build before anyone accuses it.
+    RecordBuild(usize),
+    Retire(usize),
+    /// Approves a release of the team's own package.
+    Approve(usize),
+    Revoke(usize),
 }
 
 fn any_step() -> impl Strategy<Value = Step> {
     let (hunter, release) = (0..HUNTERS, 0..RELEASES);
+    let approved = release.clone();
     // Only a dependency has claims, and the team's account cannot hold this money.
     let dependency = 1..RECORDS;
     prop_oneof![
@@ -53,7 +60,11 @@ fn any_step() -> impl Strategy<Value = Step> {
         8 => (0..RECORDS, release, hunter.clone())
             .prop_map(|(r, release, h)| Step::Prove(r, release, h)),
         5 => (dependency.clone(), hunter.clone()).prop_map(|(r, h)| Step::Refute(r, h)),
-        6 => dependency.prop_map(Step::Settle),
+        6 => dependency.clone().prop_map(Step::Settle),
+        1 => dependency.clone().prop_map(Step::RecordBuild),
+        1 => dependency.prop_map(Step::Retire),
+        2 => approved.clone().prop_map(Step::Approve),
+        1 => approved.prop_map(Step::Revoke),
         4 => hunter.clone().prop_map(Step::Collect),
         3 => hunter.prop_map(Step::Freeze),
         6 => prop_oneof![Just(WINDOW), Just(7 * 86_400)].prop_map(Step::Wait),
@@ -172,6 +183,26 @@ impl World {
                 s.advance(seconds);
                 true
             }
+            Step::RecordBuild(r) => {
+                let Package { owner, releases } = &self.packages[r];
+                let proof = build_proof(&s.e, &self.proof);
+                s.record_build(&releases[0], owner, &proof).is_ok()
+            }
+            Step::Retire(r) => {
+                let (name, owner) = record(r);
+                flatten(client.try_retire(&name, owner)).is_ok()
+            }
+            Step::Approve(release) => {
+                let (name, owner) = record(0);
+                let release = &self.packages[0].releases[release];
+                let (version, file) = (s.b(release.version), s.b(release.integrity));
+                flatten(client.try_approve(&name, owner, &version, &file)).is_ok()
+            }
+            Step::Revoke(release) => {
+                let (name, owner) = record(0);
+                let version = s.b(self.packages[0].releases[release].version);
+                flatten(client.try_revoke(&name, owner, &version)).is_ok()
+            }
         }
     }
 
@@ -234,5 +265,5 @@ fn the_registry_always_holds_what_it_owes() {
     }
     // The sequences prove nothing about a call that never went through.
     let accepted = accepted.into_inner();
-    assert_eq!(accepted.len(), 10, "{accepted:?}");
+    assert_eq!(accepted.len(), 14, "{accepted:?}");
 }

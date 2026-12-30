@@ -7,7 +7,7 @@
 
 use soroban_sdk::{contracttype, Address, Bytes, BytesN, Env, IntoVal, TryFromVal, Val, Vec};
 
-use crate::types::{Claim, Config, Error, ExtraKey, Release, Rule, Status};
+use crate::types::{Claim, Config, Error, ExtraKey, ExtraLog, Release, Rule, Status};
 
 const DAY_IN_LEDGERS: u32 = 17_280;
 const LIFETIME: u32 = 60 * DAY_IN_LEDGERS;
@@ -28,8 +28,10 @@ enum Key {
     Leaving(Id),
     Guards(Id),
     ExtraKeys(Id),
-    Release(Id, Bytes),
-    Claim(Id, Bytes),
+    ExtraLogs(Id),
+    /// By the version's SHA-256: the network limits the size of a key.
+    Release(Id, BytesN<32>),
+    Claim(Id, BytesN<32>),
     Seal(BytesN<32>),
     Owed(Address),
 }
@@ -129,26 +131,46 @@ pub fn set_extra_keys(e: &Env, id: &Id, keys: &Vec<ExtraKey>) {
     write(e, &Key::ExtraKeys(id.clone()), keys);
 }
 
+pub fn extra_logs(e: &Env, id: &Id) -> Vec<ExtraLog> {
+    read(e, &Key::ExtraLogs(id.clone())).unwrap_or(Vec::new(e))
+}
+
+pub fn set_extra_logs(e: &Env, id: &Id, logs: &Vec<ExtraLog>) {
+    write(e, &Key::ExtraLogs(id.clone()), logs);
+}
+
+fn release_key(e: &Env, id: &Id, version: &Bytes) -> Key {
+    Key::Release(id.clone(), e.crypto().sha256(version).to_bytes())
+}
+
+fn claim_key(e: &Env, id: &Id, version: &Bytes) -> Key {
+    Key::Claim(id.clone(), e.crypto().sha256(version).to_bytes())
+}
+
 pub fn release(e: &Env, id: &Id, version: &Bytes) -> Option<Release> {
-    read(e, &Key::Release(id.clone(), version.clone()))
+    read(e, &release_key(e, id, version))
 }
 
 pub fn set_release(e: &Env, id: &Id, version: &Bytes, release: &Release) {
-    write(e, &Key::Release(id.clone(), version.clone()), release);
+    write(e, &release_key(e, id, version), release);
+}
+
+pub fn remove_release(e: &Env, id: &Id, version: &Bytes) {
+    e.storage()
+        .persistent()
+        .remove(&release_key(e, id, version));
 }
 
 pub fn claim(e: &Env, id: &Id, version: &Bytes) -> Option<Claim> {
-    read(e, &Key::Claim(id.clone(), version.clone()))
+    read(e, &claim_key(e, id, version))
 }
 
 pub fn set_claim(e: &Env, id: &Id, version: &Bytes, claim: &Claim) {
-    write(e, &Key::Claim(id.clone(), version.clone()), claim);
+    write(e, &claim_key(e, id, version), claim);
 }
 
 pub fn remove_claim(e: &Env, id: &Id, version: &Bytes) {
-    e.storage()
-        .persistent()
-        .remove(&Key::Claim(id.clone(), version.clone()));
+    e.storage().persistent().remove(&claim_key(e, id, version));
 }
 
 /// Money that could not be sent to `hunter`.
