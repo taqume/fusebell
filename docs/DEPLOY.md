@@ -112,6 +112,8 @@ The CLI is registered in its own [fusebell.json](../packages/cli/fusebell.json),
    git tag v1.3.0 && git push origin v1.3.0
    ```
 
+   If a new registry replaces the old one with this release, approve the file in both first, as below.
+
 4. The workflow builds the file again and runs the same gate on it. Without a counting approval of this very file it stops. Only the file that passed is staged on npm, with npm's publish record.
 
 5. Compare what npm holds with the approved file:
@@ -121,3 +123,24 @@ The CLI is registered in its own [fusebell.json](../packages/cli/fusebell.json),
    ```
 
    It downloads the waiting file without installing it, and checks it against the approval on Stellar. Then it prints the command to run: `npm stage approve <id>`, which asks for 2FA, or `npm stage reject <id>`. It needs `npm login` and npm 11.15.0 or later.
+
+### The first release after a change of the registry
+
+The same file needs the approval of two members in **both** registries, each at least 15 minutes before the tag. Until the sites are published again, the watchers read the old registry. A release without an approval there is an incident in it: they report it and take the bounty. Later anybody else can do the same, because the old registry stays.
+
+1. Approve the file in the new registry, with steps 1 and 2 above, and do not push the tag.
+2. Put the old address into `registry` in `packages/cli/fusebell.json`. Do not commit this change. The file is not part of the package, so the digest stays the same.
+3. Run `approve` and `sign` again for the same `.tgz`. Do not pack it again.
+4. Wait 15 minutes and check the approval in the old registry. Up to CLI 1.2.0, registries keep releases under another key. A later CLI does not find their approvals and says *is not approved*, so use the published one:
+
+   ```sh
+   npx fusebell@1.2.0 gate fusebell-1.3.0.tgz
+   ```
+
+5. Take the change back with `git restore fusebell.json`, and check the new registry:
+
+   ```sh
+   node bin/fusebell.js gate fusebell-1.3.0.tgz
+   ```
+
+Push the tag only if both say *is approved* about this one file. Each gate compares its digest with the approval.
