@@ -43,8 +43,20 @@ const saved = existsSync(FILE) ? read(FILE) : {};
  */
 const evidence = saved.registry === registry ? saved : startOver();
 function startOver() {
-  const { registry: last, demoVault, transactions, recordedAt, ownPackage, otherRepository } = saved;
-  const kept = { registry: last, demoVault, transactions, recordedAt, ownPackage, otherRepository };
+  const { registry: last, policy, demoVault, transactions, recordedAt, ownPackage, otherRepository } = saved;
+  // The queue belongs to the account policy, which may still be the same contract.
+  const samePolicy = policy === deployment.policy;
+  const cancelled = samePolicy ? undefined : saved.cancelled;
+  const kept = {
+    registry: last,
+    policy,
+    demoVault,
+    transactions,
+    recordedAt,
+    ownPackage,
+    otherRepository,
+    cancelled,
+  };
   return {
     registry,
     policy: deployment.policy,
@@ -55,8 +67,7 @@ function startOver() {
     links: saved.links,
     // Names its own registry. A new run of `npm run evidence:own` replaces it.
     ownPackage: saved.ownPackage,
-    // The queue belongs to the account policy, which is still the same contract.
-    cancelled: saved.cancelled,
+    cancelled: samePolicy ? saved.cancelled : undefined,
     earlier: last ? [...(saved.earlier ?? []), kept] : [],
   };
 }

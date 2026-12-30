@@ -1,6 +1,7 @@
 // Records what happens when our own npm package gets a release that nobody approved: a hosted
 // watcher proves it, and an account that follows the package stops trusting one device.
 //   npm run evidence:own -- <version>
+//   npm run evidence:own -- <version> --time    only how long the watcher took, without an account
 // Start it first, then publish that version. It waits up to twelve hours and writes the result to
 // docs/evidence.json. It never reports the release itself.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -40,9 +41,9 @@ const { networkPassphrase } = TESTNET;
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const [version] = process.argv.slice(2);
-if (!/^\d+\.\d+\.\d+$/.test(version ?? "")) {
-  throw new Error("Usage: npm run evidence:own -- <version>");
+const [version, option] = process.argv.slice(2);
+if (!/^\d+\.\d+\.\d+$/.test(version ?? "") || (option && option !== "--time")) {
+  throw new Error("Usage: npm run evidence:own -- <version> [--time]");
 }
 const deployment = read("../deployment.json");
 const { team } = read("../docs/evidence.json");
@@ -54,6 +55,15 @@ const { teamCall } = connectRegistry(registry);
 
 if ((await stateOf()).violation) throw new Error(`${version} is on record already`);
 if ((await readRecord(server, registry, ref)).open) throw new Error("An incident is open");
+
+if (option) {
+  console.log(`Ready. Publish ${NAME}@${version} now.`);
+  await waitForReport();
+  const report = await findReport();
+  const { hash } = await clear();
+  await save(report, hash);
+  process.exit();
+}
 
 // The user's first device is stolen: the thief has a copy of its key.
 const [user, thief, landlord] = await createAccounts(3);
@@ -103,15 +113,11 @@ console.log(`Ready. Publish ${NAME}@${version} now.`);
 
 let theft;
 let preparedAt = 0;
-for (const start = Date.now(); ; await sleep(POLL_MS)) {
-  if (Date.now() - start > PATIENCE_MS) throw new Error("No report in time");
-  // One failed request must not end the run, because the release happens only once.
-  const reported = await stateOf().catch(() => null);
-  if (reported?.violation) break;
-  if (Date.now() - preparedAt < RENEW_THEFT_MS) continue;
+await waitForReport(async () => {
+  if (Date.now() - preparedAt < RENEW_THEFT_MS) return;
   theft = (await prepare(thief, pay(thief, 50), [first]).catch(() => null)) ?? theft;
   preparedAt = Date.now();
-}
+});
 
 const refused = await submit(server, theft);
 console.log("refused".padEnd(10), explorer.transaction(refused.hash));
@@ -122,40 +128,63 @@ account.refusedAt = refused.closedAt.toISOString();
 account.rent = await run("rent", user, pay(landlord, 200), [first]);
 
 const report = await findReport();
-const cleared = await teamCall(team, members, "clear", { name: utf8(NAME), owner: team });
+const cleared = await clear();
 const { count } = await readRecord(server, registry, ref);
 account.unlocked = await run("unlocked", user, renewVault(vault, policy, count), [first, second]);
 account.after = await run("after", user, pay(thief, 10), [first]);
 
-const { releases } = await getPackage(NAME, { fresh: true });
-const release = releases.find((candidate) => candidate.version === version);
-const seconds = Math.round((report.at - release.publishedAt) / 1_000);
-const evidence = read("../docs/evidence.json");
-evidence.ownPackage = {
-  registry,
-  ...ref,
-  version,
-  integrity: release.integrity,
-  signature: toHex(release.signatures[0].raw),
-  hunter: report.hunter,
-  seal: report.seal.hash,
-  transaction: report.hash,
-  cleared: cleared.hash,
-  publishedAt: release.publishedAt.toISOString(),
-  sealedAt: report.seal.at.toISOString(),
-  reportedAt: report.at.toISOString(),
-  seconds,
-  account,
-};
-evidence.incidents.push({
-  registry,
-  package: NAME,
-  version,
-  at: report.at.toISOString(),
-  hash: report.hash,
-});
-writeFileSync(FILE, `${JSON.stringify(evidence, null, 2)}\n`);
-console.log(`Reported by ${report.hunter}, ${seconds} seconds after npm published it`);
+await save(report, cleared.hash, account);
+
+/** Returns once the registry holds the release as a violation. Between two looks it runs `meanwhile`. */
+async function waitForReport(meanwhile = () => {}) {
+  for (const start = Date.now(); ; await sleep(POLL_MS)) {
+    if (Date.now() - start > PATIENCE_MS) throw new Error("No report in time");
+    // One failed request must not end the run, because the release happens only once.
+    const reported = await stateOf().catch(() => null);
+    if (reported?.violation) return;
+    await meanwhile();
+  }
+}
+
+/** The count of the incidents stays. */
+function clear() {
+  return teamCall(team, members, "clear", { name: utf8(NAME), owner: team });
+}
+
+/** Every release that was measured on this registry goes on the list, whatever it took. */
+async function save(report, cleared, account) {
+  const { releases } = await getPackage(NAME, { fresh: true });
+  const release = releases.find((candidate) => candidate.version === version);
+  const seconds = Math.round((report.at - release.publishedAt) / 1_000);
+  const caught = {
+    registry,
+    ...ref,
+    version,
+    integrity: release.integrity,
+    signature: toHex(release.signatures[0].raw),
+    hunter: report.hunter,
+    seal: report.seal.hash,
+    transaction: report.hash,
+    cleared,
+    publishedAt: release.publishedAt.toISOString(),
+    sealedAt: report.seal.at.toISOString(),
+    reportedAt: report.at.toISOString(),
+    seconds,
+  };
+  const evidence = read("../docs/evidence.json");
+  if (account) evidence.ownPackage = { ...caught, account };
+  const before = (evidence.catches ?? []).filter((one) => one.registry === registry);
+  evidence.catches = [...before, caught];
+  evidence.incidents.push({
+    registry,
+    package: NAME,
+    version,
+    at: report.at.toISOString(),
+    hash: report.hash,
+  });
+  writeFileSync(FILE, `${JSON.stringify(evidence, null, 2)}\n`);
+  console.log(`Reported by ${report.hunter}, ${seconds} seconds after npm published it`);
+}
 
 /** Reads who reported the release, and when the same hunter had sealed the evidence. */
 async function findReport() {
