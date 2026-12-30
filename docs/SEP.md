@@ -1,6 +1,6 @@
 # Draft: package incident interface
 
-This is a draft in the form of a Stellar Ecosystem Proposal. It has not been submitted, and no number is assigned.
+This is a draft in the form of a Stellar Ecosystem Proposal. No number is assigned. It is [open for discussion](https://github.com/orgs/stellar/discussions/2100).
 
 ## Summary
 

@@ -237,7 +237,7 @@ await kit.multiSigners.adminOperation(subscribe, bothPasskeys, { resolveContextR
 [main.js](examples/smart-account-kit/main.js) is the whole program. `npm run example:kit` opens it in your browser, and CI runs it with test passkeys.
 
 - **Cost:** a refundable bounty the team chooses. Each incident pays a fixed amount out of it. The bounty is the team's own money, and every incident stays on record, whoever collects it.
-- **Open to other contracts:** a vault or lending pool can read the same incident counter with one call, `state(package, owner)`. We wrote the interface as a [draft SEP](docs/SEP.md).
+- **Open to other contracts:** a vault or lending pool can read the same incident counter with one call, `state(package, owner)`. We wrote the interface as a [draft SEP](docs/SEP.md), now [open for discussion](https://github.com/orgs/stellar/discussions/2100) in Stellar's forum.
 
 ## Repository
 
