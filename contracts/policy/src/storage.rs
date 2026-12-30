@@ -1,7 +1,8 @@
 //! Ledger entries, one set per smart account and context rule.
 
 use soroban_sdk::{
-    contracttype, panic_with_error, Address, Bytes, BytesN, Env, IntoVal, TryFromVal, Val, Vec,
+    contracttype, panic_with_error, Address, Bytes, BytesN, Env, IntoVal, MuxedAddress, TryFromVal,
+    Val, Vec,
 };
 
 use crate::Error;
@@ -21,15 +22,33 @@ pub struct WatchedPackage {
     pub owner: Address,
 }
 
+/// Exchanges share one address and tell customers apart by number, so another number is another
+/// recipient.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Recipient {
+    pub address: Address,
+    pub id: Option<u64>,
+}
+
+impl From<&MuxedAddress> for Recipient {
+    fn from(to: &MuxedAddress) -> Self {
+        Recipient {
+            address: to.address(),
+            id: to.id(),
+        }
+    }
+}
+
 #[contracttype]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Settings {
     pub registry: Address,
     pub packages: Vec<WatchedPackage>,
     pub token: Address,
-    /// `sha256(XDR(MuxedAddress))` of each saved recipient.
-    pub recipients: Vec<BytesN<32>>,
-    /// What one device may send to new recipients per day.
+    /// One device may pay these without a limit, also during an incident.
+    pub recipients: Vec<Recipient>,
+    /// What one device may send to new recipients in any 24 hours.
     pub daily_limit: i128,
     /// Seconds a larger payment waits in the queue.
     pub queue_delay: u64,
@@ -41,14 +60,17 @@ pub struct Settings {
 pub struct Seen {
     pub incidents: u32,
     pub at: u64,
+    /// Whether an incident was open at the time. Then its end is not enough, the owner renews.
+    pub during_incident: bool,
 }
 
 #[contracttype]
-enum Key {
+pub enum Key {
     Settings(Address, u32),
     Seen(Address, u32),
     Spending(Address, u32),
     Queued(Address, u32, BytesN<32>, i128),
+    Removals(Address, u32),
 }
 
 fn read<T: TryFromVal<Env, Val>>(e: &Env, key: &Key) -> Option<T> {
@@ -92,25 +114,43 @@ pub fn seen(e: &Env, rule: &Rule) -> Seen {
         .unwrap_or_else(|| panic_with_error!(e, Error::NotInstalled))
 }
 
-pub fn set_seen(e: &Env, rule: &Rule, incidents: u32) {
-    let at = e.ledger().timestamp();
-    write(
-        e,
-        &Key::Seen(rule.0.clone(), rule.1),
-        &Seen { incidents, at },
-    );
+pub fn set_seen(e: &Env, rule: &Rule, incidents: u32, during_incident: bool) {
+    let seen = Seen {
+        incidents,
+        at: e.ledger().timestamp(),
+        during_incident,
+    };
+    write(e, &Key::Seen(rule.0.clone(), rule.1), &seen);
 }
 
-/// Start of the current day and the amount spent in it.
-pub fn spending(e: &Env, rule: &Rule) -> Option<(u64, i128)> {
-    read(e, &Key::Spending(rule.0.clone(), rule.1))
+/// Hours since 1970 and the amount spent in each, oldest first.
+pub fn spending(e: &Env, rule: &Rule) -> Vec<(u64, i128)> {
+    read(e, &Key::Spending(rule.0.clone(), rule.1)).unwrap_or(Vec::new(e))
 }
 
-pub fn set_spending(e: &Env, rule: &Rule, day_start: u64, spent: i128) {
-    write(
-        e,
-        &Key::Spending(rule.0.clone(), rule.1),
-        &(day_start, spent),
+pub fn set_spending(e: &Env, rule: &Rule, hours: &Vec<(u64, i128)>) {
+    write(e, &Key::Spending(rule.0.clone(), rule.1), hours);
+}
+
+/// How many signers this rule was asked to remove in the current ledger.
+pub fn removals(e: &Env, rule: &Rule) -> u32 {
+    let entry: Option<(u32, u32)> = e
+        .storage()
+        .temporary()
+        .get(&Key::Removals(rule.0.clone(), rule.1));
+    entry.map_or(0, |(ledger, count)| {
+        if ledger == e.ledger().sequence() {
+            count
+        } else {
+            0
+        }
+    })
+}
+
+pub fn set_removals(e: &Env, rule: &Rule, count: u32) {
+    e.storage().temporary().set(
+        &Key::Removals(rule.0.clone(), rule.1),
+        &(e.ledger().sequence(), count),
     );
 }
 

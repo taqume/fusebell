@@ -14,7 +14,7 @@ Date: 2026-12-24
 | A baseline is extended by its owner only | It can reach 25 KB. Registering 1,557 versions cost 2.1 XLM, which a hunter should not pay again |
 | `approve` is refused for a version in the baseline | An approval of another file would make an old release reportable |
 | A challenge window lasts 7 days at most, a payment queue 30 | An endless window would keep a hunter's deposit forever |
-| An account created during an incident starts locked | The count alone would treat the open incident as already seen |
+| An account created during an incident starts locked, and its owner has to renew | The count alone would treat the open incident as already seen. Until 30 December 2026 the end of the incident was enough, but a payment queued by a stolen key could then go out at that moment |
 | Approving another file and then the first one again restarts the clock | The first approval was withdrawn in between, so its age means nothing |
 | A seal contains the record's owner | A hijacker could register the same package for an account of their own, open a hunter's seal there and leave the real report without one |
 | An npm key added by a team counts after seven days | An owner could otherwise add a key of their own, report to themselves and take an advertised bounty back without the notice |
@@ -38,8 +38,8 @@ The simulation reports the registry's own balance as deleted when a payment fail
 
 ## Known limits
 
-- Sigstore's keys are fixed in the registry, see [0002](0002-build-repository.md#0002-a-dependency-has-to-come-from-its-own-repository). If they change, nobody can refute a claim about a newer release. The watcher has to report `degraded` and new dependency rules have to stop.
-- The daily limit is a fixed 24-hour window that starts with the first payment. Two limits can be spent around its end.
+- Sigstore's keys are fixed in the registry, see [0002](0002-build-repository.md#0002-a-dependency-has-to-come-from-its-own-repository). If they change, nobody can refute a claim about a newer release until the owner has added the new log. Until then `retire` ends the rule. See [0004](0004-registry-and-policy-of-december-30.md).
+- What was spent counts by the hour, so a daily limit is back after 24 to 25 hours. See [0004](0004-registry-and-policy-of-december-30.md).
 - A hunter can refute their own false claim and get half of the deposit back. That buys a short caution, once per release, for the other half. Saved recipients are unaffected. See [0003](0003-split-deposit.md).
 - After npm changes its signing key, a record cannot take reports signed with the new one for seven days. The watcher says so and keeps the evidence.
 - Anyone who sees a refutation on its way can copy it and name themselves as the receiver. They earn half of the deposit at most. The claim is cancelled either way.
