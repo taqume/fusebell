@@ -32,6 +32,8 @@ export const CALL_OPTIONS = { fee: MAX_FEE, timeoutInSeconds: VALID_SECONDS };
 /** Ledgers a vault signature stays valid: about five minutes. */
 const SIGNATURE_LEDGERS = 60;
 const POLL_MS = 1_000;
+/** After three ledgers without a transaction, its place may have gone to another one. */
+const LOST_PLACE_MS = 15_000;
 /** Ledgers close every five seconds. */
 const LEDGER_PATIENCE_MS = 60_000;
 /** A machine that stays behind for longer is broken, and its answer is taken as it is. */
@@ -164,10 +166,17 @@ export async function submit(server: Server, transaction: Transaction): Promise<
   if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") {
     throw new Error(`The network rejected the transaction: ${sent.errorResult?.result.type ?? "busy"}`);
   }
+  let lostPlace = false;
   for (const start = Date.now(); Date.now() - start < VALID_SECONDS * 1_000; await sleep(POLL_MS)) {
-    // A failed poll says nothing about the transaction, so only the deadline ends the wait.
+    // A failed poll says nothing about the transaction, so it does not end the wait.
     const found = await server.getTransaction(sent.hash).catch(() => null);
-    if (!found || found.status === Api.GetTransactionStatus.NOT_FOUND) continue;
+    if (!found) continue;
+    if (found.status === Api.GetTransactionStatus.NOT_FOUND) {
+      // Asked once more after the place was seen taken: it may have been this very transaction.
+      if (lostPlace) throw new Error(`Another transaction took the place of ${sent.hash}`);
+      if (Date.now() - start > LOST_PLACE_MS) lostPlace = await isPlaceTaken(server, transaction);
+      continue;
+    }
     neverOlderThan(server, found.ledger);
     const succeeded = found.status === Api.GetTransactionStatus.SUCCESS;
     return {
@@ -181,6 +190,12 @@ export async function submit(server: Server, transaction: Transaction): Promise<
     };
   }
   throw new Error(`No ledger included transaction ${sent.hash} in time`);
+}
+
+/** Whether a ledger holds a transaction of the same account with this sequence number or a later one. */
+async function isPlaceTaken(server: Server, { source, sequence }: Transaction): Promise<boolean> {
+  const account = await server.getAccount(source).catch(() => null);
+  return account !== null && BigInt(account.sequenceNumber()) >= BigInt(sequence);
 }
 
 /** Contract operations need a simulation for their resources, classic ones do not support it. */

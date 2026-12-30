@@ -5,7 +5,9 @@
   "triggers": { "crons": ["* * * * *"] },
   "vars": {
     "TICK_URL": "https://fusebell.vercel.app/api/tick",
-    "WATCH_URL": "https://api.github.com/repos/taqume/fusebell/actions/workflows/watch.yml/dispatches"
+    "WATCH_URL": "https://api.github.com/repos/taqume/fusebell/actions/workflows/watch.yml/dispatches",
+    // The packages of docs/evidence.json.
+    "PACKAGES": ["@stellar/stellar-sdk", "fusebell-demo-wallet", "fusebell", "fusebell-demo-dependency"]
   },
   "observability": { "enabled": true }
 }

@@ -55,7 +55,7 @@ Both must stay on different domains. Subdomains of `vercel.app` count as differe
 
 `WATCHER_SECRET` is the secret key of a testnet account that does nothing else. Print it with `stellar keys secret fusebell-watcher-1` and paste it into Vercel. `TICK_SECRET` is a long random text, for example from `openssl rand -hex 32`.
 
-**First watcher.** Vercel runs it, and a Cloudflare Worker wakes it every minute. Put your site into `TICK_URL` in [wrangler.jsonc](../apps/cron/wrangler.jsonc):
+**First watcher.** Vercel runs it. A Cloudflare Worker wakes it every minute, and as soon as npm's list of changes names one of your packages. Put your site into `TICK_URL` and your packages into `PACKAGES` in [wrangler.jsonc](../apps/cron/wrangler.jsonc):
 
 ```sh
 cd apps/cron

@@ -50,7 +50,7 @@ Nobody else has a say. There is no admin key, no vote and no server between the 
 | Shared exchange address | The customer number is part of the recipient | [policy tests](../contracts/policy/src/tests.rs) |
 | A device is lost or stolen | With a third signer as a backup, any two remove the device and add a new one, also during an incident. One device alone can do neither | policy tests, `a_backup_signer_replaces_a_lost_device` |
 | Thief uses an older rule of the account | The policy guards the rule it is attached to. Subscribing finds such rules and closes them with both devices. One stolen key cannot add a new one | [rules.test.js](../packages/core/test/rules.test.js), policy tests, [subscribe.mjs](../examples/subscribe/subscribe.mjs) on testnet |
-| One watcher fails | Two run on different hosts with different keys, and any bot may join. One timer wakes both, with GitHub's own schedule as a fallback ([setup](DEPLOY.md)). The site shows their last sign of life | tick.test.js |
+| One watcher fails | Two run on different hosts with different keys, and any bot may join. Each reads the other's sign of life on Stellar and reports itself as `degraded` once the other has been silent for ten minutes. One timer wakes both, so if it stops, only GitHub's own irregular schedule is left ([setup](DEPLOY.md)). The site shows both | tick.test.js |
 
 ## Limits
 

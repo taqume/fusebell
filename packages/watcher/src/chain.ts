@@ -50,7 +50,12 @@ export interface Chain {
   accuse(proof: Proof): Promise<Receipt>;
   refute(ref: PackageRef, version: string, proof: BuildProof): Promise<Receipt>;
   settle(ref: PackageRef, version: string): Promise<Receipt>;
-  heartbeat(): Promise<Heartbeat | null>;
+  /** Puts on record that the package's own repository built this file. */
+  recordBuild(ref: PackageRef, version: string, integrity: string, proof: BuildProof): Promise<Receipt>;
+  /** What this hunter owns, in stroops. */
+  balance(): Promise<bigint>;
+  /** Of another watcher, if an address is given. */
+  heartbeat(watcher?: string): Promise<Heartbeat | null>;
   beat(status: string, at: Date): Promise<void>;
 }
 
@@ -82,6 +87,8 @@ export function connect(options: { network: Network; registry: string; hunter: K
   };
   const seal = async (proof: Proof) => {
     const { salt, sealed } = sealOf(proof);
+    // An interrupted round may have left it, and its time is worth keeping.
+    if ((await readSealTime(server, registry, sealed)) !== null) return salt;
     const { ledger } = await send(client.seal({ hash: sealed }, CALL_OPTIONS));
     await nextLedger(server, ledger);
     return salt;
@@ -129,7 +136,21 @@ export function connect(options: { network: Network; registry: string; hunter: K
       ),
     settle: ({ name, owner }, version) =>
       send(client.settle({ name: utf8(name), owner, version: utf8(version) }, CALL_OPTIONS)),
-    heartbeat: () => readHeartbeat(server, address),
+    recordBuild: ({ name, owner }, version, integrity, proof) =>
+      send(
+        client.record_build(
+          {
+            name: utf8(name),
+            owner,
+            version: utf8(version),
+            integrity: utf8(integrity),
+            proof: buildProofArgument(proof),
+          },
+          CALL_OPTIONS,
+        ),
+      ),
+    balance: async () => (await server.getAccountEntry(address)).balance,
+    heartbeat: (watcher = address) => readHeartbeat(server, watcher),
     beat: async (status, at) => {
       const beat = await invoke(server, networkPassphrase, hunter, heartbeatOperation(status, at));
       if (!beat.succeeded) throw new Error(`transaction ${beat.hash} failed`);

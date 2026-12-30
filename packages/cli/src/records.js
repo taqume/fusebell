@@ -1,6 +1,7 @@
 import {
   CALL_OPTIONS,
   WITHDRAWAL_NOTICE,
+  WITHDRAWAL_TIME,
   readHeartbeat,
   readRecord,
   registry,
@@ -31,18 +32,23 @@ const isoTime = (seconds) => new Date(seconds * 1_000).toISOString();
 
 export function describeRecord({ name, rule }, record) {
   if (!record) return [name, "  no record on Stellar yet"];
-  const { window, repository, open, pending, count, pot, fee, extraKeys, leaving } = record;
+  const { window, repository, open, pending, count, pot, fee, extraKeys, extraLogs, retired, leaving } =
+    record;
   const state = open ? "INCIDENT OPEN" : pending ? `${pending} open claim(s)` : "quiet";
   const dependency = `dependency, built by GitHub repository ${repository}, ${window} seconds to show it`;
-  const withdrawal = leaving && isoTime(leaving + WITHDRAWAL_NOTICE);
+  const from = leaving + WITHDRAWAL_NOTICE;
+  const withdrawal = leaving && `from ${isoTime(from)} until ${isoTime(from + WITHDRAWAL_TIME)}`;
   return [
     name,
     `  rule        ${rule === "own" ? "own package" : dependency}`,
     `  state       ${state}, ${count} incident(s) so far`,
     `  bounty      ${formatAmount(pot)} XLM, pays ${formatAmount(fee)} XLM per incident`,
-    ...(leaving ? [`  leaving     announced ${isoTime(leaving)}, withdrawal from ${withdrawal}`] : []),
+    ...(leaving ? [`  leaving     announced ${isoTime(leaving)}, withdrawal ${withdrawal}`] : []),
+    ...(retired ? ["  ! the owner ended this rule, it takes no new claims"] : []),
     // Its holder can report to themselves, so hunters should know.
     ...(extraKeys.length ? [`  ! the team added ${extraKeys.length} signing key(s)`] : []),
+    // Its holder can cancel a true claim.
+    ...(extraLogs.length ? [`  ! the owner added ${extraLogs.length} certificate log(s)`] : []),
   ];
 }
 

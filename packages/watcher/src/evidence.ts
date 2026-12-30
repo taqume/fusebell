@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { Build } from "@fusebell/core";
 
-/** npm's signature on one release. It is all a report needs, and npm deletes it with the release. */
+/** What npm said about one release. A report needs it, and npm deletes it with the release. */
 export interface Evidence {
   name: string;
   version: string;
@@ -15,10 +16,13 @@ export interface Evidence {
   /** Whether npm listed a publish record, even if it cannot be read later. */
   hasPublishRecord: boolean;
   seenAt: string;
+  /** Who built it, for a dependency. */
+  build?: Build;
 }
 
 export interface EvidenceStore {
-  load(): Promise<Evidence[]>;
+  /** Tells `note` about evidence that cannot be read, and returns the rest. */
+  load(note: (subject: string, error: unknown) => void): Promise<Evidence[]>;
   add(evidence: Evidence): Promise<void>;
 }
 
@@ -41,15 +45,23 @@ export function memoryStore(): EvidenceStore {
  */
 export function folderStore(folder: string): EvidenceStore {
   return {
-    load: async () => {
+    load: async (note) => {
       const names = await readdir(folder).catch((error: NodeJS.ErrnoException) => {
         if (error.code === "ENOENT") return [];
         throw error;
       });
       const files = names.filter((name) => name.endsWith(".json"));
-      return Promise.all(
-        files.map(async (name) => JSON.parse(await readFile(join(folder, name), "utf8")) as Evidence),
+      const all = await Promise.all(
+        files.map(async (file) => {
+          try {
+            return JSON.parse(await readFile(join(folder, file), "utf8")) as Evidence;
+          } catch (error) {
+            note(`evidence file ${file}`, error);
+            return null;
+          }
+        }),
       );
+      return all.filter((evidence) => evidence !== null);
     },
     add: async (evidence) => {
       await mkdir(folder, { recursive: true });

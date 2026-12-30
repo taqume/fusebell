@@ -206,7 +206,9 @@ export async function readSealTime(
 ): Promise<number | null> {
   const key = variant("Seal", bytes(seal));
   const { temporary } = xdr.ContractDataDurability;
-  const { entries } = await server.getLedgerEntries(contractDataKey(registry, key, temporary));
+  const place = contractDataKey(registry, key, temporary);
+  const { entries, latestLedger } = await server.getLedgerEntries(place);
+  if ((entries[0]?.liveUntilLedgerSeq ?? Infinity) < latestLedger) return null;
   const entry = entries[0]?.val;
   if (entry?.type !== "contractData") return null;
   return Number((scValToNative(entry.contractData.val) as [bigint, number])[0]);

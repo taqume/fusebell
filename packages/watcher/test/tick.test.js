@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -54,9 +54,25 @@ function fakeNpm(name) {
 }
 
 /** A registry with one record. Refuses second reports like the real one. */
-function fakeChain({ window = null, repository = "33684726", baseline = [], builtInKey = spki, extraKeys = [] } = {}) {
+function fakeChain({
+  window = null,
+  repository = "33684726",
+  baseline = [],
+  builtInKey = spki,
+  extraKeys = [],
+  retired = false,
+} = {}) {
   const releases = new Map();
-  const chain = { sent: [], beats: [], pending: 0, clock: () => START, down: false };
+  const chain = {
+    sent: [],
+    beats: [],
+    pending: 0,
+    open: false,
+    balance: 10_000n * 10_000_000n,
+    peers: {},
+    clock: () => START,
+    down: false,
+  };
   const entry = (version) =>
     releases.get(version) ?? { violation: false, sound: null, approval: null, claim: null };
   const act = async (what, version, change) => {
@@ -85,6 +101,7 @@ function fakeChain({ window = null, repository = "33684726", baseline = [], buil
         rekorKey: publicKeyPoint(REKOR_KEY),
         token: "",
         approvalLag: LAG,
+        maxCertificateAge: 90 * 86_400,
       };
     },
     record: async () => ({
@@ -93,10 +110,12 @@ function fakeChain({ window = null, repository = "33684726", baseline = [], buil
       fee: 1n,
       pot: 1n,
       count: 0,
-      open: false,
+      open: chain.open,
       paid: false,
-      pending: 0,
+      pending: [...releases.values()].filter(({ claim }) => claim).length,
+      retired,
       extraKeys,
+      extraLogs: [],
       inBaseline: (version) => baseline.includes(version),
     }),
     releases: async (_, versions) => new Map(versions.map((v) => [v, structuredClone(entry(v))])),
@@ -115,10 +134,13 @@ function fakeChain({ window = null, repository = "33684726", baseline = [], buil
         chain.set(proof.version, { claim: { at, integrity, hunter: OWNER, deposit: 1n } });
       }),
     refute: (_, version) =>
-      act("refute", version, () => chain.set(version, { sound: chain.get?.(version)?.claim?.integrity ?? "sound", claim: null })),
+      act("refute", version, ({ claim }) => chain.set(version, { sound: claim.integrity, claim: null })),
+    recordBuild: (_, version, integrity) =>
+      act("record", version, () => chain.set(version, { sound: integrity })),
     settle: (_, version) =>
       act("settle", version, () => chain.set(version, { violation: true, claim: null })),
-    heartbeat: async () => chain.beats.at(-1) ?? null,
+    balance: async () => chain.balance,
+    heartbeat: async (watcher) => (watcher ? (chain.peers[watcher] ?? null) : (chain.beats.at(-1) ?? null)),
     beat: async (status, at) => {
       chain.beats.push({ status, at });
     },
@@ -228,11 +250,12 @@ test("two watchers can share an evidence folder", async () => {
   assert.equal((await folderStore(path).load()).length, 30);
 });
 
-test("dependency: a missing record is claimed after a minute and settled after the window", async () => {
+test("dependency: a missing record is claimed after 30 seconds and settled after the window", async () => {
   const world = setup({ window: WINDOW });
   world.npm.publish("2.0.0", START - 5_000);
+  world.time += 24_000;
   assert.deepEqual(states(await world.tick()), [["2.0.0", "waiting"]]);
-  world.time += 60_000;
+  world.time += 1_000;
   assert.deepEqual(states(await world.tick()), [["2.0.0", "accused"]]);
   world.time += 60_000;
   assert.deepEqual(states(await world.tick()), [["2.0.0", "claimed"]]);
@@ -435,7 +458,7 @@ test("a key of an unknown type degrades the watcher but does not stop it", async
   assert.deepEqual(states(result), [["1.0.1", "reported"]]);
 });
 
-test("a dependency without a publication time still gets its minute", async () => {
+test("a dependency without a publication time still gets its 30 seconds", async () => {
   const world = setup({ window: WINDOW });
   world.npm.publish("2.0.0", START);
   world.npm.time["2.0.0"] = "soon";
@@ -470,4 +493,215 @@ test("the heartbeat is written once a minute", async () => {
   world.time += 50_000;
   await world.tick();
   assert.equal(world.chain.beats.length, 2);
+});
+
+/** The healthy release as a dependency whose rule names `repository`. */
+function builtRelease({ repository, at = START - 1e6, ...options } = {}) {
+  const world = setup({ name: genuine.name, window: WINDOW, ...(repository && { repository }), ...options });
+  const { version, dist } = genuine;
+  world.npm.publish(version, at, dist.integrity);
+  world.npm.versions[version].dist.attestations = {};
+  world.npm.records[version] = attestations;
+  world.remove = () => {
+    delete world.npm.versions[version];
+    delete world.npm.records[version];
+  };
+  world.downloads = () => world.npm.requests.filter((path) => path.includes("attestations")).length;
+  return { world, version, integrity: dist.integrity };
+}
+
+test("dependency: a claim is settled although npm removed the release and its record", async () => {
+  const { world, version } = builtRelease({ repository: "1" });
+  const evidence = folderStore(join(mkdtempSync(join(tmpdir(), "fusebell-")), "evidence"));
+  assert.deepEqual(states(await world.tick({ evidence })), [[version, "accused"]]);
+  world.remove();
+  world.time += WINDOW * 1000;
+  const later = await world.tick({ evidence });
+  assert.deepEqual(states(later), [[version, "settled"]]);
+  assert.equal(later.status, "ok", later.problems.join());
+});
+
+test("dependency: a build of another repository is claimed at once, without a wait", async () => {
+  const { world, version } = builtRelease({ repository: "1", at: START - 1_000 });
+  assert.deepEqual(states(await world.tick()), [[version, "accused"]]);
+});
+
+test("dependency: a watcher that never saw a removed release does not settle its claim", async () => {
+  const { world, version, integrity } = builtRelease();
+  world.remove();
+  world.chain.set(version, { claim: { at: START / 1000, integrity, hunter: OWNER, deposit: 1n } });
+  world.time += WINDOW * 1000;
+  assert.deepEqual(states(await world.tick()), [[version, "lost"]]);
+  assert.deepEqual(world.chain.sent, []);
+});
+
+test("dependency: a healthy release that was removed is defended with the saved record", async () => {
+  const { world, version, integrity } = builtRelease();
+  // The certificate is too old to be recorded early, so only this watcher's copy is left.
+  world.time = START + 200 * 86_400_000;
+  await world.tick();
+  assert.deepEqual(world.chain.sent, []);
+  world.remove();
+  world.chain.set(version, { claim: { at: START / 1000, integrity, hunter: OWNER, deposit: 1n } });
+  assert.deepEqual(states(await world.tick()), [[version, "refuted"]]);
+});
+
+test("dependency: a healthy build is recorded once and downloaded once", async () => {
+  const { world, version } = builtRelease();
+  const first = await world.tick();
+  assert.deepEqual(states(first), [[version, "recorded"]]);
+  assert.equal(first.findings[0].hash, `record-${version}`);
+  for (let i = 0; i < 4; i++) assert.deepEqual(states(await world.tick()), [[version, "closed"]]);
+  assert.deepEqual(world.chain.sent, [["record", version]]);
+  assert.equal(world.downloads(), 1);
+});
+
+test("dependency: a build too old to be recorded is still downloaded only once", async () => {
+  const { world, version } = builtRelease();
+  world.time = START + 200 * 86_400_000;
+  for (let i = 0; i < 3; i++) assert.deepEqual(states(await world.tick()), [[version, "recorded"]]);
+  assert.equal(world.downloads(), 1);
+});
+
+test("dependency: another file under the version of a recorded build is claimed", async () => {
+  const world = setup({ window: WINDOW });
+  world.npm.publish("2.0.0", START - 1e6);
+  world.chain.set("2.0.0", { sound: "sha512-other" });
+  assert.deepEqual(states(await world.tick()), [["2.0.0", "accused"]]);
+});
+
+test("dependency: one claim at a time, for the newest release", async () => {
+  const world = setup({ window: WINDOW });
+  for (let i = 0; i < 84; i++) world.npm.publish(`2.0.${i}`, START - 1e6 + i);
+  const result = await world.tick();
+  assert.deepEqual(world.chain.sent, [["accuse", "2.0.83"]]);
+  assert.equal(states(result).filter(([, state]) => state === "held").length, 83);
+  world.chain.set("2.0.83", { claim: null, violation: true });
+  world.chain.open = true;
+  await world.tick();
+  assert.equal(world.chain.sent.length, 1);
+  world.chain.open = false;
+  await world.tick();
+  assert.deepEqual(world.chain.sent.at(-1), ["accuse", "2.0.82"]);
+});
+
+test("dependency: a rule that its owner ended takes no claim", async () => {
+  const world = setup({ window: WINDOW, retired: true });
+  world.npm.publish("2.0.0", START - 1e6);
+  const result = await world.tick();
+  assert.deepEqual([states(result), result.status], [[["2.0.0", "held"]], "ok"]);
+  assert.deepEqual(world.chain.sent, []);
+});
+
+/** Two own packages. Each call to Stellar takes 14 seconds, as sealing and opening do. */
+function twoPackages() {
+  const names = ["busy", "wallet"];
+  const npms = Object.fromEntries(names.map((name) => [name, fakeNpm(name)]));
+  const chains = Object.fromEntries(names.map((name) => [name, fakeChain()]));
+  const world = { npms, chains, time: START, beats: [], order: [] };
+  const base = chains.busy.api;
+  const chain = {
+    ...base,
+    record: (ref) => chains[ref.name].api.record(ref),
+    releases: (ref, versions) => chains[ref.name].api.releases(ref, versions),
+    report: async (proof, timeProof) => {
+      world.time += 14_000;
+      world.order.push(`${proof.name}@${proof.version}`);
+      return chains[proof.name].api.report(proof, timeProof);
+    },
+    heartbeat: async () => world.beats.at(-1) ?? null,
+    beat: async (status, at) => {
+      world.beats.push({ status, at });
+      world.order.push("beat");
+    },
+  };
+  const fetch = (url, init) => npms[String(url).includes("busy") ? "busy" : "wallet"].fetch(url, init);
+  world.tick = (extra) =>
+    tick({
+      chain,
+      packages: names.map((name) => ({ name, owner: OWNER })),
+      evidence: memoryStore(),
+      npm: { fetch },
+      now: () => world.time,
+      ...extra,
+    });
+  return world;
+}
+
+test("a burst in one package delays neither the other package nor the heartbeat", async () => {
+  const world = twoPackages();
+  for (let i = 0; i < 84; i++) world.npms.busy.publish(`2.0.${i}`, START - 1e6 + i);
+  world.npms.wallet.publish("9.9.9", START - 1_000);
+  await world.tick();
+  assert.deepEqual(world.order.slice(0, 3), ["busy@2.0.83", "beat", "wallet@9.9.9"]);
+  assert.ok(world.time - START < 60_000, "the host ends a round after 60 seconds");
+});
+
+test("npm hanging on one package stops neither the others nor the heartbeat", async () => {
+  const world = twoPackages();
+  world.npms.wallet.publish("9.9.9", START - 1_000);
+  const fetch = (url, { signal } = {}) =>
+    String(url).includes("busy")
+      ? new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)))
+      : world.npms.wallet.fetch(url);
+  // Without it, Node would end: the timer of a signal does not keep it running.
+  const running = setTimeout(() => {}, 5_000);
+  const result = await world.tick({ npm: { fetch }, npmPatienceMs: 50 });
+  clearTimeout(running);
+  assert.deepEqual(world.order, ["wallet@9.9.9", "beat"]);
+  assert.match(result.problems[0], /busy on npm/);
+});
+
+test("one damaged evidence file is named and stops nothing else", async () => {
+  const path = join(mkdtempSync(join(tmpdir(), "fusebell-")), "evidence");
+  const world = setup();
+  world.npm.publish("1.0.1", START - 4000);
+  await folderStore(path).add({ name: "wallet", version: "1.0.0" });
+  writeFileSync(join(path, "cut.json"), '{"name": "wal');
+  const result = await world.tick({ evidence: folderStore(path) });
+  assert.deepEqual(states(result), [["1.0.1", "reported"]]);
+  assert.ok(result.problems.some((text) => text.includes("cut.json")));
+});
+
+test("a release is reported although its evidence cannot be saved", async () => {
+  const world = setup();
+  world.npm.publish("1.0.1", START - 4000);
+  const add = async () => {
+    throw new Error("ENOSPC");
+  };
+  const result = await world.tick({ evidence: { load: async () => [], add } });
+  assert.deepEqual(states(result), [["1.0.1", "reported"]]);
+  assert.match(result.problems[0], /ENOSPC/);
+});
+
+test("an empty document or one of another package is not ok", async () => {
+  for (const document of [{}, { name: "other" }, { name: "wallet" }]) {
+    const world = setup();
+    const fetch = (url) =>
+      String(url).includes("keys") ? world.npm.fetch(url) : Promise.resolve(Response.json(document));
+    const { status, problems } = await world.tick({ npm: { fetch } });
+    assert.equal(status, "degraded");
+    assert.match(problems[0], /unexpected document/);
+  }
+});
+
+test("a watcher says when its money runs out", async () => {
+  const world = setup({ window: WINDOW, baseline: ["1.0.0"] });
+  world.npm.publish("1.0.0", START - 1e7);
+  world.chain.balance = 5n * 10_000_000n;
+  const { problems } = await world.tick();
+  assert.match(problems[0], /only 5 XLM left/);
+});
+
+test("a watcher says when another one has been silent for ten minutes", async () => {
+  const world = setup({ baseline: ["1.0.0"] });
+  world.npm.publish("1.0.0", START - 1e7);
+  const peers = [{ name: "the other one", address: "G" }];
+  const beat = (minutes) => ({ at: new Date(START - minutes * 60_000), status: "ok" });
+  world.chain.peers.G = beat(10);
+  assert.equal((await world.tick({ peers })).status, "ok");
+  world.chain.peers.G = beat(11);
+  assert.match((await world.tick({ peers })).problems[0], /the other one: no sign of life/);
+  delete world.chain.peers.G;
+  assert.equal((await world.tick({ peers })).status, "degraded");
 });

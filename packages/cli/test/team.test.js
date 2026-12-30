@@ -56,6 +56,8 @@ test("status shows units, the window and a planned withdrawal", () => {
     open: false,
     pending: 0,
     extraKeys: [],
+    extraLogs: [],
+    retired: false,
     leaving: null,
   };
   const chosen = { name: "axios", rule: "dependency" };
@@ -70,8 +72,13 @@ test("status shows units, the window and a planned withdrawal", () => {
   assert.equal(lines[1], "  rule        own package");
   assert.equal(
     lines[4],
-    "  leaving     announced 2026-12-24T12:00:00.000Z, withdrawal from 2026-12-31T12:00:00.000Z",
+    "  leaving     announced 2026-12-24T12:00:00.000Z, withdrawal from 2026-12-31T12:00:00.000Z until 2027-01-07T12:00:00.000Z",
   );
+  const extraLogs = [{ key: new Uint8Array(65), issuer: new Uint8Array(32), since: leaving }];
+  assert.deepEqual(describeRecord(chosen, { ...record, extraLogs, retired: true }).slice(4), [
+    "  ! the owner ended this rule, it takes no new claims",
+    "  ! the owner added 1 certificate log(s)",
+  ]);
 });
 
 test("a second member signs only for the repository that npm's record names", async (t) => {
