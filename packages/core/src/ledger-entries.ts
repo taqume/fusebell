@@ -30,10 +30,11 @@ export async function readEntries(
   server: Server,
   contract: string,
   keys: xdr.ScVal[],
+  durability = xdr.ContractDataDurability.persistent,
 ): Promise<unknown[]> {
   const found = new Map<string, unknown>();
   for (let at = 0; at < keys.length; at += MAX_KEYS) {
-    const wanted = keys.slice(at, at + MAX_KEYS).map((key) => contractDataKey(contract, key));
+    const wanted = keys.slice(at, at + MAX_KEYS).map((key) => contractDataKey(contract, key, durability));
     const { entries } = await server.getLedgerEntries(...wanted);
     for (const { val } of entries) {
       if (val.type !== "contractData") continue;
@@ -49,13 +50,26 @@ export interface Instance {
   latestLedger: number;
 }
 
-/** Returns null if there is no such contract. */
-export async function readInstance(server: Server, contract: string): Promise<Instance | null> {
+async function findInstance(server: Server, contract: string) {
   const key = contractDataKey(contract, xdr.ScVal.scvLedgerKeyContractInstance());
   const { entries, latestLedger } = await server.getLedgerEntries(key);
   const entry = entries[0]?.val;
   const value = entry?.type === "contractData" ? entry.contractData.val : null;
-  if (value?.type !== "scvContractInstance") return null;
+  return value?.type === "scvContractInstance" ? { value, latestLedger } : null;
+}
+
+/** The hash of the code a contract runs, or null if there is no such contract. */
+export async function readWasmHash(server: Server, contract: string): Promise<Uint8Array | null> {
+  const executable = (await findInstance(server, contract))?.value.instance.executable;
+  if (executable?.type !== "contractExecutableWasm") return null;
+  return executable.wasmHash.toBytes();
+}
+
+/** Returns null if there is no such contract. */
+export async function readInstance(server: Server, contract: string): Promise<Instance | null> {
+  const found = await findInstance(server, contract);
+  if (!found) return null;
+  const { value, latestLedger } = found;
   const stored = new Map(
     value.instance.storage?.map(({ key, val }) => [String(scValToNative(key)), val]),
   );

@@ -52,6 +52,8 @@ export interface Receipt {
   returnValue: unknown;
   /** Contract error codes behind a failure, innermost first. */
   errors: number[];
+  /** Address of the contract that refused, or null. `explainRefusal` puts both into words. */
+  refusedBy: string | null;
 }
 
 /** The network's simulation refused a call, so nothing was sent. */
@@ -59,6 +61,8 @@ export class CallRefused extends Error {
   constructor(
     readonly errors: number[],
     readonly detail: string,
+    /** Address of the contract that refused. The same number means something else in another. */
+    readonly contract: string | null = null,
   ) {
     super(errors.length ? `Refused with contract error ${errors.join(", ")}` : firstLine(detail));
     this.name = "CallRefused";
@@ -100,11 +104,15 @@ function collectErrors(value: xdr.ScVal, codes: Set<number>): void {
   }
 }
 
+/** Who refused in a failed simulation, and with which numbers. */
+export const refusalOf = ({ events, error }: Api.SimulateTransactionErrorResponse) =>
+  new CallRefused(contractErrors(events, error), error, refusingContract(events));
+
 function assertSimulated(
   simulation: Api.SimulateTransactionResponse,
 ): asserts simulation is Api.SimulateTransactionSuccessResponse {
   if (Api.isSimulationError(simulation)) {
-    throw new CallRefused(contractErrors(simulation.events, simulation.error), simulation.error);
+    throw refusalOf(simulation);
   }
 }
 
@@ -187,6 +195,7 @@ export async function submit(server: Server, transaction: Transaction): Promise<
       fee: BigInt(found.resultXdr.feeCharged),
       returnValue: succeeded && found.returnValue ? scValToNative(found.returnValue) : undefined,
       errors: contractErrors(found.diagnosticEventsXdr ?? []),
+      refusedBy: succeeded ? null : refusingContract(found.diagnosticEventsXdr ?? []),
     };
   }
   throw new Error(`No ledger included transaction ${sent.hash} in time`);

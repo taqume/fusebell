@@ -73,7 +73,7 @@ export function connect(options: { network: Network; registry: string; hunter: K
 
   const send = async <T>(call: Promise<AssembledTransaction<T>>): Promise<Receipt> => {
     const receipt = await sendCall(server, await call, hunter);
-    if (!receipt.succeeded) throw new CallRefused(receipt.errors, `Failed: ${receipt.hash}`);
+    if (!receipt.succeeded) throw new CallRefused(receipt.errors, `Failed: ${receipt.hash}`, receipt.refusedBy);
     return receipt;
   };
 

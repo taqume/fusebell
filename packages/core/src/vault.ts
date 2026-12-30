@@ -71,17 +71,25 @@ export function compareSigners(a: SignerId, b: SignerId): number {
   return compareBytes(a.key, b.key);
 }
 
-const ruleIds = (rule: number) => xdr.ScVal.scvVec([nativeToScVal(rule, { type: "u32" })]);
+const ruleIds = (rule: number, calls: number) =>
+  xdr.ScVal.scvVec(Array.from({ length: calls }, () => nativeToScVal(rule, { type: "u32" })));
+
+/** How many calls a vault authorises: this one and those it makes inside, such as a transfer. */
+export function countCalls({ subInvocations }: xdr.SorobanAuthorizedInvocation): number {
+  return subInvocations.reduce((sum, call) => sum + countCalls(call), 1);
+}
 
 /** What every signer commits to: this vault, this rule and this one transaction. */
 export function authPreimage(
   vault: string,
   signaturePayload: Uint8Array,
   rule = MAIN_RULE,
+  calls = 1,
 ): xdr.ScVal {
   return scvStruct({
     account: address(vault),
-    context_rule_ids: ruleIds(rule),
+    // The account wants a rule for every call.
+    context_rule_ids: ruleIds(rule, calls),
     signature_payload: bytes(signaturePayload),
   });
 }
@@ -91,8 +99,9 @@ export function authDigest(
   vault: string,
   signaturePayload: Uint8Array,
   rule = MAIN_RULE,
+  calls = 1,
 ): Uint8Array {
-  return hash(authPreimage(vault, signaturePayload, rule).toXdr());
+  return hash(authPreimage(vault, signaturePayload, rule, calls).toXdr());
 }
 
 export interface VaultAuthOptions {
@@ -114,14 +123,15 @@ export async function buildVaultAuth(
   entry: xdr.SorobanAuthorizationEntry,
   options: VaultAuthOptions,
 ): Promise<xdr.SorobanAuthorizationEntry[]> {
-  const { vault, signers, rule, validUntilLedger, networkPassphrase } = options;
+  const { vault, signers, rule = MAIN_RULE, validUntilLedger, networkPassphrase } = options;
+  const calls = countCalls(entry.rootInvocation);
   let payload = new Uint8Array();
 
   const signed = await authorizeEntry(
     entry,
     async (preimage, signaturePayload) => {
       payload = Uint8Array.from(signaturePayload);
-      const digest = authDigest(vault, payload, rule);
+      const digest = authDigest(vault, payload, rule, calls);
       const signatures = await Promise.all(
         [...signers].sort(compareSigners).map(async (signer) => {
           const proof =
@@ -132,7 +142,7 @@ export async function buildVaultAuth(
         }),
       );
       const signatureScVal = scvStruct({
-        context_rule_ids: ruleIds(rule ?? MAIN_RULE),
+        context_rule_ids: ruleIds(rule, calls),
         signers: xdr.ScVal.scvMap(signatures),
       });
       return { signatureScVal };
@@ -151,7 +161,7 @@ export async function buildVaultAuth(
           new xdr.InvokeContractArgs({
             contractAddress: Address.fromString(vault).toScAddress(),
             functionName: "__check_auth",
-            args: [authPreimage(vault, payload, rule)],
+            args: [authPreimage(vault, payload, rule, calls)],
           }),
         ),
       subInvocations: [],

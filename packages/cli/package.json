@@ -25,6 +25,13 @@
     "src",
     "lib"
   ],
+  "exports": {
+    "./core": {
+      "types": "./lib/library/index.d.ts",
+      "default": "./lib/library/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "imports": {
     "#core": "./lib/core.js",
     "#stellar": "./lib/stellar.js",
@@ -35,6 +42,14 @@
   },
   "scripts": {
     "prepack": "npm run build --prefix ../.."
+  },
+  "peerDependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "peerDependenciesMeta": {
+    "@stellar/stellar-sdk": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@stellar/stellar-sdk": "17.5.0"

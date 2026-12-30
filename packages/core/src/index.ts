@@ -17,3 +17,7 @@ export * from "./queue.js";
 export * from "./rules.js";
 export * from "./lockfile.js";
 export * from "./gate.js";
+export * from "./refusal.js";
+export * from "./allowances.js";
+export * from "./account.js";
+export { readWasmHash } from "./ledger-entries.js";

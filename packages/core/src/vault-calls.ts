@@ -26,16 +26,28 @@ export function recipientId(recipient: string): Uint8Array {
 }
 
 /** A saved recipient. Exchanges share one address and tell customers apart by the number in `M...`. */
-function recipientScVal(recipient: string): xdr.ScVal {
-  if (!StrKey.isValidMed25519PublicKey(recipient)) {
-    return scvStruct({ address: address(recipient), id: xdr.ScVal.scvVoid() });
-  }
+export function splitRecipient(recipient: string): { address: string; id: bigint | null } {
+  if (!StrKey.isValidMed25519PublicKey(recipient)) return { address: recipient, id: null };
   // The key's 32 bytes, then the number's 8.
   const data = Uint8Array.from(StrKey.decodeMed25519PublicKey(recipient));
   const id = new DataView(data.buffer).getBigUint64(32);
+  return { address: StrKey.encodeEd25519PublicKey(data.slice(0, 32)), id };
+}
+
+/** The other way round: what the policy stores, as one address. */
+export function joinRecipient({ address, id }: { address: string; id?: bigint | null }): string {
+  if (id == null) return address;
+  const data = new Uint8Array(40);
+  data.set(StrKey.decodeEd25519PublicKey(address));
+  new DataView(data.buffer).setBigUint64(32, id);
+  return StrKey.encodeMed25519PublicKey(data);
+}
+
+function recipientScVal(recipient: string): xdr.ScVal {
+  const { address: base, id } = splitRecipient(recipient);
   return scvStruct({
-    address: address(StrKey.encodeEd25519PublicKey(data.slice(0, 32))),
-    id: nativeToScVal(id, { type: "u64" }),
+    address: address(base),
+    id: id === null ? xdr.ScVal.scvVoid() : nativeToScVal(id, { type: "u64" }),
   });
 }
 
@@ -73,11 +85,16 @@ export function vaultArguments(vault: {
   ];
 }
 
-const rule = nativeToScVal(MAIN_RULE, { type: "u32" });
+const u32 = (value: number) => nativeToScVal(value, { type: "u32" });
 
 /** Gives an existing OpenZeppelin smart account another device. */
-export function addSigner(account: string, signer: SignerId): xdr.Operation {
-  return new Contract(account).call("add_signer", rule, signerScVal(signer));
+export function addSigner(account: string, signer: SignerId, rule = MAIN_RULE): xdr.Operation {
+  return new Contract(account).call("add_signer", u32(rule), signerScVal(signer));
+}
+
+/** Takes a device out of a rule. `readRules` shows the number the account gave it. */
+export function removeSigner(account: string, signerId: number, rule = MAIN_RULE): xdr.Operation {
+  return new Contract(account).call("remove_signer", u32(rule), u32(signerId));
 }
 
 /** Subscribes an existing OpenZeppelin smart account. It needs two signers by then. */
@@ -85,14 +102,20 @@ export function addPolicy(
   account: string,
   policy: string,
   settings: VaultSettings,
+  rule = MAIN_RULE,
 ): xdr.Operation {
-  return new Contract(account).call("add_policy", rule, address(policy), settingsScVal(settings));
+  return new Contract(account).call("add_policy", u32(rule), address(policy), settingsScVal(settings));
 }
 
-/** Takes a rule out of an OpenZeppelin smart account, but never the one that carries the policy. */
-export function removeRule(account: string, id: number): xdr.Operation {
-  if (id === MAIN_RULE) throw new Error("The main rule carries the policy and has to stay");
-  return new Contract(account).call("remove_context_rule", nativeToScVal(id, { type: "u32" }));
+/** Takes a rule out of an OpenZeppelin smart account, but never `kept`, which carries the policy. */
+export function removeRule(account: string, id: number, kept = MAIN_RULE): xdr.Operation {
+  if (id === kept) throw new Error("The main rule carries the policy and has to stay");
+  return new Contract(account).call("remove_context_rule", u32(id));
+}
+
+/** Takes back what `spender` may still withdraw from the account. */
+export function withdrawAllowance(token: string, account: string, spender: string): xdr.Operation {
+  return new Contract(token).call("approve", address(account), address(spender), i128(0n), u32(0));
 }
 
 export function transfer(
@@ -104,12 +127,18 @@ export function transfer(
 }
 
 /** The policy takes orders only through the vault, which checks who signed. */
-function callPolicy(vault: string, policy: string, fn: string, args: xdr.ScVal[]): xdr.Operation {
+function callPolicy(
+  vault: string,
+  policy: string,
+  fn: string,
+  args: xdr.ScVal[],
+  rule: number,
+): xdr.Operation {
   return new Contract(vault).call(
     "execute",
     address(policy),
     xdr.ScVal.scvSymbol(fn),
-    xdr.ScVal.scvVec([address(vault), rule, ...args]),
+    xdr.ScVal.scvVec([address(vault), u32(rule), ...args]),
   );
 }
 
@@ -118,8 +147,9 @@ export function queuePayment(
   vault: string,
   policy: string,
   payment: { to: string; amount: bigint },
+  rule = MAIN_RULE,
 ): xdr.Operation {
-  return callPolicy(vault, policy, "queue", [address(payment.to), i128(payment.amount)]);
+  return callPolicy(vault, policy, "queue", [address(payment.to), i128(payment.amount)], rule);
 }
 
 /** Takes one announced payment back. One device is enough. */
@@ -127,8 +157,9 @@ export function cancelPayment(
   vault: string,
   policy: string,
   payment: { to: string; amount: bigint },
+  rule = MAIN_RULE,
 ): xdr.Operation {
-  return callPolicy(vault, policy, "cancel", [address(payment.to), i128(payment.amount)]);
+  return callPolicy(vault, policy, "cancel", [address(payment.to), i128(payment.amount)], rule);
 }
 
 /**
@@ -136,8 +167,13 @@ export function cancelPayment(
  * `incidents` is the sum of the watched records' counts that the owner saw. Another incident makes
  * the order worthless, so it cannot be signed in advance.
  */
-export function renewVault(vault: string, policy: string, incidents: number): xdr.Operation {
-  return callPolicy(vault, policy, "renew", [nativeToScVal(incidents, { type: "u32" })]);
+export function renewVault(
+  vault: string,
+  policy: string,
+  incidents: number,
+  rule = MAIN_RULE,
+): xdr.Operation {
+  return callPolicy(vault, policy, "renew", [u32(incidents)], rule);
 }
 
 /** Makes the vault follow other packages, or the same ones in another registry. */
@@ -145,12 +181,38 @@ export function setPackages(
   vault: string,
   policy: string,
   watched: Pick<VaultSettings, "registry" | "packages">,
+  rule = MAIN_RULE,
 ): xdr.Operation {
   const args = [address(watched.registry), packagesScVal(watched.packages)];
-  return callPolicy(vault, policy, "set_packages", args);
+  return callPolicy(vault, policy, "set_packages", args, rule);
 }
 
 /** Lets one device pay this address from now on. */
-export function saveRecipient(vault: string, policy: string, recipient: string): xdr.Operation {
-  return callPolicy(vault, policy, "save_recipient", [address(recipient)]);
+export function saveRecipient(
+  vault: string,
+  policy: string,
+  recipient: string,
+  rule = MAIN_RULE,
+): xdr.Operation {
+  return callPolicy(vault, policy, "save_recipient", [address(recipient)], rule);
+}
+
+/** From now on, a payment to this address counts against the limit again. */
+export function removeRecipient(
+  vault: string,
+  policy: string,
+  recipient: string,
+  rule = MAIN_RULE,
+): xdr.Operation {
+  return callPolicy(vault, policy, "remove_recipient", [address(recipient)], rule);
+}
+
+/** Changes what one device may send to new recipients in 24 hours. */
+export function setLimit(
+  vault: string,
+  policy: string,
+  dailyLimit: bigint,
+  rule = MAIN_RULE,
+): xdr.Operation {
+  return callPolicy(vault, policy, "set_limit", [i128(dailyLimit)], rule);
 }

@@ -1,27 +1,26 @@
 // Subscribes an existing OpenZeppelin smart account to Fusebell, on Stellar testnet.
 //   npm run example:subscribe      takes about a minute, needs no key. `-- --yes` asks nothing
-// The account starts with one device, no policy and an old rule. Steps 1 to 4 are the integration.
+// The account starts with one device, no policy and an old rule. `subscribe` is the integration.
 import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import {
   CallRefused,
+  DeviceRefused,
   TESTNET,
-  addPolicy,
-  addSigner,
-  checkOtherRules,
-  closeOpenRules,
   createServer,
+  explainRefusal,
   fromHex,
   invoke,
-  policy as policyContract,
+  previewPayment,
   prepareVaultCall,
-  removeRule,
   requestTestMoney,
   signerScVal,
   submit,
+  subscribe,
   transfer,
-} from "@fusebell/core";
+} from "@fusebell/core"; // `fusebell/core` in your wallet, from the npm package `fusebell`
 import { Address, Contract, Keypair, Operation, nativeToScVal, xdr } from "@stellar/stellar-sdk/base";
+import { softwarePasskey } from "../../scripts/lib/passkey.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const deployment = read("../../deployment.json");
@@ -37,7 +36,9 @@ const shop = Keypair.random();
 await Promise.all([user, shop].map((key) => requestTestMoney(server, key.publicKey())));
 
 const first = { kind: "delegated", address: user.publicKey(), sign: user };
-// In a wallet this is a passkey, checked by `deployment.passkeyVerifier`.
+// In a wallet this is a passkey. A passkey verifier accepts the passkeys of one site only, and
+// `deployment.passkeyVerifier` belongs to our approval page. `npx fusebell verifier <host>` creates
+// the one for yours.
 const second = {
   kind: "external",
   verifier: deployment.deviceVerifier,
@@ -54,47 +55,67 @@ await send("old rule", [first], addRule("old phone"));
 const pay = (amount) => transfer(deployment.token, { from: account, to: shop.publicKey(), amount });
 await send("pay 100", [first], pay(xlm(100)), OLD_RULE);
 
-// 1. A second device. Until now, the first one decides alone.
-await send("add device", [first], addSigner(account, second));
-
-// 2. No other rule may pay with one device. The owner sees such rules, and both devices close them.
-await closeOpenRules(server, account, deployment, {
-  agree: askOwner,
-  close: (id) => send("close rule", [first, second], removeRule(account, id)),
-});
-
-// 3. The policy. From here on it decides how many devices a payment needs.
-const settings = {
-  registry: deployment.registry,
-  packages: packages.slice(0, 1),
-  token: deployment.token,
-  recipients: [],
-  dailyLimit: xlm(100),
-  queueDelay: 86_400,
+const connection = {
+  server,
+  networkPassphrase,
+  account,
+  source: user.publicKey(), // only pays the network fees
+  send: (transaction) => sendAs(user, transaction),
 };
-await send("add policy", [first, second], addPolicy(account, deployment.policy, settings));
+const options = {
+  deployment,
+  settings: {
+    registry: deployment.registry,
+    packages: packages.slice(0, 1),
+    token: deployment.token,
+    recipients: [],
+    dailyLimit: xlm(100),
+    queueDelay: 86_400,
+  },
+  signers: [first],
+  review: askOwner,
+};
 
-// 4. Until step 3, one device could still add a rule. From now on it cannot, so look once more.
-await checkOtherRules(server, account, deployment);
+// A second device that cannot sign would lock the account for good, so `subscribe` tries it first.
+const wrong = softwarePasskey(deployment.passkeyVerifier, "another.example");
+await subscribe(connection, { ...options, newSigner: wrong }).then(
+  () => Promise.reject(new Error("A passkey of another site was added")),
+  (error) => {
+    if (!(error instanceof DeviceRefused)) throw error;
+    console.log("wrong passkey".padEnd(18), error.refusal.text);
+  },
+);
+
+// Adds the second device, closes old rules with both, and adds the policy.
+const { allowances } = await subscribe(connection, { ...options, newSigner: second });
+console.log("subscribed".padEnd(18), `${allowances.length} allowances are left`);
 
 // The account now follows the rules: small payments with one device, large ones with two.
+const payment = (amount) => ({ to: shop.publicKey(), amount });
+for (const amount of [10, 500]) {
+  const { devices } = await previewPayment(connection, payment(xlm(amount)), deployment);
+  console.log(`preview ${amount}`.padEnd(18), `needs ${devices} device${devices === 1 ? "" : "s"}`);
+}
 await send("pay 10", [first], pay(xlm(10)));
 await refused("pay 500", "NotQueued", pay(xlm(500)));
 await refused("pay 100, old rule", "ContextRuleNotFound", pay(xlm(100)), OLD_RULE);
 await refused("add a rule", "SecondDeviceRequired", addRule("new phone"));
 await send("pay 500", [first, second], pay(xlm(500)));
 
-/** Shows the rules and waits for a yes. */
-async function askOwner(rules) {
-  const names = rules.map(({ id, name }) => `rule ${id} "${name}"`).join(", ");
-  console.log(`One device can pay through ${names}`);
-  if (process.argv.includes("--yes")) return true;
+/** Shows what would remain a way around the policy, and waits for a yes. */
+async function askOwner({ rules, allowances }) {
+  for (const { id, name } of rules) console.log(`Your devices could be avoided through rule ${id} "${name}"`);
+  for (const { spender, amount } of allowances) {
+    console.log(`${spender} may withdraw ${amount / xlm(1)} XLM without any device`);
+  }
+  const decide = (close) => ({ close, withdraw: close ? allowances : [] });
+  if (process.argv.includes("--yes")) return decide(true);
   const terminal = createInterface({ input: process.stdin, output: process.stdout });
   // Without a terminal nobody can answer, and the end of the input counts as a no.
   const closed = new Promise((resolve) => terminal.once("close", () => resolve("")));
-  const answer = await Promise.race([terminal.question("Close it with both devices? (y/N) "), closed]);
+  const answer = await Promise.race([terminal.question("Close them with both devices? (y/N) "), closed]);
   terminal.close();
-  return /^y(es)?$/i.test(answer.trim());
+  return decide(/^y(es)?$/i.test(answer.trim()));
 }
 
 /** A rule that lets the first device do everything. */
@@ -113,8 +134,7 @@ function addRule(name) {
 async function refused(name, reason, operation, rule) {
   const error = await send(name, [first], operation, rule).catch((error) => error);
   if (!(error instanceof CallRefused)) throw new Error(`One device could ${name}`, { cause: error });
-  const known = { ...policyContract.Errors, 3000: { message: "ContextRuleNotFound" } };
-  if (!error.errors.some((code) => known[code]?.message === reason)) throw error;
+  if (explainRefusal(error, deployment).name !== reason) throw error;
   console.log(name.padEnd(18), `refused with one device: ${reason}`);
 }
 
@@ -136,9 +156,16 @@ async function createAccount() {
 async function send(name, signers, operation, rule) {
   const call = { vault: account, source: user.publicKey(), operation, signers, rule };
   const transaction = await prepareVaultCall(server, networkPassphrase, call);
-  transaction.sign(user);
-  const { succeeded, hash } = await submit(server, transaction);
-  const link = `https://stellar.expert/explorer/testnet/tx/${hash}`;
-  if (!succeeded) throw new Error(`${name} failed: ${link}`);
-  console.log(name.padEnd(18), link);
+  const { succeeded, hash } = await sendAs(user, transaction);
+  if (!succeeded) throw new Error(`${name} failed: ${linkTo(hash)}`);
+  console.log(name.padEnd(18), linkTo(hash));
+}
+
+function sendAs(source, transaction) {
+  transaction.sign(source);
+  return submit(server, transaction);
+}
+
+function linkTo(hash) {
+  return `https://stellar.expert/explorer/testnet/tx/${hash}`;
 }

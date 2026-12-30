@@ -5,10 +5,11 @@ import { Keypair, StrKey } from "#stellar";
 
 export const PROJECT_FILE = "fusebell.json";
 
-/** The project's own registry on testnet. */
-export const { registry: DEFAULT_REGISTRY } = JSON.parse(
+/** Fusebell's own contracts on testnet. */
+export const DEPLOYMENT = JSON.parse(
   readFileSync(new URL("../lib/deployment.json", import.meta.url), "utf8"),
 );
+export const DEFAULT_REGISTRY = DEPLOYMENT.registry;
 
 /**
  * Reads `fusebell.json`:

@@ -22,6 +22,7 @@
     "docs:check": "node scripts/check-docs.mjs",
     "readme:fill": "node scripts/fill-readme.mjs",
     "judge": "npm run build --silent && node scripts/judge.mjs",
+    "test:library": "npm run build --silent && node scripts/library.mjs",
     "example:subscribe": "npm run build --silent && node examples/subscribe/subscribe.mjs",
     "example:kit": "npm run build --silent && npm run dev -w examples/smart-account-kit -- --open",
     "lint": "npm run build && cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings",

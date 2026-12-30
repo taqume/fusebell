@@ -1,5 +1,6 @@
 import { Address, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk/base";
-import type { Api, Server } from "@stellar/stellar-sdk/rpc";
+import type { Server } from "@stellar/stellar-sdk/rpc";
+import { readEvents } from "./events.js";
 import { readEntries, variant } from "./ledger-entries.js";
 import { recipientId } from "./vault-calls.js";
 import { MAIN_RULE } from "./vault.js";
@@ -17,8 +18,6 @@ export interface QueuedPayment {
 
 /** Seconds a payment may still go out once it is ready. */
 const QUEUE_TIME = 3 * 86_400;
-/** Events the RPC returns in one answer. */
-const PAGE = 1_000;
 
 /**
  * Reads every waiting payment that was announced in ledger `since` or later.
@@ -32,9 +31,10 @@ export async function readQueue(
   policy: string,
   vault: string,
   since: number,
+  ruleId = MAIN_RULE,
 ): Promise<QueuedPayment[]> {
-  const rule = [Address.fromString(vault).toScVal(), nativeToScVal(MAIN_RULE, { type: "u32" })];
-  const announced = await readAnnouncements(server, policy, vault, since);
+  const rule = [Address.fromString(vault).toScVal(), nativeToScVal(ruleId, { type: "u32" })];
+  const announced = await readAnnouncements(server, policy, vault, since, ruleId);
   const keys = announced.map(({ to, amount }) =>
     variant("Queued", ...rule, nativeToScVal(recipientId(to)), nativeToScVal(amount, { type: "i128" })),
   );
@@ -63,28 +63,13 @@ async function readAnnouncements(
   policy: string,
   vault: string,
   since: number,
+  rule: number,
 ): Promise<{ to: string; amount: bigint }[]> {
   const topics = [xdr.ScVal.scvSymbol("queued"), Address.fromString(vault).toScVal()];
-  const filters: Api.EventFilter[] = [
-    {
-      type: "contract",
-      contractIds: [policy],
-      topics: [topics.map((topic) => topic.toXdr("base64"))],
-    },
-  ];
   const found = new Map<string, { to: string; amount: bigint }>();
-  let page = await server.getEvents({ startLedger: since, filters, limit: PAGE });
-  // One answer covers some of the ledgers only, and it may be empty although later ones have events.
-  for (const end = page.latestLedger; ; ) {
-    for (const { value } of page.events) {
-      const event = scValToNative(value) as { rule_id: number; to: string; amount: bigint };
-      const { rule_id, to, amount } = event;
-      if (rule_id === MAIN_RULE) found.set(`${to} ${amount}`, { to, amount });
-    }
-    if (page.events.length < PAGE && ledgerOf(page.cursor) >= end) return [...found.values()];
-    page = await server.getEvents({ cursor: page.cursor, filters, limit: PAGE });
+  for (const { value } of await readEvents(server, policy, [topics], since)) {
+    const { rule_id, to, amount } = scValToNative(value) as { rule_id: number; to: string; amount: bigint };
+    if (rule_id === rule) found.set(`${to} ${amount}`, { to, amount });
   }
+  return [...found.values()];
 }
-
-/** A cursor starts with the ledger, followed by 32 bits for the place in it. */
-const ledgerOf = (cursor: string) => Number(BigInt(cursor.split("-", 1)[0]!) >> 32n);

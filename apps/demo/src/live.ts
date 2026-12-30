@@ -3,13 +3,13 @@ import {
   TESTNET,
   assessDependencyRule,
   createServer,
+  explainRefusal,
   fromHex,
   getNpmKeys,
   getPackage,
   isSignedByNpm,
   measureCoverage,
   parseSpec,
-  policy as policyContract,
   readBuilder,
   readHeartbeat,
   readRecord,
@@ -17,6 +17,7 @@ import {
   utf8,
   type Heartbeat,
   type PackageRef,
+  type Receipt,
   type RecordState,
 } from "@fusebell/core";
 import { Asset, StrKey } from "@stellar/stellar-sdk/base";
@@ -66,10 +67,10 @@ export async function tryToSteal(run: AttackResult, to: string, sum: string): Pr
   if (amount > BigInt(balanceEntry?.amount ?? 0)) throw new Problem("The vault does not hold that much.");
   if (recipient.startsWith("G")) await requireAccount(recipient);
 
-  const refused = ({ errors }: { errors: number[] }, hash?: string): Theft => {
-    const name = errors.map((code) => policyContract.Errors[code as 1]?.message).find(Boolean);
-    return { refusal: name ?? errors.join(", "), ...(hash && { hash }) };
-  };
+  const refused = (answer: Receipt | CallRefused, hash?: string): Theft => ({
+    refusal: explainRefusal(answer, deployment).name,
+    ...(hash && { hash }),
+  });
   try {
     const receipt = await run.steal(recipient, amount);
     return receipt.succeeded ? { paid: receipt.hash } : refused(receipt, receipt.hash);

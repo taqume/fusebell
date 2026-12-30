@@ -30,6 +30,9 @@ Watch
   clear [package]         close an incident, after a look at what nobody has reported yet
   add-key [package]       follow npm to a new signing key, counts after seven days
 
+For wallets
+  verifier <host>         create the contract that checks passkeys of your own site
+
 Leave
   retire [package]        end the rule for a dependency for good, bounty and open claims stay
   leave [package]         announce that the bounty will be withdrawn in seven days
@@ -84,6 +87,7 @@ const COMMANDS = {
   clear: [0, 1, async ([name]) => (await records()).clear(name)],
   revoke: [1, 2, async ([version, name]) => (await records()).revoke(version, name)],
   retire: [0, 1, async ([name]) => (await records()).retire(name)],
+  verifier: [1, 1, async ([host]) => (await import("../src/verifier.js")).createVerifier(host)],
   "add-key": [0, 1, async ([name]) => (await records()).addKey(name)],
   leave: [0, 1, async ([name]) => (await records()).teamCall("leave", name)],
   withdraw: [0, 1, async ([name]) => (await records()).teamCall("withdraw", name)],

@@ -3,10 +3,10 @@ import {
   TESTNET,
   cancelPayment,
   encodeAssertion,
+  explainRefusal,
   fromBase64,
   fromHex,
   invoke,
-  policy as policyContract,
   prepareVaultCall,
   queuePayment,
   readQueue,
@@ -157,12 +157,12 @@ async function order(
     });
     transaction.sign(payer);
     const receipt = await submit(server, transaction);
-    if (!receipt.succeeded) throw new CallRefused(receipt.errors, receipt.hash);
+    if (!receipt.succeeded) throw new CallRefused(receipt.errors, receipt.hash, receipt.refusedBy);
     return receipt.hash;
   } catch (error) {
     if (!(error instanceof CallRefused)) throw error;
-    const names = error.errors.map((code) => policyContract.Errors[code as 1]?.message as string);
-    const reason = names.map((name) => REFUSALS[name]).find(Boolean);
+    const { contract, name } = explainRefusal(error, deployment);
+    const reason = contract === "policy" ? REFUSALS[name] : undefined;
     throw reason ? new Problem(reason) : error;
   }
 }
