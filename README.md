@@ -97,6 +97,7 @@ npm removed the malicious `@nx/devkit` within hours. We use only its public sign
 | The theft on the site | A recorded testnet run. "Run it fresh on testnet" makes a new one |
 | The user, the thief and the bots | Played by us, with test accounts |
 | Money | Test XLM |
+| This repository | Started on 24 December 2026, within the submission period |
 
 ## How to run
 
@@ -116,7 +117,15 @@ git clone https://github.com/taqume/fusebell
 cd fusebell && npm ci && npm run judge
 ```
 
-It needs Node 22.12 or later, takes about 2 minutes and prints PASS or FAIL for 15 checks, each with an explorer link. Fourteen run afresh. One looks up the release of our own package, which is on the ledger already. Only npm can sign as npm, so the release gate's check (14) uses a test key in its place. Waiting times are shortened, the rules are the same. No Docker, Rust or keys.
+It needs Node 22.12 or later, takes about 2 minutes and prints PASS or FAIL for 15 checks, each with an explorer link. Fourteen run afresh. One looks up the release of our own package, which is on the ledger already. Only npm can sign as npm, so the release gate's check (14) uses a test key in its place. Waiting times are shortened, the rules are the same. No Docker, Rust, keys or environment variables.
+
+To run the site on your own computer, start it and open `http://localhost:5173`:
+
+```sh
+npm run build && npm run dev -w apps/demo
+```
+
+To build a vault there, start the approval page in a second terminal too: `npm run dev -w apps/approve`.
 
 **In your own project**
 
@@ -136,6 +145,7 @@ It reads your `package-lock.json` and stops on releases younger than 72 hours, o
 - **Proof on chain.** Stellar verifies npm's P-256 signatures natively. One proof costs about 0.05 XLM.
 - **Accounts with rules.** The lock is a policy on a standard [OpenZeppelin smart account](https://docs.openzeppelin.com/stellar-contracts), not a new wallet.
 - **Works with today's keys.** An existing Stellar key, signed in Varial (formerly Freighter), can be the vault's first signer. A passkey on a separate approval page is the second.
+- **Built with what 2026 brought to Stellar.** [OpenZeppelin Contracts v0.8](https://github.com/OpenZeppelin/stellar-contracts) for the accounts, [Smart Account Kit](#add-it-to-your-wallet) for wallets that subscribe, Varial for the first device. The registry is built with the SDK of Protocol 30.
 - **No server in the middle.** The account reads the incident counter during the payment itself. Nobody has to push a lock to it. The Stellar Development Foundation [asks for](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) "technical safeguards that don't depend on a person being on call". Once an incident is recorded, the lock works that way.
 
 ## Why not ask for two devices every time?
@@ -175,11 +185,11 @@ In the replay, we raised the limit to 4,000 so that only the proof can stop the 
 - With their teams' permission, we ran the gate on [three projects of other teams](docs/EVIDENCE.md#projects-of-other-teams). It checked 892 dependencies and stopped on one: a font package that was 43 hours old. Nothing says that it is harmful, the gate simply waits 72 hours.
 - Someone outside the team, invited by us, built a vault on the live site with their own Varial (formerly Freighter) key and passkey, and [paid with both](https://stellar.expert/explorer/testnet/tx/99f2a48b382ef52681c01f40d7b66bb91fe11b46e7e5de2356f8a1b5abe6d203).
 - **Our own CLI is protected by Fusebell.** Since 1.1.0, every release needs [two approvals on Stellar](https://stellar.expert/explorer/testnet/tx/5de08b24ad202c459884e0768efd03153e78cfe39518ff2aaa0e28deae5eb05e) before npm lists it.
-- **84 contract tests**, most of them attacks, plus 127 TypeScript tests and 53 end-to-end tests. CI runs them on every push.
+- **84 contract tests**, most of them attacks, plus 129 TypeScript tests and 53 end-to-end tests. CI runs them on every push.
 - One of them plays random sequences of reports, claims, payouts and withdrawals. After every step, the registry holds exactly the bounties, deposits and waiting rewards it owes.
 - CI rebuilds every contract from source and gets the [committed files](contracts/wasm/SHA256SUMS), byte for byte. The contracts on testnet run these.
 
-`npm test` runs everything. [How we measured](docs/EVIDENCE.md)
+`npm test` runs everything. It needs Rust and a browser for the tests, `npx playwright install chromium`. [How we measured](docs/EVIDENCE.md)
 
 ## Add it to your wallet
 

@@ -65,6 +65,21 @@ test("a machine that is behind may refuse a transaction that is valid", async (t
   assert.equal(calls(), 2);
 });
 
+const BUSY = "preflight queue full; retry later";
+
+test("a simulation that met a full queue is asked again", async (t) => {
+  const answer = (calls) => (calls < 3 ? { error: BUSY } : { transactionData: "", events: [] });
+  const { server, calls } = await fakeRpc(t, [99], answer);
+  assert.equal((await server._simulateTransaction(transaction)).error, undefined);
+  assert.equal(calls(), 3);
+});
+
+test("a contract's own refusal is not asked again", async (t) => {
+  const { server, calls } = await fakeRpc(t, [99], () => ({ error: "HostError: Error(Contract, #1)" }));
+  assert.match((await server._simulateTransaction(transaction)).error, /Contract, #1/);
+  assert.equal(calls(), 1);
+});
+
 test("an entry the simulation calls deleted gets room to stay", () => {
   // A balance that a failed payment did not touch is reported like this, but the network counts it.
   const contract = new Contract("CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC");

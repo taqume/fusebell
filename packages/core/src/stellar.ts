@@ -37,6 +37,8 @@ const LEDGER_PATIENCE_MS = 60_000;
 /** A machine that stays behind for longer is broken, and its answer is taken as it is. */
 const STALE_PATIENCE_MS = 30_000;
 const STALE_RETRY_MS = 500;
+/** Waits between questions to a server that says it is busy: about 20 seconds in all. */
+const BUSY_RETRY_MS = [500, 1_000, 2_000, 3_000, 4_000, 5_000, 5_000];
 
 export interface Receipt {
   hash: string;
@@ -113,26 +115,41 @@ export function neverOlderThan(server: Server, ledger: number): void {
   floors.set(server, { ledger, until: Date.now() + STALE_PATIENCE_MS });
 }
 
+/** The server took no look at the question: "preflight queue full; retry later". */
+const BUSY = /queue full/i;
+
 /**
  * Connects to the RPC. Several machines share its address and one may be a ledger behind. Right
  * after a transaction, such an answer would show an old balance or sequence number. Every answer
- * names its ledger, so an old one is recognised and the question asked again.
+ * names its ledger, so an old one is recognised and the question asked again. A full queue is no
+ * answer at all, so that question is asked again too.
  *
  * Contract clients need this server as their `server` option.
  */
 export function createServer({ rpcUrl }: { rpcUrl: string }, options?: Server.Options): Server {
   const server = new Server(rpcUrl, options);
   const { httpClient } = server;
+  /** How often each question met a full queue. */
+  const refusals = new WeakMap<object, number>();
   httpClient.interceptors.response.use(async (response) => {
-    const { latestLedger, sequence, status } = response.data?.result ?? {};
+    const { latestLedger, sequence, status, error } = response.data?.result ?? {};
+    const question = response.config.data;
+    if (BUSY.test(String(error ?? response.data?.error?.message))) {
+      const times = refusals.get(question) ?? 0;
+      const pause = BUSY_RETRY_MS[times];
+      if (pause === undefined) return response;
+      refusals.set(question, times + 1);
+      await sleep(pause);
+      return httpClient.post(rpcUrl, question);
+    }
     // An accepted transaction must not be sent twice. A refusal by a late machine may be wrong.
-    const isSending = JSON.stringify(response.config.data).includes("sendTransaction");
+    const isSending = JSON.stringify(question).includes("sendTransaction");
     if (isSending && status !== "ERROR") return response;
     const ledger = Number(latestLedger ?? sequence ?? Infinity);
     const floor = floors.get(server);
     if (!floor || ledger >= floor.ledger || Date.now() > floor.until) return response;
     await sleep(STALE_RETRY_MS);
-    return httpClient.post(rpcUrl, response.config.data);
+    return httpClient.post(rpcUrl, question);
   });
   return server;
 }
