@@ -36,6 +36,8 @@ No wallet, no keys, no install for the first three.
 
 **The accounts are already out there.** The policy works with the account contract that Stellar's [Smart Account Kit](https://github.com/stellar/smart-account-kit) recommends, without a change to it. [More than 75 public repositories](https://github.com/search?q=c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1&type=code) name this contract in their code, none of them a fork (GitHub code search, 31 December 2026).
 
+**Easy to add, one wallet at a time.** An existing account keeps its address, its contract and its money, and the kit's demo wallet needed 25 lines of code. Nothing changes at npm, and no package author or other wallet has to join first. Of 277 public projects that use Smart Account Kit, Passkey Kit or OpenZeppelin's Stellar accounts, 264 already install `@stellar/stellar-sdk`, a package we watch ([method](docs/EVIDENCE.md#projects-that-use-the-stellar-sdk)).
+
 We tried it ourselves on testnet, each time with a published wallet's own account contract:
 
 | Wallet | What we added | One device pays 10 XLM | One device tries 500 XLM | Two devices pay 500 XLM |
@@ -192,7 +194,7 @@ The same check in GitHub Actions, before your packages are installed:
 - uses: taqume/fusebell@b5cffc09bbc76aafd6aa34ff487aaa5547f5e86e # CLI 1.3.0
 ```
 
-We offered this step to other open source projects too: [proposals and their state](docs/PROPOSALS.md).
+It is also on the [GitHub Marketplace](https://github.com/marketplace/actions/fusebell-gate).
 
 ## Why Stellar
 

@@ -311,3 +311,13 @@ The age is the time from npm's publication to the date of the commit. A change m
 We added the condition about the SDK after a first run, because astronomy projects use the topic `stellar` too. Without it, the share was 30% as well.
 
 Measured on 27 December 2026 (UTC). Repeat it with `npm run build && node scripts/measure/lock-files.mjs`. It checks out no file and downloads no package, and [the result](measurements/lock-files.json) names no repository.
+
+## Projects that use the Stellar SDK
+
+How many projects with smart accounts or passkeys install the package that we registered?
+
+- **Projects.** GitHub's code search for `smart-account-kit` and `passkey-kit` in package.json, and `stellar-accounts` in Cargo.toml, up to 300 results each. 299 public repositories, no forks and none archived. We could read packages from the lock files of 277, up to four files per repository.
+- **Result.** 264 of 277, or 95%, install `@stellar/stellar-sdk`. Without the entries of the Full Orbit hackathon it is 212 of 224, also 95%.
+- **What it means.** It says how many could follow our record. It does not say that they use Fusebell, or that each account contract fits the policy. A few of these projects are not built on Stellar.
+
+Measured on 31 December 2026.
