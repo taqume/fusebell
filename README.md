@@ -46,8 +46,6 @@ We tried it ourselves on testnet, each time with a published wallet's own accoun
 | [Woxie](https://github.com/kaankacar/woxie), its account contract | Nothing to the contract | [Paid](https://stellar.expert/explorer/testnet/tx/fc802146ab2b0733beea9744dbed5054dba06273097dbb4ddabd2685085a0389) | Refused | [Paid](https://stellar.expert/explorer/testnet/tx/9fc933858f6dd04cfc274036214e0d20e4be3914106cb420ea83851d151265c3) |
 | [Veil](https://github.com/Miracle656/veil) v2, its account contract | Nothing to the contract | [Paid](https://stellar.expert/explorer/testnet/tx/c3e5bfd7746528ce20519227b37a304992954a1c6b5013c6938fd818058c7606) | Refused | [Paid](https://stellar.expert/explorer/testnet/tx/a513bd6d9216a2610c931414c5ce48c6c3260a632b66468ded47c3037f666221) |
 
-Give each device one key: the policy counts two signatures as two devices.
-
 ## Common questions
 
 | Question | Answer | Confirm it |
@@ -65,12 +63,12 @@ A wallet is built from hundreds of npm packages. Steal one publishing account, a
 
 | When | What happened | With Fusebell |
 |---|---|---|
-| May 2026 | [TanStack's own build pipeline](https://tanstack.com/blog/npm-supply-chain-compromise-postmortem) was hijacked and published 84 malicious versions of 42 packages in six minutes. No npm token was stolen | Two teammates approve each file on Stellar, so files that only the pipeline made are proven |
-| Mar 2026 | [axios 1.14.1](https://www.stepsecurity.io/blog/axios-compromised-on-npm-malicious-versions-drop-remote-access-trojan) was hijacked. It was live for almost three hours, and the official Stellar SDK's version range accepted it | Proven if its team registers it. In your project, the 72-hour gate stops it |
+| May 2026 | [TanStack's own build pipeline](https://tanstack.com/blog/npm-supply-chain-compromise-postmortem) was hijacked and published 84 malicious versions of 42 packages in six minutes. No npm token was stolen | The 72-hour gate stops it in your project today. Proven if its team registers it: two teammates approve each file on Stellar, and files that only the pipeline made lack that approval |
+| Mar 2026 | [axios 1.14.1](https://www.stepsecurity.io/blog/axios-compromised-on-npm-malicious-versions-drop-remote-access-trojan) was hijacked. It was live for almost three hours, and the official Stellar SDK's version range accepted it | The 72-hour gate stops it in your project today. Accounts react too if its team registers it |
 | Aug 2025 | The build tool [nx](https://nx.dev/blog/s1ngularity-postmortem) was hijacked for four hours. Its team noticed because the malicious releases lacked npm's publish record, the same gap that Fusebell proves on chain | Proven, even if only you follow it. [We replay it](https://stellar.expert/explorer/testnet/tx/fba8357188fbc6ef5b4e8c13b44445f674598df55d6b597f7c35084f9d80e886) |
-| Apr 2025 | [xrpl.js](https://www.aikido.dev/blog/xrp-supplychain-attack-official-npm-package-infected-with-crypto-stealing-backdoor), the official SDK of the XRP Ledger, was released with code that steals wallet keys | Proven if its team registers it. In your project, the 72-hour gate stops it |
+| Apr 2025 | [xrpl.js](https://www.aikido.dev/blog/xrp-supplychain-attack-official-npm-package-infected-with-crypto-stealing-backdoor), the official SDK of the XRP Ledger, was released with code that steals wallet keys | The 72-hour gate stops it in your project today. Accounts react too if its team registers it |
 
-After the npm attack of September 2025, the Stellar Development Foundation [audited every project](https://stellar.org/blog/developers/npm-supply-chain-attack-response) in its GitHub organisation. We looked at 209 npm packages built on Stellar's SDK with at least 500 downloads a month. The latest release of 155 has no signed publish record, so a release from a stolen account would look like any other ([method](docs/EVIDENCE.md#packages-built-on-stellar)). In 114 open Stellar projects, 30% of the past year's lock file updates brought in a release younger than 72 hours ([method](docs/EVIDENCE.md#young-releases-in-stellar-projects)).
+After the npm attack of September 2025, the Stellar Development Foundation [audited every project](https://stellar.org/blog/developers/npm-supply-chain-attack-response) in its GitHub organisation. We looked at 209 npm packages built on Stellar's SDK with at least 500 downloads a month. The latest release of 155 has no signed publish record, so a release from a stolen account would look like any other ([method](docs/EVIDENCE.md#packages-built-on-stellar)). Fusebell covers such a package once its team registers it. Until then, the gate keeps each new release out of your project for its first 72 hours. In 114 open Stellar projects, 30% of the past year's lock file updates brought in a release younger than 72 hours ([method](docs/EVIDENCE.md#young-releases-in-stellar-projects)).
 
 Bots already spot bad releases quickly. [Gatekeeper](https://github.com/lb2002/gatekeeper), for example, reports flagging confirmed malware about a minute after publication. But a warning does not stop a transfer. **Fusebell connects proof to the money.** npm's own signature is checked against what was allowed, and the accounts react by themselves. A valid npm record is not enough either: for a dependency, the contract also checks which GitHub repository built the release.
 
@@ -78,9 +76,9 @@ npm lets a release wait until a maintainer [approves it with 2FA](https://docs.n
 
 ## Who it is for
 
-**Who adds it first:** a team that ships a smart-account wallet on Stellar. It registers its own package and the dependencies it can watch, and each account follows up to eight of them. From then on, the accounts react by themselves. The gate is the easy way in: any developer can run it today, with no account and no setup.
+**Who adds it first:** a team that ships a smart-account wallet on Stellar. It can start by following `@stellar/stellar-sdk` on our record, and register its own package when it wants its own releases covered. Each account follows up to eight packages and reacts by itself. The gate is the easy way in: any developer can run it today, with no account and no setup.
 
-**It works from the first team on.** One team with its own package, its own watcher and its own users is enough. It needs no permission from npm, no other wallet and no author of a dependency to join.
+**It works from the first team on.** One wallet and its users are enough. It needs no permission from npm, no other wallet and no author of a dependency to join.
 
 | Who | When they need it | What they run |
 |---|---|---|
@@ -206,11 +204,11 @@ It is also on the [GitHub Marketplace](https://github.com/marketplace/actions/fu
 
 ## Why not ask for two devices every time?
 
-Because everyday payments should stay easy. One device can send a small amount to someone new at once, and a larger one after 24 hours. That is safe only while the wallet's code is clean, and no owner can watch every npm release. Fusebell takes that comfort away as soon as a release of a package that the account follows is claimed or reported as unauthorised. A refuted claim gives it back at once. After an incident, the team closes it and the owner unlocks the account with both devices.
+Because everyday payments should stay easy. One device can send a small amount to someone new at once, and a larger one after 24 hours. That is safe only while the wallet's code is clean, and no owner can watch every npm release. Fusebell keeps that comfort on normal days, and asks for the second device as soon as a release of a package that the account follows is claimed or reported as unauthorised. A refuted claim lifts that at once. After an incident, the team closes it and the owner unlocks the account with both devices.
 
 An owner who wants more caution sets `dailyLimit: 0n`. Then one device can pay someone new only after a 24-hour wait, and a proof in that time cancels the payment.
 
-In the replay, we raised the limit to 4,000 so that only the proof can stop the thief. With the 100 XLM of [our example](#add-it-to-your-wallet), a transfer of 3,000 would wait 24 hours even before any proof.
+For the replay we raised the limit to 4,000, to show what the proof does on its own. With the 100 XLM of [our example](#add-it-to-your-wallet), the same transfer of 3,000 would already wait 24 hours before any proof.
 
 ## How it compares
 
@@ -234,7 +232,7 @@ They fit together. Our own CLI uses npm's 2FA and staged publishing as well.
 | Thief hits a dependency | An open claim asks for the second device at once, while anyone can still disprove the claim |
 | Team is tricked into approving a bad file | The approval tool rebuilds the release and shows what changed. Any guard, one of up to five people the team names, can press the panic button |
 | Your own build pipeline is hijacked | Two teammates approve the exact file on Stellar, so a release that only the pipeline made is an incident |
-| A dependency's own build pipeline is hijacked | A guard makes every account that follows the package ask for the second device, with one call. Saved recipients are still paid, and no build record lifts that lock. It takes a guard because the release really came from the package's own repository, so its record is valid and cancels a claim. [We played it](docs/EVIDENCE.md#a-hijacked-build-pipeline): the thief was refused, [`af40b6eb`](https://stellar.expert/explorer/testnet/tx/af40b6eb643808f8139a90d8176cb6ccc72a5354319895cc57285c4fd4577853), and the rent was paid |
+| A dependency's own build pipeline is hijacked | A guard makes every account that follows the package ask for the second device, with one call. The release really came from the package's own repository, so its record is valid and cancels a claim. That is why a person raises the alarm here, and no record lifts that lock. Saved recipients are still paid. [We played it](docs/EVIDENCE.md#a-hijacked-build-pipeline): the thief was refused, [`af40b6eb`](https://stellar.expert/explorer/testnet/tx/af40b6eb643808f8139a90d8176cb6ccc72a5354319895cc57285c4fd4577853), and the rent was paid |
 | A fresh dependency is poisoned | The release gate refuses dependencies younger than 72 hours, and registered packages with an open incident |
 | The wallet screen lies about a payment | The approval page runs on its own domain, has no runtime dependencies, and decodes the payment itself. It asks Stellar which devices the account has, and refuses a request that stays valid for more than an hour |
 | A new passkey belongs to another site, so it could never sign | `subscribe` lets a new device sign a test and asks the network, before the account depends on it |
@@ -247,11 +245,11 @@ They fit together. Our own CLI uses npm's 2FA and staged publishing as well.
 ## Tested
 
 - **2,016 of 2,016** real npm signatures pass. **8,064 of 8,064** altered copies are refused.
-- **1,066** past releases of 71 popular packages measured. The dependency rule is offered for 27 of them, because at least 90% of their releases have a publish record. There it would have raised a false alarm on 0.7% of releases. For the others, the gate's 72 hours apply. A false alarm never freezes money: saved recipients work as usual, new ones need the second device.
+- **The dependency rule would have raised a false alarm on 0.7% of releases**, 6 of 827. We measured 1,066 past releases of 71 popular packages, and offer the rule for the 27 where at least 90% of releases have a publish record. For the others, the gate's 72 hours apply. A false alarm never freezes money: saved recipients work as usual, new ones need the second device.
 - In the build records of **823** releases of those 27 packages, every signature is right and no repository's number ever changed, although three were renamed.
 - npm's real signatures on **20 malicious releases from known attacks**, including chalk, debug, axios, xrpl and @ensdomains/ensjs, all verify in the contract ([test](contracts/registry/src/tests/signatures.rs)).
 - We ran the gate on a mobile wallet we built before Fusebell. All **918** dependencies passed. Four of them (debug, error-ex, is-arrayish, simple-swizzle) were locked one release before the versions hijacked on 8 September 2025, and the project's ranges accept those versions.
-- With their teams' permission, we ran the gate on [three projects of other teams](docs/EVIDENCE.md#projects-of-other-teams). It checked 892 dependencies and stopped on one: a font package that was 43 hours old. Nothing says that it is harmful, the gate simply waits 72 hours.
+- With their teams' permission, we ran the gate on [three projects of other teams](docs/EVIDENCE.md#projects-of-other-teams). It checked 892 dependencies and held back one, a font package that was 43 hours old. It is not known to be harmful, and it meets the age rule once it is 72 hours old.
 - Someone outside the team, invited by us, built a vault on the live site with their own Varial (formerly Freighter) key and passkey, and [paid with both](https://stellar.expert/explorer/testnet/tx/99f2a48b382ef52681c01f40d7b66bb91fe11b46e7e5de2356f8a1b5abe6d203). On 30 December 2026 they did it again with the contracts in use today, and [paid with both](https://stellar.expert/explorer/testnet/tx/141e89e9598be9cb9dda103cce51c4be846561434db92f950884955942a1f60b).
 - **Our own CLI is protected by Fusebell.** Since 1.1.0, every release needs [two approvals on Stellar](https://stellar.expert/explorer/testnet/tx/5de08b24ad202c459884e0768efd03153e78cfe39518ff2aaa0e28deae5eb05e) before npm lists it.
 - **114 contract tests**, most of them attacks, plus 202 TypeScript tests and 61 end-to-end tests. CI runs them on every push.
@@ -318,7 +316,7 @@ If it is interrupted, call it again: it does only what is missing. For passkeys 
 | `explainRefusal` | Why a contract refused, in a sentence |
 | `replaceSigner` | A lost device exchanged, the new one tried first |
 
-**Add a third signer as a backup** and keep it in a safe place. The policy asks for any two, so if a device is lost, the other two replace it, also during an incident. Replace a stolen device before you unlock the account, because payments it signed in advance would count again ([tested](contracts/policy/src/tests.rs)).
+**Give each device one key**, because the policy counts two signatures as two devices. **Add a third signer as a backup** and keep it in a safe place. The policy asks for any two, so if a device is lost, the other two replace it, also during an incident. Replace a stolen device before you unlock the account, because payments it signed in advance would count again ([tested](contracts/policy/src/tests.rs)).
 
 **A wallet made with [Smart Account Kit](https://github.com/stellar/smart-account-kit)** subscribes with the kit's own calls and the same settings:
 
