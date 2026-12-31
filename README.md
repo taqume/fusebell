@@ -34,7 +34,7 @@ No wallet, no keys, no install for the first three.
 
 **A wallet can start without a team, a bounty or a watcher of its own.** It follows `@stellar/stellar-sdk`, which we already registered and watch.
 
-**The accounts are already out there.** The policy works with the account contract that Stellar's [Smart Account Kit](https://github.com/stellar/smart-account-kit) recommends, without a change to it. [79 public repositories](https://github.com/search?q=c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1&type=code) name this contract in their code, none of them a fork (GitHub code search, 31 December 2026).
+**The accounts are already out there.** The policy works with the account contract that Stellar's [Smart Account Kit](https://github.com/stellar/smart-account-kit) recommends, without a change to it. [More than 75 public repositories](https://github.com/search?q=c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1&type=code) name this contract in their code, none of them a fork (GitHub code search, 31 December 2026).
 
 We tried it ourselves on testnet, each time with a published wallet's own account contract:
 

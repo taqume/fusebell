@@ -234,7 +234,7 @@ On 31 December 2026 we tried the policy on testnet with the account contracts of
 - **Woxie** runs the code `6188aa4e33622ed8cba80c090129da93c01446be2a9eaf8fa79eeda035afc860`, and **Veil v2** the code `35c073bdf645ce73089e92804085ae2ed3e2a79f215bf20a9c98a4a1118c91e5`. For these two we ran [subscribe.mjs](../examples/subscribe/subscribe.mjs) and changed only the number of the account's code. So the accounts are new ones with their contract, not made in their apps.
 - A refused payment has no transaction: the network's simulation refuses it before anything is sent.
 
-**79 public repositories** name the account contract that Smart Account Kit recommends. We counted them on 31 December 2026 with GitHub's code search, by the full number of the contract's code: `c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1`. A repository that names it does not have to use it, and none of this says that anyone there uses Fusebell.
+**More than 75 public repositories** name the account contract that Smart Account Kit recommends. We counted them on 31 December 2026 with GitHub's code search, by the full number of the contract's code: `c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1`. A repository that names it does not have to use it, and none of this says that anyone there uses Fusebell.
 
 ## Cost
 
