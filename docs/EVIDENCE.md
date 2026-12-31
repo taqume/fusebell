@@ -220,6 +220,22 @@ The live site did the same with a visitor's keys on 26 December. In [this vault]
 
 `npm run example:kit` repeats it with your own passkeys.
 
+## Other wallets' accounts
+
+On 31 December 2026 we tried the policy on testnet with the account contracts of three published wallets. We did this ourselves. The wallets' teams took no part.
+
+| Account | 10 XLM, one device | 500 XLM, one device | 500 XLM, two devices |
+|---|---|---|---|
+| Smart Account Kit's demo wallet, [`CDCL2C52…`](https://stellar.expert/explorer/testnet/contract/CDCL2C52MIGPO57KZCYYFBKHSZIAYF5A5GCDXANN6EXGI3B4IB2IXY5R) | [`994772dd`](https://stellar.expert/explorer/testnet/tx/994772dda721d5ee0b6869c220084607f4bece8a72ad0e540c9cd93efeabdc16) | Refused | [`5ff13e5c`](https://stellar.expert/explorer/testnet/tx/5ff13e5c95619e27029f97ea158640b94196f8cdde4a5810d81530e4cc52bd48) |
+| Woxie's account contract, [`CADAQDAE…`](https://stellar.expert/explorer/testnet/contract/CADAQDAE2Z6L6PDZ7FI4YFH4BRN5KH2QNOZ5KBYULCBIZZOKTAEW4RVC) | [`fc802146`](https://stellar.expert/explorer/testnet/tx/fc802146ab2b0733beea9744dbed5054dba06273097dbb4ddabd2685085a0389) | Refused | [`9fc93385`](https://stellar.expert/explorer/testnet/tx/9fc933858f6dd04cfc274036214e0d20e4be3914106cb420ea83851d151265c3) |
+| Veil v2's account contract, [`CCIWU6NB…`](https://stellar.expert/explorer/testnet/contract/CCIWU6NBDIPYJE25YQ3K7I62VHCZIK5K5LX5KZUHEGPPL2LBEDHXIIIZ) | [`c3e5bfd7`](https://stellar.expert/explorer/testnet/tx/c3e5bfd7746528ce20519227b37a304992954a1c6b5013c6938fd818058c7606) | Refused | [`a513bd6d`](https://stellar.expert/explorer/testnet/tx/a513bd6d9216a2610c931414c5ce48c6c3260a632b66468ded47c3037f666221) |
+
+- **Smart Account Kit's demo wallet** ran with [our patch](../examples/smart-account-kit-demo), in its own screens. [`05b77206`](https://stellar.expert/explorer/testnet/tx/05b77206164401789780c90afbc0096b6a2e9854773ad347bcb46a4f93e361c0) added the policy. The browser's test authenticator held both passkeys.
+- **Woxie** runs the code `6188aa4e33622ed8cba80c090129da93c01446be2a9eaf8fa79eeda035afc860`, and **Veil v2** the code `35c073bdf645ce73089e92804085ae2ed3e2a79f215bf20a9c98a4a1118c91e5`. For these two we ran [subscribe.mjs](../examples/subscribe/subscribe.mjs) and changed only the number of the account's code. So the accounts are new ones with their contract, not made in their apps.
+- A refused payment has no transaction: the network's simulation refuses it before anything is sent.
+
+**79 public repositories** name the account contract that Smart Account Kit recommends. We counted them on 31 December 2026 with GitHub's code search, by the full number of the contract's code: `c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1`. A repository that names it does not have to use it, and none of this says that anyone there uses Fusebell.
+
 ## Cost
 
 This proof took three transactions: 0.0009 XLM to seal it, 0.0696 to claim and 0.0334 to settle, together 0.10 XLM. The bot sent the first two. Anyone may send the last one, and here another account did. The bot got its deposit back and 50 XLM as the bounty.

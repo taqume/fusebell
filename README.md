@@ -13,6 +13,8 @@
 
 Until a proof arrives, a thief with one device can send new recipients no more than the daily limit. Anything larger waits 24 hours, and a proof in that time cancels it.
 
+**Start with one command.** `npx fusebell gate` checks the lock file of any npm, pnpm or Yarn project before you install. It needs no account, no key and no wallet.
+
 **[▶ Try it live](https://fusebell.vercel.app)** (no wallet, no install) · **[Scan your project](https://fusebell.vercel.app/#scan)** · **[2-minute video](https://www.youtube.com/watch?v=bWhfDattfjA)** · **[Contract on testnet](https://stellar.expert/explorer/testnet/contract/CBPRRTGCPNJUMHGTF77BVTTTHVMT5ILJRLP4MBTT4HZUI4ATGWUJJH5R)**
 
 [![One stolen key, two accounts: one loses 3,000, the other refuses the thief](docs/media/replay.gif)](https://fusebell.vercel.app/#replay)
@@ -27,6 +29,22 @@ No wallet, no keys, no install for the first three.
 | 1 minute | [Change one character of npm's signature](https://fusebell.vercel.app/#proof) | The contract on Stellar refuses it |
 | 1 minute | [Drop in your own lock file](https://fusebell.vercel.app/#scan), or try ours | Which of your dependencies are too young to trust. The file stays in your browser |
 | 2 minutes | `npm run judge` ([how to run](#how-to-run)) | The whole attack on testnet with fresh accounts: 15 checks, each with an explorer link |
+
+## Works with today's wallets
+
+**A wallet can start without a team, a bounty or a watcher of its own.** It follows `@stellar/stellar-sdk`, which we already registered and watch.
+
+**The accounts are already out there.** The policy works with the account contract that Stellar's [Smart Account Kit](https://github.com/stellar/smart-account-kit) recommends, without a change to it. [79 public repositories](https://github.com/search?q=c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1&type=code) name this contract in their code, none of them a fork (GitHub code search, 31 December 2026).
+
+We tried it ourselves on testnet, each time with a published wallet's own account contract:
+
+| Wallet | What we added | One device pays 10 XLM | One device tries 500 XLM | Two devices pay 500 XLM |
+|---|---|---|---|---|
+| Smart Account Kit's demo wallet, in its own screens | [25 lines of code](examples/smart-account-kit-demo) and the package `fusebell` | [Paid](https://stellar.expert/explorer/testnet/tx/994772dda721d5ee0b6869c220084607f4bece8a72ad0e540c9cd93efeabdc16) | Refused | [Paid](https://stellar.expert/explorer/testnet/tx/5ff13e5c95619e27029f97ea158640b94196f8cdde4a5810d81530e4cc52bd48) |
+| [Woxie](https://github.com/kaankacar/woxie), its account contract | Nothing to the contract | [Paid](https://stellar.expert/explorer/testnet/tx/fc802146ab2b0733beea9744dbed5054dba06273097dbb4ddabd2685085a0389) | Refused | [Paid](https://stellar.expert/explorer/testnet/tx/9fc933858f6dd04cfc274036214e0d20e4be3914106cb420ea83851d151265c3) |
+| [Veil](https://github.com/Miracle656/veil) v2, its account contract | Nothing to the contract | [Paid](https://stellar.expert/explorer/testnet/tx/c3e5bfd7746528ce20519227b37a304992954a1c6b5013c6938fd818058c7606) | Refused | [Paid](https://stellar.expert/explorer/testnet/tx/a513bd6d9216a2610c931414c5ce48c6c3260a632b66468ded47c3037f666221) |
+
+Give each device one key: the policy counts two signatures as two devices.
 
 ## Common questions
 
@@ -174,6 +192,8 @@ The same check in GitHub Actions, before your packages are installed:
 - uses: taqume/fusebell@b5cffc09bbc76aafd6aa34ff487aaa5547f5e86e # CLI 1.3.0
 ```
 
+We offered this step to other open source projects too: [proposals and their state](docs/PROPOSALS.md).
+
 ## Why Stellar
 
 - **Proof on chain.** Stellar verifies npm's P-256 signatures natively. One proof costs about 0.10 XLM.
@@ -277,6 +297,8 @@ await subscribe({ server, networkPassphrase, account, source, send }, {
   review: askOwner,                                        // shows older ways around both devices
 });
 ```
+
+To start without a team, follow our record: `packages: [{ name: "@stellar/stellar-sdk", owner: "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q" }]`.
 
 [subscribe.mjs](examples/subscribe/subscribe.mjs) is the whole program. `npm run example:subscribe` runs it on testnet, and so does CI on every push. `subscribe` does four things in this order:
 

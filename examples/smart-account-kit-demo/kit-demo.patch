@@ -1,0 +1,78 @@
+diff --git a/demo/package.json b/demo/package.json
+index 1e7f00f..d76a2b0 100644
+--- a/demo/package.json
++++ b/demo/package.json
+@@ -12,6 +12,7 @@
+     "@creit-tech/stellar-wallets-kit": "npm:@jsr/creit-tech__stellar-wallets-kit@2.6.0",
+     "@stellar/stellar-sdk": "17.4.0",
+     "buffer": "^6.0.3",
++    "fusebell": "1.3.0",
+     "react": "^19.2.8",
+     "react-dom": "^19.2.8",
+     "smart-account-kit": "workspace:^",
+diff --git a/demo/src/components/rule-builder/policyParams.ts b/demo/src/components/rule-builder/policyParams.ts
+index 523d647..f10f990 100644
+--- a/demo/src/components/rule-builder/policyParams.ts
++++ b/demo/src/components/rule-builder/policyParams.ts
+@@ -8,6 +8,7 @@
+  *   typed policy clients (kit.policyClients.*), replacing the old hand-rolled
+  *   getLedgerEntries + ScVal decoding.
+  */
++import { deployment, settingsScVal } from "fusebell/core";
+ import type { SmartAccountKit } from "smart-account-kit";
+ import {
+   createDelegatedSigner,
+@@ -116,6 +117,22 @@ export function encodePolicyInstallParam(
+   webauthnVerifierAddress: string,
+   ed25519VerifierAddress: string
+ ): unknown {
++  if (sp.policy.type === "fusebell") {
++    return settingsScVal({
++      registry: deployment.registry,
++      token: deployment.token,
++      // A record that is already registered and watched, so this wallet needs neither.
++      packages: [
++        {
++          name: "@stellar/stellar-sdk",
++          owner: "GC6YOU4TQ54LAEHAZT7G2CMVI3ZGU22EKX6HFI36RO773BVHZ3LMOB2Q",
++        },
++      ],
++      recipients: [],
++      dailyLimit: 100_0000000n,
++      queueDelay: 86_400,
++    });
++  }
+   const native = buildNativePolicyParams(
+     sp,
+     signers,
+diff --git a/demo/src/config.ts b/demo/src/config.ts
+index cf84c97..fde44fa 100644
+--- a/demo/src/config.ts
++++ b/demo/src/config.ts
+@@ -5,11 +5,13 @@
+  * demo works out of the box. Copy `.env.example` to `.env` to override.
+  */
+ import { Networks } from "@stellar/stellar-sdk";
++import { deployment } from "fusebell/core";
+ 
+ export type PolicyType =
+   | "threshold"
+   | "spending_limit"
+   | "weighted_threshold"
++  | "fusebell"
+   | "custom";
+ 
+ /** A known, deployed policy contract that can be attached to context rules. */
+@@ -111,6 +113,12 @@ const ALL_POLICIES: KnownPolicy[] = [
+       "Requires minimum total weight from signers with different voting weights",
+     address: import.meta.env.VITE_WEIGHTED_THRESHOLD_POLICY_ADDRESS || "",
+   },
++  {
++    type: "fusebell",
++    name: "Fusebell",
++    description: "Asks for a second device while an npm package has an open incident",
++    address: deployment.policy,
++  },
+ ];
+ 
+ /** Known policy contracts, filtered to those with a configured address. */

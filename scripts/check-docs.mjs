@@ -22,6 +22,9 @@ const ONLY_IN_DOCUMENTS = new Map([
   ["CCZDE43DK5UKEYI7V7EZ4K27PPYMVK3PXF7MZOWVRVSZIXRBUFI6BLCT", "registry of an earlier recording"],
   ["CAQWRXEG7HH532JRYZGZTWTTLNOSZUEMYMR3PRJJTGXI7SJSVDUJ4RZQ", "registry of an earlier recording"],
   ["CADMGLTNKZ4AKJXC7O2QI55KT3GXPIGJ4NKBCM7UG5IWJCW6AHWDR5HK", "wallet made with Smart Account Kit"],
+  ["CDCL2C52MIGPO57KZCYYFBKHSZIAYF5A5GCDXANN6EXGI3B4IB2IXY5R", "Smart Account Kit's demo wallet"],
+  ["CADAQDAE2Z6L6PDZ7FI4YFH4BRN5KH2QNOZ5KBYULCBIZZOKTAEW4RVC", "account with Woxie's contract"],
+  ["CCIWU6NBDIPYJE25YQ3K7I62VHCZIK5K5LX5KZUHEGPPL2LBEDHXIIIZ", "account with Veil's contract"],
 ]);
 /**
  * A new version of the CLI is approved and published before the action may run it. Until then this
